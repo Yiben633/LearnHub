@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-canvas: var(--canvas);
+  --color-muted: var(--muted);
+  --color-input: var(--input);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --color-danger: var(--danger);
+  --color-danger-surface: var(--danger-surface);
+  --radius-md: var(--radius-control);
+  --radius-xl: var(--radius-panel);
+  --radius-2xl: var(--radius-section);
+}
+
+@theme {
+  --spacing: 0.25rem;
+}
+
+@layer base {
+  :root {
+    --font-ui: system-ui, 'Segoe UI', sans-serif;
+    --background: #ffffff;
+    --foreground: #171c2e;
+    --primary: #4f46e5;
+    --primary-foreground: #ffffff;
+    --accent: #eef2ff;
+    --muted-foreground: #48516a;
+    --border: #dbe0eb;
+    --ring: #4f46e5;
+    --canvas: #f6f7fb;
+    --muted: #eff1f7;
+    --input: #818aa0;
+    --success: #146244;
+    --success-surface: #e8f7ef;
+    --warning: #834009;
+    --warning-surface: #fff3dc;
+    --danger: #a51d35;
+    --danger-surface: #fff0f2;
+    --radius-control: 0.5rem;
+    --radius-panel: 0.75rem;
+    --radius-section: 1rem;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+
+  /* Keep the home frame's width when the catalog adds a vertical scrollbar. */
+  html:has(#course-categories) {
+    scrollbar-gutter: stable;
+  }
+}
+
+@utility focus-ring {
+  @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+}
+
+@layer components {
+  .course-progress::-webkit-progress-bar {
+    background: var(--muted);
+    border-radius: 999px;
+  }
+
+  .course-progress::-webkit-progress-value {
+    background: var(--primary);
+    border-radius: 999px;
+  }
+
+  .course-progress::-moz-progress-bar {
+    background: var(--primary);
+    border-radius: 999px;
+  }
+
+  .search-input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}

@@ -1,0 +1,37 @@
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { loadEnv } from 'vite';
+import { defineConfig } from 'vitest/config';
+
+import { pwa } from './build/pwa.ts';
+import { readPublicSupabaseConfig } from './src/config/environment.ts';
+
+export default defineConfig(async ({ command, isPreview, mode }) => {
+  const env = loadEnv(mode, '.', ['VITE_SUPABASE_', 'VITE_AUTH_']);
+  const { config, issues } = readPublicSupabaseConfig(env, command === 'build');
+  const homePlugin =
+    command === 'build' && config
+      ? (await import('./build/home-first-paint.ts')).homeFirstPaint()
+      : null;
+  return {
+    plugins: [react(), tailwindcss(), homePlugin, pwa()],
+    resolve: { tsconfigPaths: true },
+    envPrefix: [],
+    define: {
+      __LEARNHUB_UI_KIT_ENABLED__: JSON.stringify(
+        command === 'serve' && !isPreview,
+      ),
+      __LEARNHUB_ENVIRONMENT_ISSUES__: JSON.stringify(issues),
+      __LEARNHUB_SUPABASE_CONFIG__: JSON.stringify(config),
+      __LEARNHUB_AUTH_RECOVERY_ENABLED__: JSON.stringify(
+        env.VITE_AUTH_RECOVERY_ENABLED === 'true',
+      ),
+    },
+    test: {
+      environment: 'jsdom',
+      pool: 'threads',
+      maxWorkers: 2,
+      setupFiles: ['./src/test/setup.ts'],
+    },
+  };
+});

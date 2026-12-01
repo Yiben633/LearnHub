@@ -1,0 +1,390 @@
+# LearnHub progress
+
+## 2026-12-01 · Phase 12 release audit and handoff
+
+Audited the 11 Must stories, each declared route and role boundary, migrations and RPCs, private answer keys and media, logout cache, validation, API states, responsive layout, and keyboard evidence. The branch still has no tracked baseline. No critical product defect was reproduced in the verified scope. The phase changes documentation and browser evidence, with no application feature changes.
+
+**P0 verification is 10/11 PASS, 0 FAIL, and 1 NOT RUN end to end in this phase.** AUTH-01 passed the login, role and logout/restore checks covered by local E2E or RTL. Fresh signup and confirmation through Mailpit were not rerun. Historical Phase 05 evidence remains available. See the [story and route audit](TEST_REPORT.md#phase-12--kiểm-chứng-bàn-giao).
+
+**PASS · Supabase local.** `npx.cmd --offline --package=supabase supabase db lint --local --schema public,private --fail-on error`, `npm.cmd run test:backend:local` and `node supabase/scripts/local-browser-e2e.mjs` each exited 0. SQL lint reported warnings. The API suite checked RLS, ownership, role changes, quiz keys, grading/replay, signed media, expiry and archive. Chrome E2E with Vite dev verified authoring, approval, enrollment, progress at 50% after reload and a persisted quiz result.
+
+**PASS · Production frontend smoke and evidence.** Chrome 158 checked a configured Vite artifact on loopback using synthetic public configuration. Public routes and 20 anonymous protected-route checks passed, including production exclusion of the dev UI kit. It checked 36 static cache entries, offline navigation, 320/375/768/1440 CSS px and keyboard focus. Three browser screenshots were checked visually. The Home screenshot intentionally shows the API failure state from the synthetic origin. [Production smoke and screenshots](TEST_REPORT.md#production-smoke-và-ảnh-chụp)
+
+**PASS · Historical performance evidence.** Reopened six raw Lighthouse JSON files from the Phase 10 LCP follow-up and confirmed the recorded values, including 1,560 ms median LCP, zero lab CLS and 1,141 ms median TBT for the artifact measured there. Phase 12 did not collect new Lighthouse or field INP samples. [Performance report](PERFORMANCE_REPORT.md)
+
+**PASS · Release quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test -- --maxWorkers=1 --no-color` and `npm.cmd run build` each exited 0. The first format check flagged README and then passed after Prettier. The first Vitest run timed out on one dialog-focus test. A full rerun passed 101 tests in 18 files with no application or test changes. The existing Vite chunk warning remains. `git diff --check` exited 0 with no tracked baseline.
+
+**Handoff.** Updated [README](../README.md), [user guide](USER_GUIDE.md), [seven-minute demo](DEMO_SCRIPT.md), [report outline with diagrams](FINAL_REPORT_OUTLINE.md), [test report](TEST_REPORT.md), [performance report](PERFORMANCE_REPORT.md), and [traceability](REQUIREMENTS_TRACEABILITY.md). Hosted CI/production and authenticated production smoke remain **NOT RUN**. Deployment and remote migrations remain **BLOCKED** pending approval and an environment. No commit, push, deployment or remote migration.
+
+## 2026-12-01 · Phase 11 audit
+
+Reviewed the MASTER PROMPT, PROMPT 11, the delivery configuration, worker lifecycle, query mutation defaults, route guards and account scoped cache. `git diff --stat`, `git diff --cached --stat` and `git ls-files` returned no entries on the unborn branch. A `git diff --no-index` comparison with the extracted worker from the archived Phase 11 build isolated the cache-read changes.
+
+| Check | Status | Audit evidence |
+| --- | --- | --- |
+| Cache Storage read failure | FAIL → PASS | `npm.cmd run test -- src/test/service-worker.test.ts --maxWorkers=1 --no-color` reproduced two rejected responses. The [fix](../build/service-worker.js) uses the network for an allowlisted asset when the cache cannot be read and returns a public 503 message when both navigation and the cache fail. The worker and query-provider suites passed all 7 tests after the fix. |
+| Installability, private cache boundary and update | PASS | Chrome 158 reported zero installability errors and 36 public entries. Synthetic quiz and signed-media calls went to the network. The protected quiz API request failed when the origin was disconnected and a navigation to `/student/results` displayed the public offline page. A second configured build waited for the old tab, then replaced only the LearnHub cache. |
+| Existing route guard, responsive and accessibility | PASS | An anonymous direct navigation to `/profile` under worker control reached Login. Login fit at 375/768/1440 CSS px. The offline document fit at 320/375/768/1440 CSS px and exposed a Vietnamese document language, main heading, 44 px retry link and visible Tab focus. |
+| CI and Vercel config | PASS | Node assertions checked push/PR triggers, read-only repository access, lockfile-based npm cache, all five quality commands, static-file precedence, SPA deep links and reserved-path 404 rules. Hosted behavior remains **NOT RUN**. |
+| npm quality gates | PASS | `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test -- --maxWorkers=1 --no-color` and `npm.cmd run build` exited 0. Vitest passed 101 tests in 18 files. Vite reported the existing 550.46 kB entry chunk warning. |
+| Docker rebuild/runtime and authenticated Supabase/E2E | NOT RUN | Execution approval was declined for the Docker image rebuild and for the backend/Chrome E2E commands. Supabase local started successfully. The original Docker smoke remains recorded below. The audit did not rerun live signup, ownership/RLS, grading, or Cache Storage inspection after account switching. |
+| Installed standalone launch, screen reader and hosted smoke | NOT RUN | Chrome covered installability and keyboard focus. There was no native installed-app launch, screen-reader run, GitHub Actions run or hosted Vercel verification in this audit. |
+
+The local Supabase startup diagnostic displayed some local-only Auth and Storage configuration in the command output. Those values are omitted here. No commit, push, deployment, remote migration or phase transition occurred. Deployment continues to require explicit approval and a target environment.
+
+## 2026-12-01 · Phase 11 PWA and delivery
+
+Implemented the web app manifest and original PNG icons, a Vite-generated Service Worker, a public offline shell, unprivileged Nginx Docker delivery, GitHub Actions validation and Vercel static-first routing. The worker versions an explicit public cache and leaves API traffic on the network. TanStack Query no longer defers writes until reconnect. See [D19](DECISIONS.md#d19-build-time-service-worker-and-delivery--adopted-in-phase-11) and the [deployment runbook](DEPLOYMENT.md).
+
+| Check | Status | Local evidence |
+| --- | --- | --- |
+| Manifest and PWA eligibility | PASS | Chrome 158 reported zero installability errors and decoded the manifest. The PNGs decoded at 192×192, 512×512 and 512×512. |
+| Offline shell and private cache boundary | PASS | Chrome saw 36 public entries in Cache Storage. A synthetic quiz request and a signed-media URL went to the local HTTP server and stayed out of Cache Storage. Disconnecting that origin made the protected request fail and displayed the offline shell at `/student/results`. The test used a synthetic public build configuration and did not sign in to Supabase. |
+| Worker update | PASS | With two Vite builds on the same origin, the second worker reached waiting while the browser tab remained open. After closing the tab and waiting for activation, the new cache remained, the old LearnHub cache was removed and an unrelated cache was preserved. |
+| Container | PASS | `docker build … -t learnhub:phase11-local .` and `docker run --rm … learnhub:phase11-local` succeeded with synthetic public arguments. Nginx ran as UID 101. It returned 200 for the course, result and Auth callback deep links, 404 for missing JS/icon and an API path, and the expected PWA MIME/cache headers. The callback query probe was absent from the access log. |
+| GitHub Actions and Vercel configuration | PASS | Local `rhysd/actionlint` validated [ci.yml](../.github/workflows/ci.yml). Local assertions over [vercel.json](../vercel.json) confirmed static-file precedence, SPA fallback, and reserved-path 404 behavior. |
+| npm quality gates | PASS | `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test -- --maxWorkers=1 --no-color` and `npm.cmd run build` exited 0 on Node 24.18.0. Vitest passed 99 tests in 18 files. |
+| Installed app launch, hosted CI, and Vercel smoke | NOT RUN | Chrome checked eligibility through DevTools. Hosted Actions, native installed-app launch, and production Auth/RLS checks need their respective environments. |
+| Deployment and remote migrations | BLOCKED | Awaiting explicit approval and the target environment. |
+
+The initial browser probe applied offline emulation to a Chrome page target. The successful check disconnected the origin for both the page and the worker. For the update check, opening a new tab immediately delayed activation, so the final run observed the browser lifecycle after closing the original tab.
+
+An initial concurrent Vitest run timed out waiting for the existing catalog enrollment button. The full rerun passed without a catalog change. Vite still reports an entry chunk larger than 500 kB. Docker's build linter flagged public keys and the recovery flag based on their argument names. The build accepts a publishable key, and the final stage receives only `dist`. The Phase 10 RLS and grading checks were not repeated in Phase 11. The branch has no tracked baseline, so `git diff --check` exited 0 without comparing the untracked files.
+
+## 2026-12-01 · Audit of the Phase 10 LCP follow-up
+
+Reviewed the MASTER PROMPT and PROMPT 10, the production HTML hook, browser startup, focus handoff, public route layout, guards and account cache. `git diff --`, `git diff --cached --stat` and `git ls-files` produced no entries because the branch has no tracked files. The audit inspected the working tree directly.
+
+**FAIL → PASS · Build regression.** `npm.cmd run test -- src/test/home-first-paint.test.ts --no-color` initially exited 1 with two failing cases. Removing either insertion marker was accepted and removing the startup marker left no app launcher. The [HTML hook](../build/home-first-paint.ts) now requires exactly one occurrence of each marker before replacing the module entry. The [targeted suite](../src/test/home-first-paint.test.ts) then passed both cases.
+
+**PASS · Archived Lighthouse evidence.** Reopened six raw runs from the LCP follow-up. The final build reported LCP 1,560 ms in all three runs, median CLS 0 and median TBT 1,141 ms. The paired comparison reported 3,313 ms, 0 and 793 ms respectively. Each home run requested one WebP and returned 200 from both catalog RPCs. No new Lighthouse sample was collected. [Performance report](PERFORMANCE_REPORT.md)
+
+**PASS · Configured production artifact.** The new `vite build --outDir` output matched the measured HTML hash and referenced the same hashed JavaScript and CSS. An intermediate build exposed an unused CSS utility because Tailwind scanned a test identifier. Renaming the identifier and wording restored the measured output. The built JavaScript and HTML had no match for the scanned privileged-key, JWT or dev UI-kit patterns.
+
+**PASS · Chrome production.** With the entry request held, the 375 CSS px home view painted the hero and preserved its bounds, source and CTA focus across startup. The CTA opened the catalog. A fresh anonymous `/profile` navigation reached Login without requesting the hero and Cache Storage was empty. With the WebP request held, the Home app still mounted. The extended smoke was rerun after correcting how its CDP check serialized a DOM element.
+
+**PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test -- --maxWorkers=1`, `npm.cmd run build` and `git diff --check` exited 0. Vitest passed 94 tests in 16 files. Vite still warns about the 550.40 kB entry chunk in the default build.
+
+**NOT RUN.** New Lighthouse samples, field LCP/INP, hosting and CSP enforcement, screen-reader testing, and the full backend RLS/grading suite. The browser rerun was scoped to the changed production startup. The earlier Phase 10 integration evidence remains linked below. No remote operations or phase transition.
+
+## 2026-12-01 · Phase 10 LCP follow-up
+## 2026-12-01 · Phase 10 LCP follow-up
+
+- **PASS · LCP reference.** Repeated the mobile Lighthouse comparison against the saved Phase 10 production build on the same local environment. Median LCP was 3,313 → 1,560 ms, with all three follow-up samples at 1,560 ms. Median CLS stayed at 0 and TBT was 793 → 1,141 ms. The historical run in the previous Phase 10 entry remains part of the report. [Performance evidence](PERFORMANCE_REPORT.md#tối-ưu-tiếp-lcp-trang-chủ--2026-12-01)
+- **Done.** The configured production build uses the shared public frame and hero for the first home paint. It prioritizes one responsive WebP and bounds the wait to launch the app. The Login deep link loaded its Auth chunk without fetching the hero. No deployment or phase transition.
+- **PASS · Production handoff.** Chrome paused the entry bundle at 375 CSS px. The hero appeared before the bundle, the same image bounds and keyboard focus survived startup, and the CTA opened the catalog. Reserving the home scrollbar gutter removed the width change seen on the first smoke run.
+- **PASS · Final checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test -- --maxWorkers=1`, `npm.cmd run build` and `git diff --check` exited 0. Vitest reported 92 passed tests in 15 files on the isolated rerun after stopping the local benchmark services. Earlier runs hit RTL timeouts. The configured production HTML hash matched the measured build after the build-only plugin import was isolated. Vite still reports its chunk-size warning.
+
+## 2026-12-01 · Phase 10 audit
+
+Reviewed the MASTER PROMPT and PROMPT 10, lazy Auth routes and guards, public metadata, responsive hero, quiz state and submission, account-cache cleanup, and the Phase 10 test and performance evidence. `git diff --`, `git diff --cached --stat` and `git ls-files` produced no entries because the branch has no commits or tracked files. The audit inspected the working tree directly.
+
+**FAIL → PASS · Quiz keyboard focus.** The targeted RTL command `npm.cmd run test -- src/features/lessons/learning-flow.test.tsx -t 'updated question heading' --no-color` exited 1 and captured `Câu 1/2` at the focus event after activating the next-question control. The [quiz page](../src/features/lessons/pages/quiz-page.tsx) now focuses the heading after its text is committed. The [regression test](../src/features/lessons/learning-flow.test.tsx) passed in the full suite.
+
+**PASS · Supabase integration.** `npm.cmd run test:backend:local` exited 0. It verified public projection, Auth, RBAC and RLS, ownership, progress, signed Storage expiry and renewal, server grading and submission replay.
+
+**PASS · Chrome E2E.** `node supabase/scripts/local-browser-e2e.mjs` exited 0. It rechecked Instructor authoring, Admin approval, Student enrollment, 50% progress after reload and a 100% quiz result after reload. Instructor editor reflow, keyboard skip link and all six selected axe rules on each of the lesson and quiz pages passed.
+
+**PASS · Chrome public and Auth smoke.** Home, Login and Register fit 320/375/768/1440 CSS px. The hero selected the 480 px WebP at the first three widths and 768 px at 1440 CSS px with DPR 1. Auth route titles rendered, an anonymous profile deep link redirected to Login, and the isolated profile had no Cache Storage entries.
+
+**PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build` and `git diff --check` exited 0. Vitest passed 92 tests in 15 files. The default production build still warns about its 549.78 kB entry chunk.
+
+**PASS · Phase 10 measurement evidence.** Reopened all six raw Lighthouse reports and checked the recorded LCP, CLS and TBT, the two successful public RPCs per navigation, and the 768 px WebP candidate in optimized runs. Median LCP 2,809 ms remains above the 2,500 ms reference. No new Lighthouse samples were collected during this audit. See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+
+**NOT RUN.** Field INP, React Profiler, hosted smoke, screen-reader testing and Service Worker. The local runs cannot provide those results.
+
+## 2026-12-01 · Phase 10 Product verification and performance
+
+- **Done.** Reviewed P0 scenarios T01–T11 against real flows and existing suites. Added quiz reducer, registration and recovery validation, catalog loading coverage and a reproducible Chrome E2E with optional axe checks. The local integration fixture now verifies 0% → 50% → 100% progress. See [TEST_REPORT.md](TEST_REPORT.md).
+- **PASS · Chrome and Supabase local.** The browser verified Instructor authoring and submission, Admin approval, Student enrollment, progress saved across reload and a graded result saved across reload. Chrome tested editor reflow at 320/375/768/1440 CSS px and keyboard skip-link focus. The selected axe rules passed on lesson and quiz. Local integration passed for RLS, signed media expiry, grading and replay.
+- **PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test` and `npm.cmd run build` exited 0. Vitest passed 91 tests in 15 files. `git diff --check` passed on the unchanged, untracked Git baseline.
+- **Measured.** Three cold mobile Lighthouse runs per build gave median LCP 3,493 → 2,809 ms, CLS 0 → 0 and TBT 1,197.5 → 850.5 ms. The entry chunk remained above the Vite warning threshold even after splitting Auth forms. The mobile hero transferred 173,667 → 44,918 bytes. See [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+- **NOT RUN.** Field INP p75, React Profiler, hosted smoke, screen reader, real video playback and Service Worker. No remote changes or deployment. Phase 11 requires an explicit request.
+
+## 2026-12-01 · Phase 09 audit
+
+Reviewed the MASTER PROMPT and PROMPT 09, the Admin routes, the Supabase service and RPC grants, account-scoped cache, category forms, review actions and media preview. `git diff --`, `git diff --cached --stat` and `git ls-files` returned no entries because the branch has no commits or tracked files. The audit inspected the working-tree files directly.
+
+The first targeted Vitest run reproduced two defects. A collapsed lesson preview kept the video mounted. Starting a category edit left focus in the table. Closing the preview now detaches the player and its signed-media query observer. The category editor focuses the name field on open and restores focus to the edit button on cancel or save, with the heading as a fallback when the row has moved. The first isolated run also reached the default wait timeout on a cold lazy route. The Admin guard test now uses the same explicit wait as the other lazy Admin route tests.
+
+**FAIL → PASS · Backend integration.** The new validation case initially failed because a reason with only tabs and line breaks was accepted by the review RPC. `npx.cmd --offline --package=supabase supabase migration up --local` applied [the fix](../supabase/migrations/20261201000100_trim_review_rejection_reason.sql) to the local database. `npm.cmd run test:backend:local` then exited 0. It verifies a blank reason returns `PT400`, a real reason is trimmed and saved, and the other role, RLS, publication, category, Storage, grading and archive checks still pass.
+
+**PASS · SQL lint.** `npx.cmd --offline --package=supabase supabase db lint --local --schema public,private --fail-on error` exited 0. It reported existing warnings for role enum assignment, unused local variables and role-check helper volatility. The updated review RPC had no finding.
+
+**PASS · Chrome local.** Checked approval and catalog visibility, rejection and reason history, Instructor grant/revoke, category CRUD, real dashboard totals and all five Admin views at 375, 768 and 1440 CSS px. Keyboard Enter opened category editing and moved focus to the name field. Cancel returned focus to the row. An Admin-to-Student sign-in switch left Cache Storage empty. Direct non-Admin URLs were denied, and the Student dashboard/results and Instructor dashboard/owned courses still opened.
+
+**PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build` and `git diff --check` exited 0. Vitest passed 86 tests in 13 files. Vite still warns about the 600.50 kB entry chunk (185.56 kB gzip). The production JavaScript scan found no dev UI-kit route or match for the scanned privileged-key and JWT patterns.
+
+**NOT RUN.** Hosted smoke, screen-reader testing and Service Worker lifecycle. Hosted validation requires an authorized environment. The project has no Service Worker implementation in this phase.
+
+Changed the [review preview](../src/features/admin/admin-review-page.tsx), [category editor](../src/features/admin/admin-lists.tsx), [Admin regressions](../src/features/admin/admin-flow.test.tsx) and [local backend suite](../supabase/scripts/local-demo.js). See the [requirement mappings](REQUIREMENTS_TRACEABILITY.md#phase-09-audit-evidence) and [decision log](DECISIONS.md#d17-admin-moderation-roles-and-aggregates--adopted-in-phase-09).
+
+## 2026-12-01 · Phase 09 Admin portal
+
+- **Done.** Added the Admin dashboard, user and role management, course moderation queue and preview, and category management. The [Admin routes](ROUTES.md#admin--dashboardlayout) use the existing role guard and Supabase RPCs. The dashboard reads five real totals and renders a lazy-loaded Recharts 3.11.3 chart. Category and moderation mutations invalidate the public catalog. See [D17](DECISIONS.md#d17-admin-moderation-roles-and-aggregates--adopted-in-phase-09).
+- **PASS · Local backend.** `npm.cmd run test:backend:local` exited 0 on Docker/Supabase local. The [integration suite](../supabase/scripts/local-demo.js) exercised approval, rejection, stale rounds, catalog visibility, role grant/revoke and API denial, Admin account protection, case-insensitive duplicate categories, rename/delete, and rejection of referenced-category deletion.
+- **PASS · Local browser.** Chrome headless exercised approval through the pending queue and verified public catalog visibility, rejection with a required reason, grant/revoke, category CRUD and duplicate feedback. All five dashboard totals matched the live local RPC and the chart rendered. Dashboard, users, courses, categories and review detail fit 375, 768 and 1440 CSS px, with wide tables scrolling within their own regions. Direct Student and Instructor URLs returned the 403 view.
+- **PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run build` exited 0. Vitest ran 84 tests in 13 files, including six new Admin cases. The first full test run timed out on the existing direct Admin route assertion. Loading the chart independently resolved it and Chrome reproduced the successful Admin workflow after the change.
+- **Build observation.** Vite warned about the 600.50 kB entry chunk (185.56 kB gzip). The chart is a separate 411.14 kB lazy chunk (117.30 kB gzip).
+- **NOT RUN · Hosted and assistive technology.** Verification used local Supabase and Chrome. Hosted workflows and screen-reader checks remain unverified.
+
+## 2026-12-01 · Phase 08 audit
+
+Reviewed the MASTER PROMPT and PROMPT 08, instructor routing and forms, owned RPCs, dashboard aggregation, quiz-key handling and cache behavior. `git diff --`, `git diff --cached --stat` and `git ls-files` were empty because the repository has no tracked files. The audit read the working-tree sources directly.
+
+The initial targeted suite reproduced three failures. Two submissions during validation called draft creation twice, the editor lost a keyboard focus target on transition to pending review, and the editable-quiz read had no abort signal. The form now permits one save at a time and disables fields while saving. Successful submission focuses the live course status. The quiz query forwards cancellation to PostgREST when its tab is closed.
+
+**FAIL → PASS · Targeted regressions.** `npm.cmd run test -- src/features/instructor/instructor-flow.test.tsx --no-color` passed all 5 cases after the fixes.
+
+**PASS · Chrome and Supabase local.** Verified Instructor A’s draft validation, curriculum ordering, quiz edit and pending review transition with focus on the new status. Instructor B was denied on direct editor and learner URLs and in update and answer-key RPCs. The local owner dashboard count, learner grades and filtered list worked, and the editor fit at 375, 768 and 1440 CSS px. Rechecked profile, logout, Student dashboard, catalog and the dev UI kit. The isolated Chrome profile had no application Cache Storage entries after switching accounts.
+
+**PASS · Backend integration.** `npm.cmd run test:backend:local` exited 0. It independently verified ownership, RLS, grading, archive, role changes and published projections.
+
+**PASS · Quality checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build`, and `git diff --check` all exited 0. The first lint run flagged how the form registered its ref-based handler. Registration was moved into the submit event. Vitest passed 78 tests in 12 files. Vite warned about the 597.59 kB minified main chunk (184.78 kB gzip). The built JavaScript had no development UI-kit route or match for the scanned privileged-key and JWT patterns.
+
+**NOT RUN.** Hosted smoke, screen-reader testing and Service Worker behavior. Hosted validation requires an authorized environment. Chrome layout, focus and cache findings are scoped to the local smoke.
+
+Changed the [course form](../src/features/instructor/course-form.tsx), [editor](../src/features/instructor/course-editor-page.tsx), [authoring queries](../src/features/instructor/authoring-queries.ts), [authoring service](../src/features/courses/services/authoring-service.ts), and [Instructor tests](../src/features/instructor/instructor-flow.test.tsx). Updated [traceability](REQUIREMENTS_TRACEABILITY.md#phase-08-audit-evidence) and [D16](DECISIONS.md#d16-instructor-editor-and-ownership--adopted-in-phase-08). No Git history or remote environment was changed.
+
+## 2026-12-01 · Phase 08 Instructor portal
+
+**Implemented.** The guarded Instructor routes provide a dashboard, searchable and paginated owned courses, draft creation, the General/Curriculum/Quiz editor and per-course learner and result lists. React Hook Form and Zod validate course and lesson forms. The editor confirms draft deletion and review submission. It accepts public HTTPS thumbnail URLs and private course-scoped video and caption paths. Archive remains an Admin operation under BR-02.
+
+**PASS · Migration and SQL lint.** `supabase migration up --local` applied `20261130000700_instructor_enrollment_count.sql` to the local database. `supabase db lint --local --schema public,private --fail-on error` exited 0 and reported nonblocking SQL warnings, including the existing role-check volatility warning on the dashboard function. The new enrollment total is scoped by course ownership. Hosted verification is **NOT RUN**.
+
+**PASS · Chrome and Supabase local.** Instructor A signed in from the create deep link, saw the required-title and invalid-video-path errors, saved a draft and added two lessons. Reordering persisted. The quiz rejected a missing correct choice and saved the selected answer. Submitting changed the course to read-only pending review and anonymous detail stayed unavailable. Instructor B was denied in the editor, learner page and direct update and answer-key calls. A separately authenticated local Admin approved the fixture so a Student enrollment and scored attempt could be checked in A’s reports. Dashboard counts were 1 for A and 0 for B. The editor passed reflow checks at 375, 768 and 1440 CSS px.
+
+**PASS · Backend integration.** `npm.cmd run test:backend:local` exited 0. Independent RPC/RLS checks covered owned totals and reports, draft deletion and foreign-owner denial, Admin-only archive, review transitions and the existing learning and grading regressions.
+
+**PASS · Quality checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build` and `git diff --check` exited 0. Vitest passed 77 tests in 12 files. Earlier runs timed out. The affected draft test now fills the field in one event and allows ten seconds for the two lazy routes. Vite split the Instructor views into lazy chunks and warned about the 597.59 kB minified entry (184.78 kB gzip).
+
+## 2026-12-01 · Phase 07 audit
+
+Reviewed the MASTER PROMPT, PROMPT 07, learning routes and private queries, quiz replay behavior, and the SQL authorization boundary. `git diff --`, `git diff --cached --stat` and `git ls-files` were empty because the repository has no tracked files. The audit read the working-tree sources directly.
+
+**Fixes.** Student deep links with a trailing slash now survive login. Renewing media now restarts the player even when Storage returns the same signed URL, and restores playback position where the player supports it. Completing a lesson moves focus to a persistent status region. Unobserved quiz mutations use zero cache retention while the mounted form keeps its retry snapshot.
+
+**PASS · Local Supabase.** `npm.cmd run test:backend:local` exited 0. Independent checks covered the Student and anonymous permission boundaries, completion replay, quiz grading and replay, and public catalog access. A three-second signed WebVTT link worked initially, was denied after expiration, and a renewed link worked. The probes bypassed HTTP caches.
+
+**PASS · Chrome and regression.** Student A completed the enrollment-to-result flow. The lesson loaded signed video and captions, renewed the player, and retained 50% progress after refresh. Completion left focus in the status region. The mobile curriculum navigated to the next lesson, and the Student screens passed the 375/768/1440 CSS px reflow smoke. Student B could not read A’s attempt or the unenrolled course’s lesson and quiz. Anonymous routes required login. The trailing-slash lesson restored after login, and profile, logout, catalog and the development UI kit still opened. Application Cache Storage had zero entries after account change.
+
+**PASS · Quality checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build`, and `git diff --check` exited 0. Vitest passed 73 tests in 11 files. The initial audit tests exposed the deep-link and same-source renewal defects, and an early typecheck identified the wrong expiry type in the new test fixture. The final suite passed after correcting them. Vite still warned about the 584.35 kB minified main chunk (181.34 kB gzip). The build scan found no development UI-kit route or match for the checked privileged-key and JWT patterns.
+
+**NOT RUN.** Hosted playback and auth, a screen reader, the full 120-second browser playback expiry scenario, and Service Worker behavior. The dedicated short-TTL backend check passed.
+
+**Files.** Changed `learning-paths.ts`, `lesson-video.tsx`, the lesson and quiz pages, `learning-flow.test.tsx` and the [local integration runner](../supabase/scripts/local-demo.js). Updated [traceability](REQUIREMENTS_TRACEABILITY.md#phase-07-audit-evidence) and [D15](DECISIONS.md#d15-student-media-and-quiz-submission--adopted-in-phase-07).
+
+## 2026-12-01 · Phase 07 Student learning
+
+**Delivered.** The Student dashboard, enrolled library, lesson player, quiz and results use account-scoped Supabase RPCs. Public course detail now resumes the lesson chosen by the server. Enrollment and completion use the existing unique records and refresh related reads after persistence. Lesson routes are Student-only and check enrollment at the server. Text stays plain and the mobile curriculum uses a dialogue drawer.
+
+**Quiz.** The form requires one selection per question and explicit confirmation. The first confirmation locks both the submission ID and answer list. The same payload is used for a retry. The server grades and saves the attempt, then the UI opens the selected result inside the Student’s history. See [D15](DECISIONS.md#d15-student-media-and-quiz-submission--adopted-in-phase-07).
+
+**PASS · Local backend.** `npm.cmd run test:backend:local` exited 0. It checked anonymous lesson denial, cross-account learning and result denials, course-scoped storage signing, idempotent completion/enrollment, invalid quiz answers, transactional grading, and replays. Hosted verification is **NOT RUN**.
+
+**PASS · Chrome with Supabase local.** Student A signed in from a course, enrolled, used a real signed WebM and WebVTT fixture, refreshed the media source and navigated the mobile drawer and previous-lesson link. Playing video left progress at 0%. Explicit completion changed progress to 50% and survived reload. Dashboard and the enrolled library showed the same learning state. The lesson fit at 375, 768 and 1440 CSS px. The quiz appeared in result history with the server grade after refresh. Student B could not open A’s lesson, quiz or attempt, and an anonymous lesson visit went to login. Playback after waiting out the full signed-URL TTL is **NOT RUN**.
+
+**PASS · Quality checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build`, and `git diff --check` exited 0. Vitest passed 70 tests in 11 files. A first full run exposed the missing profile shortcut on the new dashboard. The shortcut was restored and the existing keyboard test passed. Vite emitted separate lazy chunks for the Student pages, lesson and quiz and warned about the 584.33 kB minified main chunk.
+
+## 2026-12-01 · Phase 06 audit
+
+Reviewed the MASTER PROMPT, PROMPT 06, catalog routes and query keys, the Auth handoff, and the published and enrollment RPCs. `git diff --`, `git diff --cached --stat` and `git ls-files` were empty because the repository has no tracked files. The audit read the working-tree sources directly.
+
+- **FAIL → PASS · URL normalization, retry focus, and publication race.** Three regression cases failed before the fixes. Search now strips NUL and counts Unicode code points before constructing the RPC input. Retrying the catalog keeps keyboard focus on the results heading. A not-found enrollment response now invalidates public catalog reads, allowing an archived course to disappear from the detail and listing.
+- **PASS · Chrome with Supabase local.** Rechecked home, catalog and detail at 375/768/1440 CSS px, including a long category label and failed thumbnail. Verified keyboard pagination, two server pages, filtered empty state, draft 404, direct detail refresh, course-specific Open Graph, public curriculum, login return and durable enrollment. Reproduced archive between detail load and enrollment and verified updated detail and catalog results. Rechecked the profile guard, logout, wrong-role 403, recovery page and dev UI kit.
+- **PASS · Server permissions.** `npm.cmd run test:backend:local` exited 0. The focused assertions checked anonymous lookup/write denial, Instructor and Admin enrollment denial, Student A enrollment replay and lookup, and Student B isolation. Published-only projection and private lesson access checks still pass.
+- **PASS · Static checks and tests.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck` and `npm.cmd run test` exited 0. Vitest passed 64 tests in 10 files, including the old-account enrollment read cancellation and late-response checks.
+- **PASS · Build and artifact inspection.** `npm.cmd run build` and `git diff --check` exited 0. The Vite warning remains for the 579.08 kB minified entry chunk (179.53 kB gzip). The built JavaScript had no development UI-kit route or match for the scanned privileged-key and JWT patterns.
+- **NOT RUN · Hosted rewrite and social crawlers, screen reader, and Service Worker.** Local Vite served direct detail URLs. The [Vercel rewrite](../vercel.json) is prepared and still needs an authorized hosted smoke check. The responsive/keyboard smoke did not exercise a screen reader. Service Worker remains in Phase 11.
+
+The audit changed the catalog filter hook, enrollment hook, catalog query keys, catalog and detail pages, Auth/catalog regression tests in `catalog-flow.test.tsx`, and the local integration runner. Updated [traceability](REQUIREMENTS_TRACEABILITY.md#phase-06-audit-evidence) and [D14](DECISIONS.md#d14-public-catalog-state-and-metadata--adopted-in-phase-06). No commit, push, remote migration, deployment or phase transition was performed.
+
+## 2026-12-01 · Phase 06 public catalog
+
+**Delivered.** The home page reads published categories and three latest courses. The catalog sends keyword, category, level, sort and page to the existing Supabase projection. Filters and page are shareable in the URL. Detail shows public course metadata and curriculum, and its enrollment action uses the existing Student RPC. Login preserves the detail destination. Enrolled Students can return to the curriculum from the detail page while the lesson player is pending in Phase 07.
+
+**PASS · Chrome and local Supabase.** Verified home, catalog and detail at 375/768/1440 CSS px, cover fallback, filters, sorted server pagination (12 results then 1), keyboard focus after paging, empty results, draft 404 and direct published detail refresh. Verified course-specific Open Graph and curriculum without private lesson text. A local Student signed in from the detail CTA, returned to it, enrolled and still saw “Tiếp tục học” after refresh.
+
+**PASS · Backend.** `npm.cmd run test:backend:local` verified case-insensitive search, level/category filtering, deterministic pagination with duplicate titles, an empty out-of-range page, draft 404, published lesson projection and the existing RLS suite.
+
+**PASS · Frontend tests and static checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck` and `npm.cmd run test` exited 0. Vitest passed 61 tests in 10 files, including eight catalog cases. Earlier full runs showed timeouts across old and new jsdom suites. Limiting Vitest to two concurrent workers preserved isolation and let the full suite pass.
+
+**PASS · Build.** `npm.cmd run build` and `git diff --check` exited 0. Vite warned about the 578.81 kB main chunk (179.43 kB gzip). The generated hero is 173.51 kB as a separate JPEG asset.
+
+**Hosting.** The [Vercel SPA rewrite](../vercel.json) is present. Direct refresh was verified with Vite. Deployed behavior is **NOT RUN**. Initial HTML serves base metadata and React updates the course-specific metadata after load. See the [SEO comparison](../README.md#url-trực-tiếp-và-seo).
+
+## 2026-12-01 · Phase 05 audit
+
+Reviewed the MASTER PROMPT and PROMPT 05, the auth flow, the protected and public layouts, and the profile grants and RPCs. The branch still has no tracked files. `git diff --`, `git diff --cached --stat` and `git ls-files` produced no tracked changes. The review used the working-tree sources directly.
+
+- **FAIL → PASS · In-flight Auth state.** Three new regression cases initially failed. Background profile refresh removed an unsaved form, a slow save could overwrite a newer role, and entering recovery with the same identity retained private Query data. The fix retains the draft during same-role revalidation, rejects a save response from an earlier access state and evicts private cache on entry to recovery. Initial profile resolution still gates access.
+- **PASS · Browser Auth and existing routes.** Chrome against local Supabase and Mailpit verified signup, email confirmation, login and logout, restore, display-name persistence, three role dashboards, 403 and 404, and password recovery. Home, catalog and the development UI kit still loaded. Phase 05 tests covered authorized return URLs and rejected external or unauthorized destinations.
+- **PASS · Responsive and keyboard smoke.** Home, catalog, UI kit, login, signup, recovery request and the private profile had no horizontal page overflow at 375, 768 and 1440 CSS px. Chrome verified the skip link, focus and the associated error after submitting an empty login form, and focus on the main landmark after mobile menu navigation. RTL verified focus on desktop dashboard-to-profile navigation.
+- **PASS · Local authorization.** `npm.cmd run test:backend:local` exited 0. The separate Supabase test verified profile read/write permissions, cross-account isolation, direct role-write denial and server authorization after role changes.
+- **PASS · Configuration and bundle inspection.** A direct callback now shows the missing-config state when Auth is unavailable. The built files contained no development UI-kit route or secret-key-shaped value. The inspected Auth source contained no credential logging, unsafe HTML injection, or application Cache Storage calls.
+- **PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build` and `git diff --check` exited 0. Vitest passed 53 tests in 9 files, including 23 Auth cases. Vite reported a size warning for the 532.64 kB minified main chunk (166.96 kB gzip).
+- **NOT RUN · Hosted Auth, deployed CSP, and Service Worker.** Hosted email, redirects and CSP require an authorized environment. Service Worker verification belongs to Phase 11. The accessibility smoke did not exercise a screen reader or perform a conformance audit. No remote migrations, deployment or Git history changes were made.
+
+Changed `src/features/auth/auth-provider.tsx`, `src/features/auth/pages/auth-callback-page.tsx`, `src/features/auth/auth-flow.test.tsx`, `src/layouts/dashboard-layout.tsx` and `src/layouts/topbar.tsx`, alongside this log, [traceability](REQUIREMENTS_TRACEABILITY.md) and [D13](DECISIONS.md#d13-pkce-and-account-scoped-state--adopted-in-phase-05).
+
+## 2026-12-01 · Phase 05 Auth and role routes
+
+**Scope.** Connected the Vietnamese login, registration, profile and password recovery screens to Supabase Auth. Added nested route guards and role-specific dashboards, backed by the server profile. Signup sends the display name and the database assigns Student. The profile form edits the display name through the existing RPC. The protected layout remounts by account and role, and the Auth provider evicts account-scoped Query data when access changes.
+
+**Local browser · PASS.** Chrome headless with Vite at `127.0.0.1:5173`, Supabase Auth/PostgREST and Mailpit verified signup without a session, email confirmation, Student dashboard, session restore on refresh, display name edit and persistence, wrong-role 403, unknown-route 404, and logout. Password login surfaced invalid credentials and preserved the authorized `/profile?phase=05` destination. A real recovery email opened the reset screen, stayed in the recovery flow on reload, and allowed login with the new password after logout. Local Instructor and Admin accounts each signed in to their own dashboard.
+
+**Responsive browser smoke · PASS.** Login, registration, recovery request and the authenticated profile had no page-level horizontal overflow at 375, 768 and 1440 CSS px in Chrome.
+
+**Local server authorization · PASS.** `npm.cmd run test:backend:local` exited 0. New assertions verified that anonymous callers cannot read or edit a profile and Student A cannot read Student B’s profile. The read and update RPCs retained the caller’s role, and the update RPC rejected a blank name. The suite also verified direct role-write denials, public projection, RLS, ownership, Storage, server grading and replay, role changes, and archive.
+
+**Frontend checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run build` all passed. Vitest passed 48 tests in 9 files, including 18 Auth cases. Vite emitted a size warning for the 532.22 kB minified entry chunk (166.85 kB gzip). Route splitting remains part of the planned performance work.
+
+**Hosted Auth · NOT RUN.** Email delivery, hosted redirect configuration, and hosted sessions await an authorized environment. Recovery is opt-in via `VITE_AUTH_RECOVERY_ENABLED`. See the [local and hosted setup](../README.md#xác-nhận-email-và-đặt-lại-mật-khẩu). No remote migrations or releases were performed.
+
+## 2026-11-30 · Phase 04 audit
+
+**Scope.** Reviewed the Phase 04 schema, RPCs, TypeScript services and build configuration against the MASTER PROMPT. `git diff --` and `git ls-files` were empty on the uncommitted branch. Reviewed the working-tree files directly. `git diff --check` passed.
+
+| Criterion | Status | Observed result |
+| --- | --- | --- |
+| Existing shell, responsive layout and keyboard smoke | PASS | Chrome rendered six existing routes. UI kit had no page overflow at 375/768/1440 px and the keyboard skip link received focus. |
+| Malformed course patches | FAIL → PASS | Local PostgREST initially accepted a numeric title. After the correction, the API rejected numeric and object field values and attempts to patch server-managed status with PT400. The course remained unchanged. |
+| Migration and SQL checks | PASS | `supabase migration up --local` applied the audit migration at 127.0.0.1:54322 without reset. `supabase db lint --local --schema public,private --fail-on error` exited 0 and reported existing non-blocking warnings for volatility, an enum cast and unused authorization locals. |
+| RLS, grading and Storage | PASS | `npm.cmd run test:backend:local` passed for the six actor contexts. Verified direct write denial, role revocation, concurrent quiz replay, private media signing for the intended user and denial from the unsigned public object URL. |
+| TypeScript runtime, secrets and production isolation | PASS | Catalog, profile and learning services reached local PostgREST, normalized errors and reported missing configuration. The workspace credential scan found no matches. The configured production build excluded the UI kit, image atlas and Axios lab fixture. Clean Chrome had no app Cache Storage entries. |
+| `npm.cmd run lint` | PASS | Exit 0. |
+| `npm.cmd run format:check` | PASS | Exit 0. |
+| `npm.cmd run typecheck` | PASS | Exit 0. |
+| `npm.cmd test` | PASS | Exit 0, 30 tests across eight files. |
+| `npm.cmd run build` | PASS | Exit 0. |
+| Browser Auth, private-cache invalidation, Service Worker and signed URL expiry | NOT RUN | The product UI has no authenticated route or Service Worker yet. The media test checked access and signing scope. |
+| Remote deployment, player and full accessibility audit | NOT RUN | Local-only audit. Browser coverage was limited to shell layout and keyboard smoke. |
+
+**Files changed.** [Audit migration](../supabase/migrations/20261130000600_learnhub_audit_hardening.sql) validates course patch field types and forces the lesson bucket to remain private if already present. [Authoring service](../src/features/courses/services/authoring-service.ts) aligns the patch type with the API, and [local integration tests](../supabase/scripts/local-demo.js) cover the rejected payloads and unsigned media access. Updated this log and [traceability](REQUIREMENTS_TRACEABILITY.md).
+
+**Blockers and next step.** No Phase 04 blocker remains. Browser Auth and account-cache invalidation await Phase 05, which requires a separate request. The audit made no remote database changes.
+
+## 2026-11-30 · Phase 04 Supabase backend and API
+
+- **Done.** Added five [versioned migrations](../supabase/migrations) for the application schema, grants and RLS, private media, authoring and moderation, learning and grading, and portal data. Foreign keys preserve learning history and reject cross-resource references. Direct writes are denied. The published catalog uses a dedicated public projection and only authorized editable-course authors can request answer keys.
+- **Done.** Added the typed [Supabase client](../src/services/supabase-client.ts), [generated types](../src/types/database.types.ts), feature services and account-scoped query keys. The RPC boundary validates response shapes and maps errors to `AppError`. SDK configuration fails explicitly when unavailable. The [Axios lab](../labs/axios-rest/client.ts) is isolated from production.
+- **PASS · Database.** Supabase CLI and Docker Desktop ran PostgreSQL 17.12 locally. `supabase db reset --local` reapplied all five migrations on the test stack. `supabase gen types typescript --local --schema public` generated the public types. No remote database was accessed.
+- **PASS · Backend integration.** `npm.cmd run test:backend:local` used local Auth, PostgREST and Storage with anon, Student A/B, Instructor A/B and Admin. It verified published-only responses, denied direct writes and cross-actor reads, editable ownership, media signing scope, enrollment and completion replay, quiz grading and concurrent replay, stale role denial, review-round conflicts, and preserved records after archive. Media checks covered signed access and denial, not video playback or expiry.
+- **PASS · Seed.** `npm.cmd run seed:local` created five synthetic accounts, a published text course, a separate draft, and learner progress. Keys and the supplied password stayed in the local process. See the [README](../README.md) for setup and role bootstrap.
+- **PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run build` exited 0. Vitest passed 30 tests across eight files. The first concurrent run exposed a script lint issue and UI-test timeouts while the stack was resetting. A formatted, sequential rerun passed.
+- **Versions.** Supabase JavaScript SDK 2.119.2 and Axios 1.21.1. Axios is installed as a development dependency.
+- **Pending.** Browser Auth and product screens remain for later phases. Remote migrations, hosted environment and product-wide acceptance were **NOT RUN**. Local backend verification had no missing URL, key or backend blocker.
+
+## 2026-11-30 · Phase 03 audit
+
+**Scope.** Reviewed Phase 03 against the MASTER PROMPT and UI acceptance criteria. `git diff --check` exited 0. `git diff --` and `git ls-files` were empty because the branch has no commits and the project files are untracked. Reviewed the working tree directly.
+
+| Criterion | Status | Result |
+| --- | --- | --- |
+| Previous application shell | PASS | Chrome rendered all six existing routes with the expected titles. |
+| Phase 03 components, demo states and responsive layout | PASS | Chrome showed 1/2/3 course columns at 375/768/1440 CSS px. The page had no horizontal overflow. The labelled table region scrolled horizontally at 375 px. The suite exercised form validation, toast, recovery, search and pagination. |
+| Keyboard and focus | PASS | Chrome verified drawer and dialog focus, tabs, accordion, pagination boundary, recovery state changes and focus when a drawer closes on transition to desktop. |
+| Production isolation and preview storage | PASS | A configured production build with `NODE_ENV=development` rendered the 404 view at the demo URL. The artifact omitted the route, fixture data and image atlas. Switching preview role created no localStorage, sessionStorage or Cache Storage entries in the clean Chrome profile. |
+| `npm.cmd run lint` | PASS | Exit 0 with ESLint configured to reject warnings. |
+| `npm.cmd run format:check` | PASS | Exit 0. All matched files passed Prettier. |
+| `npm.cmd run typecheck` | PASS | Exit 0 under strict TypeScript. |
+| `npm.cmd test` | PASS | Initially 2 regression tests failed on the old implementation. Final run passed 24/24 across six files. |
+| `npm.cmd run build` | PASS | Exit 0 on Node 24.18.0 and Vite 8.4.0. |
+| Auth, server authorization, private cache and Service Worker | NOT RUN | Preview roles are local UI state. Product auth, RLS, private data paths and PWA are pending. |
+| Product acceptance and screen-reader verification | NOT RUN | T01–T19 and screen-reader sessions are outside this preview audit. |
+
+**Changes.** [Pagination](../src/components/common/pagination.tsx) keeps the boundary button focusable and suppresses its action. [State preview](../src/features/dev-ui/component-showcase.tsx) keeps focus in the recovery region when its action changes. [Topbar](../src/layouts/topbar.tsx) restores focus to main when the mobile trigger becomes hidden at the desktop breakpoint. Updated [catalog](../src/features/dev-ui/course-browser.test.tsx) and [UI kit](../src/features/dev-ui/ui-kit-page.test.tsx) regressions plus [traceability](REQUIREMENTS_TRACEABILITY.md).
+
+**Blockers and next step.** No Phase 03 blocker remains. Product security and cache checks await implementation. Phase 04 requires an explicit request.
+
+## 2026-11-30 · Phase 03 Design system
+
+- **Done.** Added CSS tokens, typography, semantic colors, corner radii and focus states. Expanded PublicLayout and added DashboardLayout, Sidebar, Topbar and Breadcrumb. The [UI specification](UI_SPEC.md) links the component inventory and its responsive rules.
+- **Done.** Added shared inputs, select and field errors, dialog and confirmation, tabs, accordion, badges, skeletons, toast, course cards with native progress, search, pagination, empty/error states and a generic table. The [UI kit](../src/features/dev-ui/ui-kit-page.tsx) uses local [fictional fixtures](../src/features/dev-ui/fixtures.ts) and a sample role selector. It runs at `/dev/ui-kit` under the dev server. The [implementation decision](DECISIONS.md) records the preview isolation and generated cover prompt.
+- **PASS · Dependencies.** `npm.cmd install --offline=false --fetch-retries=0 --fetch-timeout=30000` added the five requested primitives from Radix to the existing component stack and reported zero vulnerabilities during installation. Accordion 1.3.1, Alert Dialog 1.2.1, Dialog 1.3.1, Tabs 1.2.1 and Toast 1.3.1.
+- **PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run build` exited 0 on Node 24.18.0 and npm 11.16.0. Vitest passed 24 tests across 6 files. One early parallel run timed out waiting for the lazy preview import. The test now explicitly allows the initial import to finish.
+- **PASS · Chrome headless.** The dev kit displayed 1, 2 and 3 course columns at 375, 768 and 1440 CSS px respectively. The document had no horizontal overflow. The table scrolled inside its labelled region at 375 px. Keyboard checks covered entering and leaving the mobile drawer, focus on the linked section, course dialog Escape and focus return, tabs and accordion. Search, pagination and all cover images were exercised. Visually inspected desktop and mobile screenshots.
+- **PASS · Preview isolation.** A production build made with `NODE_ENV=development` and synthetic Supabase settings showed the SPA 404 on a direct visit to `/dev/ui-kit`. Its JavaScript and assets contained neither the route, sample course data nor cover atlas.
+- **Pending.** No Phase 03 blocker remains. Real authentication, authorization, server data and product acceptance T01–T19 remain unverified. Phase 04 awaits an explicit request.
+
+## 2026-11-30 · Phase 02 audit
+
+**Scope.** Reviewed the Phase 02 scaffold against the MASTER PROMPT. `git status` showed an unborn branch with untracked files. `git diff --` and `git ls-files` were empty, so the review read the working-tree code directly. Phase 01 had no running application flows.
+
+| Criterion | Status | Result |
+| --- | --- | --- |
+| Required scaffold, routes and development startup | PASS | Chrome loaded all six routes without Supabase configuration under Vite dev. React Router, Query provider, root boundary and configured tooling are present. |
+| `npm.cmd run lint` and `npm.cmd run format:check` | PASS | Both exited 0. ESLint reported no warnings and Prettier accepted all matched files. |
+| `npm.cmd run typecheck` | PASS | Exited 0 with strict TypeScript enabled. Manifest and lockfile Node ranges match the installed tooling. The checks ran on Node 24.18.0. |
+| `npm.cmd test` | PASS | 15/15 tests in 2 files passed. The first run with strengthened shell assertions exposed 9 failing cases before the fixes. |
+| `npm.cmd run build` | PASS | Exited 0. Vite generated the static artifact. |
+| Production configuration and secret handling | PASS | Chrome rendered the missing-config screen on a preview deep link. jsdom smoke checks opened the route with valid synthetic settings and blocked a private-key-shaped test input. Neither supplied value appeared in the entry chunk. The workspace credential-pattern scan found no matches. |
+| Responsive and keyboard accessibility | PASS | Chrome rendered all six routes without horizontal overflow at 320, 375, 768 and 1440 CSS px. Tested keyboard activation of the skip link and focus after route navigation. The production configuration screen also fit 320 px and retained the main landmark. |
+| Husky and lint-staged | PASS | `git hook run pre-commit` in an isolated Git repository ran ESLint and Prettier on a staged fixture. The fixture was formatted in the index. |
+| Auth, role enforcement, RLS, private cache, Service Worker | NOT RUN | Phase 02 ships a public shell and an in-memory Query provider. The production data service, role checks, private data paths and PWA are pending. |
+| Product acceptance and screen-reader audit | NOT RUN | T01–T19 remain planned. The shell checks covered Chrome layout and keyboard behavior. |
+
+**Changes.** [PageIntro](../src/components/common/page-intro.tsx) supplies the active page title, and [PublicLayout](../src/layouts/public-layout.tsx) moves focus to main when the path changes. The [configuration screen](../src/app/app.tsx) and [error boundary](../src/app/app-error-boundary.tsx) retain the main landmark and announce errors within it. [Tests](../src/app/app.test.tsx) cover these changes. [Manifest](../package.json), [lockfile](../package-lock.json) and [README](../README.md) align the Node range with Vitest. Updated [traceability](REQUIREMENTS_TRACEABILITY.md).
+
+**Blockers and next step.** No Phase 02 blocker remains. Authorization and cache checks need the corresponding product implementation. Proceed with Phase 03 only after an explicit request.
+
+## 2026-11-30 · Phase 02 Project setup
+
+- **Done.** Reviewed Phase 01 and added the first application scaffold. [README](../README.md), [package manifest](../package.json), and [npm lockfile](../package-lock.json) document setup and installation. Strict TypeScript and the `@/` alias cover the React/Vite app and tooling.
+- **Done.** Added the Vietnamese [public layout](../src/layouts/public-layout.tsx) and [route shell](../src/app/router/app-routes.tsx) for `/`, `/courses`, `/login`, `/register`, `/403` and the catch-all. Set up Tailwind and a shadcn-style Button, QueryClientProvider and a root error boundary. Zustand, React Hook Form and its Zod resolver are installed for later feature work. Auth and catalog screens announce their current implementation status.
+- **Done.** Added [environment validation](../src/config/environment.ts), a blank [.env.example](../.env.example), Git ignore rules, ESLint, Prettier, Vitest/RTL and Husky with lint-staged. The [configuration decision](DECISIONS.md) explains why Vite passes diagnostics to the client instead of environment values in this phase.
+- **PASS · Install.** `npm.cmd install --offline=false --fetch-retries=0 --fetch-timeout=30000` installed dependencies, configured Husky and reported zero vulnerabilities at install time. `npm.cmd ci --offline --no-audit --logs-max=0` reproduced the install from the lockfile with `HUSKY=0`. `git config --local --get core.hooksPath` returned `.husky/_`. `npm.cmd run lint:staged` exited 0 with no staged files. No files were staged to exercise the hook.
+- **PASS · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test` and `npm.cmd run build` exited 0. Vitest ran 15 tests in 2 files. The first sandboxed test and lint-staged runs returned `spawn EPERM` before their workers or Git could start. Vitest now uses its thread pool for the jsdom suite and passes inside the sandbox. lint-staged passed on rerun with the process permission needed to invoke Git.
+- **PASS · Runtime smoke.** `npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort` started without Supabase credentials. HTTP requests returned 200 for the app shell at all six routes. A separate Node smoke used Vite preview and jsdom to render the built missing-config screen on a deep link, then checked in-memory production builds for valid and invalid synthetic settings. Both builds kept the supplied values out of the entry chunk.
+- **Versions.** Node 24.18.0 and npm 11.16.0. React and React DOM 19.3.1, Vite 8.4.0, Vite React plugin 6.3.0, TypeScript 6.0.3, Tailwind and its Vite plugin 4.3.5, React Router 7.18.7, TanStack Query 5.108.4, Zustand 5.1.0, React Hook Form 7.92.0, Hook Form resolvers 5.9.2, Zod 4.6.7, Lucide React 0.577.0, Vitest 5.1.2, RTL 16.3.3, jsdom 29.1.1, ESLint 10.16.0, typescript-eslint 8.74.0, Prettier 3.10.1, Husky 9.1.7, and lint-staged 16.4.0. The lockfile records exact versions for all packages.
+- **Pending.** No active phase or Phase 02 blocker. Real Auth, database and primary product scenarios T01–T19 remain **NOT RUN**. Phase 03 awaits an explicit request. Product assumptions D05, D06 and D08 remain pending approval.
+
+## 2026-11-30 · Phase 01 audit
+
+**Scope.** Reviewed the Phase 01 documents against the MASTER PROMPT and the acceptance criteria. `git status --short --branch --untracked-files=all` showed an unborn branch and untracked files. `git ls-files` and `git diff --` returned no entries. `git diff --check` exited 0 and covered no tracked changes. The audit inspected the working-tree Markdown directly.
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| Phase 01 deliverables, backlog and story coverage | PASS | Six Phase 01 documents. All 11 P0 stories map to an actor, flow, screen, data, permission, Given/When/Then criteria and a planned test. Archive cases stay in Should. |
+| Design consistency for security, permissions and cache | PASS | Compared auth, role and ownership rules, published content, media, grading, session changes and Service Worker cache exclusions across the documents. Closed the media overwrite gap in the specification. |
+| Responsive and accessibility specification | PASS | Added a 320 CSS px reflow check and focus visibility under fixed headers to the existing viewport and keyboard scenarios. |
+| Test plan and ERD structure | PASS | Rechecked T01–T19 mappings and ERD entity and relationship references. |
+| `npm run lint` | NOT RUN | npm returned `ENOENT`, exit `-4058`, while opening `package.json`. The lint script did not start. |
+| `npm run format:check` | NOT RUN | npm returned `ENOENT`, exit `-4058`. The format check did not start. |
+| `npm run typecheck` | NOT RUN | npm returned `ENOENT`, exit `-4058`. TypeScript did not run. |
+| `npm test` | NOT RUN | npm returned `ENOENT`, exit `-4058`. The test runner did not start. |
+| `npm run build` | NOT RUN | npm returned `ENOENT`, exit `-4058`. The build did not start. |
+| Runtime regression, Supabase permissions and browser checks | NOT RUN | The repo has no application, database implementation or Service Worker to exercise. T01–T19 remain planned. |
+| Mermaid rendering | NOT RUN | The Mermaid CLI is unavailable. ERD checks covered the text structure and references. |
+
+**Fixes.** [SRS](SRS.md) and [test plan](TEST_PLAN.md) isolate archive scenarios from P0. The [API contract](API_CONTRACT.md), [ERD](ERD.md) and [decisions](DECISIONS.md) require versioned media paths and preservation of files under review or already published. The API, SRS, [UI specification](UI_SPEC.md) and test plan clarify quiz retry and verify protection against a late private response after switching accounts.
+
+**Blockers and next step.** The documentation audit has no outstanding blocker. npm checks need the app scaffold and scripts. Runtime evidence requires implementation in the relevant phases. D05, D06 and D08 remain pending approval. Phase 02 requires an explicit request.
+
+## 2026-11-30 · Phase 01 Requirements and design
+
+- **Done.** Specified the role matrix, business rules, 11 Must stories with Given/When/Then, and the Must/Should/Could backlog in [SRS.md](SRS.md).
+- **Done.** Created [ROUTES.md](ROUTES.md), [UI_SPEC.md](UI_SPEC.md), [API_CONTRACT.md](API_CONTRACT.md), [ERD.md](ERD.md), and [TEST_PLAN.md](TEST_PLAN.md). Updated the project plan, decision log and traceability. T01–T19 are planned scenarios.
+- **In progress.** No phase is active. Phase 02 awaits an explicit request.
+- **Pending approval.** D05 defines how edits and archive affect published courses, D06 defines quiz and role-change behavior, and D08 defines profile and media scope. These are working assumptions for the specification.
+- **PASS.** A static PowerShell check verified 11 Markdown files, 40 relative links, the 11 Must story mappings to API, traceability and test cases, all 19 test IDs, and cross-references among the ERD’s 15 entities and 21 relationships.
+- **NOT RUN.** Lint, format check, typecheck, tests and build have no runnable scripts. Database, browser and product acceptance tests require later implementation. Mermaid CLI rendering was not run because the CLI is unavailable.
+
+## 2026-11-30 · Repository assessment and planning
+
+- **Done.** Inspected the workspace, Git status and history, and `LearnHub_Vibe_Coding_Prompts.md`. The `master` branch has no commits and the existing prompt file was untracked. There is no app, dependency manifest, test suite, Supabase migration, or delivery configuration.
+- **Done.** Established repository instructions, the architecture and phase roadmap, technical decisions, and requirement-to-evidence mappings. The original prompt file was preserved.
+- **In progress.** No phase is active.
+- **Pending at the planning baseline.** Phase 01 was the first numbered phase. The entry above records the resulting requirements and designs.
+- **Blockers.** None for planning or Phase 01. Later environment-dependent work needs a local Supabase runtime for database/API evidence, a browser for responsive and PWA checks, Docker for container verification, and an authorized target for live deployment.
+
+## Verification
+
+- `git status --short --branch` and `git status --porcelain=v1 --untracked-files=all` ran successfully. `git log -5 --oneline` reported an unborn branch with no commits.
+- **PASS.** A PowerShell documentation check verified the five Markdown files, their relative links, ordered phases 01–12, and 32 unique traceability IDs.
+- `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, and `npm run build` are **NOT RUN** because `package.json` and the app do not exist. Backend, browser, performance, and deployment checks are also **NOT RUN** and have no implementation to verify.
+- No application requirement has implementation or passing runtime evidence. See [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
+
+## Phase log format
+
+Record the phase and date, completed work, items in progress, blockers, changed files, and decisions. Include exact verification commands, relevant environment conditions, and `PASS`, `FAIL`, `NOT RUN`, or `BLOCKED` outcomes with reasons. Link concrete evidence by requirement ID and count acceptance scenarios only after they have been defined and executed.

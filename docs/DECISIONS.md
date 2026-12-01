@@ -1,0 +1,121 @@
+# LearnHub technical decisions
+
+This register records the initial architecture and the Phase 01 product defaults. Items marked pending approval are the working assumptions in [SRS.md](SRS.md). Update the affected acceptance criteria when a decision changes.
+
+## D01 Feature ownership and state boundaries · Adopted for planning
+
+Use a Vite SPA and feature-owned services, query hooks, schemas, and UI. TanStack Query manages server state, URL parameters carry shareable catalog state, and Zustand handles shared UI state. Keep auth session management in Supabase and form input in React Hook Form or local components. This keeps cache invalidation and account switching in one place. The trade-off is limited server-rendered SEO, which Phase 10 documents and measures where possible.
+
+## D02 Supabase for product data and a separate Axios lab · Adopted for planning
+
+Use the typed Supabase SDK for the production auth and database path. Demonstrate Axios in a separate tested REST lab, including interceptor setup, injected token retrieval, and 401/403 handling without retry loops. Use fixtures explicitly in the lab or tests. This satisfies the REST integration learning objective with one production source of truth. Supabase URL and publishable key are browser configuration. Keep privileged credentials on authorized servers and out of build inputs and logs. [Supabase React Auth guide](https://supabase.com/docs/guides/auth/quickstarts/react)
+
+## D03 Server-owned roles and scope · Adopted for planning
+
+Signup provisions a Student from a trusted database path. Read the role from server-owned data for each privileged operation. Apply role, ownership, enrollment, and operation checks in database policies, grants, and targeted functions. Route guards guide navigation. Verify permissions against the local API with distinct actors. Supabase SDK session persistence carries browser exposure if injected script can run. Review CSP, avoid unsafe HTML, and clear authenticated query data on session change. [Supabase RLS guidance](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+## D04 Grading and result integrity · Adopted for planning
+
+Keep keys in an unexposed schema and expose answer editing only to authorized instructors for their own editable quizzes. Expose question and option DTOs to eligible Students. Grade and record attempts transactionally. Store score and pass/fail at submission so history retains its original meaning. Use a submission ID scoped to student and quiz to make exact retries safe. Reject an ID reused for a different payload. Store only the outcome and attempt details that the applicable actor is authorized to see. [Supabase database function guidance](https://supabase.com/docs/guides/database/functions)
+
+## D05 Course lifecycle and deletion · Phase 01 default, pending approval
+
+Use `draft → pending_review → published | rejected`, with rejected courses editable and resubmittable. Freeze each submitted round and require decisions to match that round. Published content is immutable. Changes are authored in a new draft and must pass review as a separate course, with separate enrollments. Hard delete is limited to drafts never submitted and without learning history. Admin archive is Should. It removes a course from the catalog and closes new enrollments, while existing Students retain learning and quiz access. Category deletion is restricted across all course states. This preserves the meaning of prior approvals, progress, and scores.
+
+## D06 Enrollment, quiz attempts, and role changes · Phase 01 default, pending approval
+
+Students enroll only in published free courses. Calculate progress over learnable lessons, with an empty course at 0%. Use at most one optional quiz per course, require all questions answered, allow retakes with new submission IDs, and display score, threshold, pass/fail, and time. Correct-answer review stays outside the MVP. Use one role per account. A Student promoted to Instructor temporarily loses access to the Student portal and recovers it when returned to Student. Preserve records and all course states when revoking Instructor access, so courses continue serving learners and Admins can finish pending reviews. Admins manage Instructor grants and revocations through the portal. Admin role provisioning is an authorized operational process that protects the last Admin.
+
+## D08 Profile fields and media provisioning · Phase 01 default, pending approval
+
+Profile editing covers the display name. Avatar editing is Could. Use private Storage and short-lived signed URLs for protected playback. Instructors attach authorized, already provisioned paths. Local seed or authorized project operators provision the files. Each video and captions revision has its own path. Provisioning preserves objects referenced by pending, published, or archived courses so learners receive the reviewed media. Confirm whether instructors should be able to upload small videos themselves before implementing the editor and storage policies. [Supabase Storage uploads](https://supabase.com/docs/guides/storage/uploads/standard-uploads)
+
+## D07 Offline and release boundaries · Adopted for planning
+
+Precache a public static asset allowlist and a neutral offline shell. Bypass Service Worker caching for API and auth traffic, user records, quiz content and results, and private media. Keep private query data in memory. Validate private cache exclusion in the browser. Prepare Docker and Vercel SPA routing and GitHub Actions CI. Verify tool compatibility when selected and get explicit approval for live release actions. [Workbox caching strategies](https://developer.chrome.com/docs/workbox/caching-strategies-overview/) · [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+## D09 Bootstrap configuration · Adopted in Phase 02
+
+The Vite config validates the Supabase URL and publishable key with Zod. Dev accepts both fields blank and HTTP on loopback. Production requires an HTTPS origin and a modern publishable key. A build with missing or invalid settings still produces an artifact for checks and opens a blocking Vietnamese configuration screen. Automatic client environment exposure is disabled. The Phase 02 entry receives only validation diagnostics because the shell has no data service. When the Supabase client is introduced, explicitly select the public configuration that the client needs and keep the validation gate. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+
+## D10 Composable controls and a development UI kit · Adopted in Phase 03
+
+Use owned shadcn-style components with Radix primitives for modal focus, tabs, accordion and toasts. Use native controls for inputs, select, progress and tables to retain browser semantics. The dev server enables a lazy route and the footer link through a Vite compile-time flag. The build command disables both even if `NODE_ENV` is manually set to development. Preview roles and data live inside the demo. Real role and ownership checks remain part of the Auth and backend phases. [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog) · [Radix Tabs](https://www.radix-ui.com/primitives/docs/components/tabs)
+
+The [course cover atlas](../src/features/dev-ui/assets/course-covers.png) was created with the built-in ImageGen tool and cropped into four display regions with CSS. The generation prompt was:
+
+> Use case: stylized-concept. Asset type: a single 2 by 2 contact sheet of four landscape course thumbnail illustrations, supplied as one image for a Vietnamese learning dashboard. Crop the canvas into four exactly equal quadrants. Each quadrant is an independent complete design, with no gutters, lines, rounded corners, labels or margins along the divisions. Top-left: deep indigo with luminous lavender React-like orbital spheres and tiny code-inspired geometry (no lettering). Top-right: vivid teal with floating mint translucent app-window shapes and a subtle cursor-like pointer. Bottom-left: warm coral and yellow dimensional TypeScript-inspired building blocks, no lettering. Bottom-right: rich blue with a sculptural modern data network pattern and luminous nodes. Clean, restrained editorial 3D rendered objects, soft deliberate shadows, centered within each quadrant, sophisticated palette, clean backdrop, generous negative space near each edge. No text, logos, people or watermarks. Overall canvas landscape around 3:2.
+
+## D11 RPC-owned writes and local Auth fixtures · Adopted in Phase 04
+
+Table grants and RLS permit only scoped reads. RPCs own writes so policies cannot be bypassed through a different mutation path. Public catalog RPCs explicitly select metadata. The quiz key table lives in the unexposed private schema. The database reads current roles, pins function search paths, serializes authoring and moderation on the course row, and serializes quiz submission for each enrollment. Compound foreign keys prevent cross-course or cross-question records even when the database is written through a privileged process. Published data and learning history survive archive. The local fixture runner uses the Auth Admin API and a local PostgreSQL owner for bootstrap. Its generated or supplied password stays in process memory. [Supabase database functions](https://supabase.com/docs/guides/database/functions)
+
+## D12 Explicit public Supabase configuration · Adopted in Phase 04
+
+Phase 04 extends D09 by making validated URL and publishable key available to the typed SDK factory. Vite still disables general client environment injection. The factory fails with `CONFIGURATION` when those settings are missing and has no mock adapter. Signed lesson URLs are returned on demand. The app asks Storage for 120 seconds, and Storage RLS controls which object can be signed. Media provisioning remains an authorized operational step. Axios is a dev dependency for the isolated REST lab and never attaches privileged Supabase credentials.
+
+## D13 PKCE and account-scoped state · Adopted in Phase 05
+
+Supabase Auth owns the session and `get_my_profile` provides the role. The callback exchanges a PKCE code once and removes callback parameters from the address bar. Email recovery is opt-in per build. A recovery session enters the password reset flow, then signs out before password login. A tab-scoped marker stores the account identifier for recovery across reloads. The deployment must allow the exact callback URL, deliver emails and use the same browser and origin that requested the PKCE link. [Supabase PKCE](https://supabase.com/docs/reference/javascript/auth-exchangecodeforsession)
+
+Use `['account', userId, …]` for private query and mutation keys. Logout and account changes cancel or remove cached account reads and clear cached mutations. On a role change, retain the matching profile read and clear other private queries. Run writes through scoped server endpoints and ignore late profile results from a previous account. Route guards wait for role resolution and only accept known destinations that match the current role. PostgreSQL policies and RPCs enforce data access.
+
+The Phase 05 audit preserves the current form during background profile revalidation. Initial session and profile loads still gate the private layout. A confirmed role change remounts the protected layout and invalidates in-flight profile saves. Starting password recovery clears private cache even for the same account. The Supabase SDK persists the browser session in its own storage, which exposure to injected scripts can compromise. Hosted Content Security Policy and release verification are tracked for Phase 11.
+
+## D14 Public catalog state and metadata · Adopted in Phase 06
+
+Use the published-only projections for home, catalog and detail. The featured section shows the three newest published courses using the same listing RPC. The catalog uses 12 results per page, a 350 ms search delay and URL filters. Search replaces the current history entry, and explicit filter and page changes are navigable. The card displays category as its supporting line because the description belongs to the detail projection. Student enrollment reads and writes use account-scoped Query keys and existing RPCs. The enrolled action links to the public curriculum until the Phase 07 player is available.
+
+The Phase 06 audit aligned the client search limit with the server’s character count and strips NUL from URL search text. A definitive not-found enrollment response invalidates public catalog queries so publication changes can be reflected on both the detail and listing.
+
+The Vite SPA sends base metadata in its HTML and adds public route metadata in the browser. A Vercel rewrite serves the app entry on deep links. Server-rendered HTML, generated course pages and hosted response verification remain outside this phase. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+The [home photo](../src/features/courses/assets/learnhub-study-hero.jpg) was generated with built-in ImageGen and encoded as a 1120×747 JPEG. Prompt:
+
+> Generate a photorealistic editorial hero photo for LearnHub, a Vietnamese online learning platform. Landscape 3:2 composed for a right-hand web panel, subjects entirely inside frame with breathing room. A Vietnamese woman university student with dark hair wears a subtle periwinkle-blue button-down and is studying at a warm light-wood desk with an open silver laptop, notebook, pencil, an understated bookshelf and another learner softly blurred in a contemporary sunlit study space. Natural warm window light with gentle plum/indigo accents, calm friendly focus, refined magazine photography, slightly off-center subject looking down at her laptop. Crop usable on mobile at 16:10. No text, no graphic overlays, no brands, no invented UI, no legible screen, no black border.
+
+## D15 Student media and quiz submission · Adopted in Phase 07
+
+The lesson player accepts signed MP4/WebM and optional WebVTT only from the configured Supabase origin and private `lesson-media` bucket. It requests a 120-second link and offers a refresh action that restores the playback position where possible. The media query exists only while the lesson consumes it and uses the account-scoped cache. Lesson text renders as plain text. Completion requires the explicit action and authoritative server response.
+
+Quiz answers stay in the current form. The first confirmation freezes the submission UUID and complete answer set in memory. Retries use that snapshot, and the database grades and deduplicates the submission. After closing or reloading the form following an uncertain response, students can check their result history before starting a new attempt. Question navigation never stores or displays answer keys. Successful submission links to the selected persisted result.
+
+The Phase 07 audit gives settled quiz mutations zero retention once the form stops observing them. Media renewal resets the video element even if the signer returns the same URL. Completion moves focus to a live status before the action button is replaced. Internal Student deep links with trailing slashes remain valid after login.
+
+## D16 Instructor editor and ownership · Adopted in Phase 08
+
+Use account-scoped authoring queries and the existing owner-checked RPCs. Dashboard enrollment totals count only rows joined through the caller’s courses. Mutation success refreshes the authoring list, course detail and dashboard. Quiz keys are loaded through the editable-owner RPC and the private editor query is discarded when it loses its observer or review begins.
+
+The editor accepts public HTTPS thumbnail URLs and course-scoped paths to media provisioned in private Storage. Section and lesson ordering uses up/down controls. Only persisted content is submitted, and the server validates publication readiness. Published courses are read-only for Instructor. Publication and archival remain Admin actions. This phase adds a migration for the enrollment total and retains the existing RPC signature.
+
+The Phase 08 audit prevents simultaneous saves from a single course form and disables its fields while a save is pending. Closing the Quiz tab cancels the answer-key request. The review transition moves focus to the course status so the keyboard has a stable target when the editing actions disappear.
+
+## D17 Admin moderation, roles and aggregates · Adopted in Phase 09
+
+The Admin routes use the existing role-checked RPCs through the signed-in client. User management changes only Student and Instructor access. The database guards the Admin role and the last Admin. Admin review previews the submitted curriculum and quiz without answer keys, sends the exact review round, and requires a trimmed reason for rejection. A conflicting decision offers to reload the latest review state. Published courses can be archived with confirmation. Category names follow the server’s uniqueness rule and reference checks protect courses from category deletion.
+
+Admin queries are scoped to the current account. Moderation and category changes invalidate the public catalog prefix so listings, details and category choices can fetch again. The dashboard uses one RPC response for the five totals and the two chart bars. It renders the heading and textual totals independently, then loads Recharts in a separate chunk when the chart has data. [Recharts BarChart](https://recharts.github.io/en-US/api/BarChart/)
+
+The Phase 09 audit makes closing a lesson preview detach its player and release the signed-media query observer. Category editing moves focus to the name field and restores it to the invoking row when available. A follow-up migration trims surrounding whitespace in the review RPC so an API client must give a substantive reason even when it bypasses the browser form.
+
+## D18 Phase 10 verification and public load · Adopted in Phase 10
+
+Keep the home route eager and lazy-load the Auth forms under their existing permission boundaries. Use responsive WebP for the hero and retain the JPEG metadata asset. Leave the published catalog query flow intact because the Lighthouse waterfall showed one request per home RPC. Compare both builds on the same loopback HTTPS environment with production validation enabled.
+
+RTL substitutes at the service boundary. Local Supabase covers real SDK transport, permissions and grading. The Chrome script provisions synthetic actors locally, then runs the product workflow through the browser. The quiz reducer preserves local choices and the first confirmed submission. The server continues grading and deduplicating attempts. [Test report](TEST_REPORT.md) · [Performance report](PERFORMANCE_REPORT.md)
+
+The LCP follow-up builds an inert HTML template from the shared public frame and hero for configured production. Initial home navigation activates the template and prioritizes the matching WebP. Bundle launch follows the first paint opportunity with a 400 ms fallback, and deep links launch the bundle directly. The template contains public UI only. The app restores matching focus on handoff. This improves measured LCP and adds HTML bytes. The repeatable lab also recorded higher median TBT. [Performance report](PERFORMANCE_REPORT.md)
+
+The audit validates the two insertion markers before rewriting the entry tag. A build with a missing or duplicate marker now fails before it can generate an incomplete startup page.
+
+## D19 Build-time Service Worker and delivery · Adopted in Phase 11
+
+Generate a standard Service Worker from Vite's output and a fixed set of public files. Hash the file names, contents and worker source to version the cache. Installation uses credential-free requests and rejects redirects. Fetch handling serves only entries from the public allowlist and uses a public offline document for failed app navigations. Auth, API, signed media and quiz data access stay on the network. The query client attempts writes immediately and exposes failures without retrying or resuming them on reconnect.
+
+Keep the current worker active while tabs still use it. The replacement installs its own static cache, waits for the preceding clients to close, then removes older LearnHub static caches. Registration follows the browser load event on a configured secure production build, preserving the existing first-paint path. Docker uses public build arguments and serves the artifact as an unprivileged Nginx user. Vercel checks static routes before the SPA fallback. CI uses the same npm quality scripts as local development and contains no deployment job.
+
+The Phase 11 audit treats inaccessible Cache Storage as a cache miss on reads. Static assets can still load from the network, and an offline navigation has a public HTTP 503 fallback when the cached document is unavailable.
+
+## D20 Final review evidence · Adopted in Phase 12
+
+Use the 11 Must stories from the SRS as the handoff denominator. Report current local verification separately from historical runs and from the hosted release state. Use real Supabase on loopback for authorization, server grading and the main role workflow. Scope the production smoke with synthetic public config to browser startup, routing and PWA behavior. Keep historical Lighthouse lab numbers distinct from current bundle sizes and unmeasured field metrics.

@@ -1,0 +1,14 @@
+.git
+.agents
+.codex
+.aws
+.env*
+**/.env*
+.npmrc
+**/.npmrc
+node_modules
+dist
+coverage
+*.log
+supabase/.temp
+supabase/.branches

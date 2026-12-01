@@ -1,0 +1,288 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen, Check, List } from 'lucide-react';
+import { useRef } from 'react';
+import { Link, useParams } from 'react-router';
+
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { isCourseId } from '@/features/courses/course-path';
+import { formatCourseDuration } from '@/features/courses/course-presentation';
+import { cn } from '@/lib/utils';
+
+import {
+  LearningError,
+  LearningLoading,
+  LearningNotFound,
+} from '../learning-feedback';
+import { lessonPath, quizPath } from '../learning-paths';
+import { learningQueries, useStudentId } from '../learning-queries';
+import { LessonVideo } from '../lesson-video';
+import { ProgressMeter } from '../progress-meter';
+import {
+  createLearningService,
+  learningKeys,
+  type LearningLesson,
+} from '../services/learning-service';
+
+function Curriculum({
+  course,
+  current,
+  sections,
+  drawer = false,
+}: {
+  course: string;
+  current: string;
+  sections: LearningLesson['curriculum'];
+  drawer?: boolean;
+}) {
+  return (
+    <nav aria-label="Đề cương học tập" className="grid gap-4">
+      {sections.map((section) => (
+        <div key={section.id} className="grid gap-1">
+          <h3 className="text-sm font-semibold wrap-anywhere">
+            {section.title}
+          </h3>
+          <ul className="grid gap-1">
+            {section.lessons.map((lesson) => {
+              const link = (
+                <Link
+                  to={lessonPath(course, lesson.id)}
+                  aria-current={lesson.id === current ? 'page' : undefined}
+                  className={cn(
+                    'focus-ring flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm wrap-anywhere hover:bg-accent',
+                    lesson.id === current &&
+                      'bg-accent font-semibold text-primary',
+                  )}
+                >
+                  {lesson.completed ? (
+                    <Check
+                      className="size-4 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <BookOpen className="size-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="min-w-0">
+                    {lesson.title}
+                    {lesson.completed && (
+                      <span className="sr-only">, đã hoàn thành</span>
+                    )}
+                  </span>
+                </Link>
+              );
+              return (
+                <li key={lesson.id}>
+                  {drawer ? <DialogClose asChild>{link}</DialogClose> : link}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function LessonContent({
+  account,
+  course,
+  data,
+}: {
+  account: string;
+  course: string;
+  data: LearningLesson;
+}) {
+  const client = useQueryClient();
+  const submitting = useRef(false);
+  const completionStatus = useRef<HTMLDivElement>(null);
+  const lesson = data.lesson;
+  const ordered = data.curriculum.flatMap((section) => section.lessons);
+  const current = ordered.findIndex((entry) => entry.id === lesson.id);
+  const previous = current > 0 ? ordered[current - 1] : undefined;
+  const next = current >= 0 ? ordered[current + 1] : undefined;
+  const completed = ordered[current]?.completed === true;
+  const complete = useMutation({
+    mutationKey: [
+      ...learningKeys.account(account),
+      'complete',
+      course,
+      lesson.id,
+    ],
+    mutationFn: () => createLearningService().completeLesson(course, lesson.id),
+    networkMode: 'always',
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: learningKeys.dashboard(account) }),
+        client.invalidateQueries({
+          queryKey: [...learningKeys.account(account), 'library'],
+        }),
+        client.invalidateQueries({
+          queryKey: learningKeys.enrollment(account, course),
+        }),
+        client.invalidateQueries({
+          queryKey: [...learningKeys.account(account), 'lesson', course],
+        }),
+      ]),
+    onSettled: () => {
+      submitting.current = false;
+    },
+  });
+
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <aside className="hidden min-w-0 rounded-xl border border-border bg-background p-4 xl:block">
+        <h2 className="mb-3 font-semibold">Đề cương</h2>
+        <Curriculum
+          course={course}
+          current={lesson.id}
+          sections={data.curriculum}
+        />
+      </aside>
+      <article className="grid min-w-0 gap-5">
+        <header className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:p-6">
+          <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
+            {lesson.title}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {formatCourseDuration(lesson.durationSeconds)}
+          </p>
+          <ProgressMeter progress={data.progress} label="Tiến độ khóa học" />
+          <Dialog key={lesson.id}>
+            <DialogTrigger asChild>
+              <Button
+                className="justify-self-start xl:hidden"
+                variant="outline"
+              >
+                <List className="size-4" aria-hidden="true" /> Đề cương bài học
+              </Button>
+            </DialogTrigger>
+            <DialogContent placement="left">
+              <DialogTitle className="pr-8 text-lg font-semibold">
+                Đề cương bài học
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Chọn một bài trong khóa học.
+              </DialogDescription>
+              <Curriculum
+                drawer
+                course={course}
+                current={lesson.id}
+                sections={data.curriculum}
+              />
+            </DialogContent>
+          </Dialog>
+        </header>
+        {lesson.hasVideo && (
+          <LessonVideo account={account} course={course} lesson={lesson.id} />
+        )}
+        {lesson.text && (
+          <section
+            className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:p-6"
+            aria-labelledby="lesson-text"
+          >
+            <h2 id="lesson-text" className="text-lg font-semibold">
+              Nội dung bài học
+            </h2>
+            <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
+              {lesson.text}
+            </p>
+          </section>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            ref={completionStatus}
+            role="status"
+            aria-label="Trạng thái hoàn thành"
+            tabIndex={-1}
+            className={completed ? '' : 'sr-only'}
+          >
+            {completed ? (
+              <Badge tone="success">Đã hoàn thành</Badge>
+            ) : complete.isPending ? (
+              'Đang lưu tiến độ'
+            ) : null}
+          </div>
+          {!completed && (
+            <Button
+              disabled={complete.isPending || complete.isSuccess}
+              onClick={() => {
+                if (submitting.current) return;
+                submitting.current = true;
+                completionStatus.current?.focus();
+                complete.mutate();
+              }}
+            >
+              {complete.isPending ? 'Đang lưu…' : 'Đánh dấu hoàn thành'}
+            </Button>
+          )}
+          {data.quizId && (
+            <Button variant="outline" asChild>
+              <Link to={quizPath(data.quizId)}>Làm quiz của khóa học</Link>
+            </Button>
+          )}
+          {complete.isError && (
+            <p role="alert" className="text-sm text-danger">
+              {complete.error.message}
+            </p>
+          )}
+        </div>
+        <nav aria-label="Điều hướng bài học" className="flex flex-wrap gap-2">
+          {previous && (
+            <Button variant="outline" asChild>
+              <Link to={lessonPath(course, previous.id)}>Bài trước</Link>
+            </Button>
+          )}
+          {next && (
+            <Button variant="outline" asChild>
+              <Link to={lessonPath(course, next.id)}>Bài tiếp theo</Link>
+            </Button>
+          )}
+        </nav>
+      </article>
+    </div>
+  );
+}
+
+function AuthorizedLesson({
+  course,
+  lesson,
+}: {
+  course: string;
+  lesson: string;
+}) {
+  const account = useStudentId();
+  const query = useQuery(learningQueries.lesson(account, course, lesson));
+  if (query.isPending) return <LearningLoading />;
+  if (query.isError)
+    return (
+      <LearningError error={query.error} retry={() => void query.refetch()} />
+    );
+  return (
+    <LessonContent
+      key={lesson}
+      account={account}
+      course={course}
+      data={query.data}
+    />
+  );
+}
+
+export function LessonPage() {
+  const { courseId, lessonId } = useParams();
+  if (!isCourseId(courseId) || !isCourseId(lessonId))
+    return <LearningNotFound />;
+  return (
+    <AuthorizedLesson
+      course={courseId.toLowerCase()}
+      lesson={lessonId.toLowerCase()}
+    />
+  );
+}

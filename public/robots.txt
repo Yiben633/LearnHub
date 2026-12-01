@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /instructor/
+Disallow: /student/
+Disallow: /learn/
+Disallow: /quiz/
+Disallow: /profile
+Disallow: /auth/
