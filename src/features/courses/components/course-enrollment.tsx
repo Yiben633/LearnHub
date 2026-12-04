@@ -78,7 +78,7 @@ export function CourseEnrollment({ courseId }: { courseId: string }) {
   const { state, recoveryEnabled, retryProfile } = useAuth();
   const { search, hash } = useLocation();
 
-  if (state.status === 'ready') {
+  if (state.status === 'authenticated') {
     if (state.profile.role !== 'student')
       return (
         <p className="text-sm text-muted-foreground">
@@ -110,6 +110,14 @@ export function CourseEnrollment({ courseId }: { courseId: string }) {
       <Button asChild className="w-full">
         <Link to={recoveryEnabled ? '/reset-password' : '/auth/callback'}>
           Hoàn tất khôi phục tài khoản
+        </Link>
+      </Button>
+    );
+  if (state.status === 'blocked' || state.status === 'unverified')
+    return (
+      <Button asChild className="w-full">
+        <Link to={state.status === 'blocked' ? '/account-blocked' : '/login'}>
+          Kiểm tra tài khoản
         </Link>
       </Button>
     );

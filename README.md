@@ -4,6 +4,8 @@ LearnHub là nền tảng học trực tuyến bằng tiếng Việt. Instructor
 
 [Hướng dẫn ba vai trò](docs/USER_GUIDE.md) · [Demo 7 phút](docs/DEMO_SCRIPT.md) · [Kiểm thử](docs/TEST_REPORT.md) · [Triển khai và rollback](docs/DEPLOYMENT.md) · [Đề cương báo cáo](docs/FINAL_REPORT_OUTLINE.md)
 
+**V2 · Bàn giao U09.** Có hướng dẫn chạy local và demo ba vai trò với dữ liệu tổng hợp. Phát hành hosted đang **BLOCKED** trong khi chờ owner duyệt môi trường, restore thử bản sao và xác nhận Gmail staging. [Release readiness](docs/UPGRADE_V2_TEST_REPORT.md#u09--sẵn-sàng-phát-hành) · [Checklist owner](docs/DEPLOYMENT.md#checklist-owner-trước-phát-hành) · [Nguồn thiết kế](docs/FE_SKILL_AUDIT.md)
+
 ## Chạy local
 
 Yêu cầu npm và Node.js 22.13 trở lên trong nhánh 22, Node.js 24.x hoặc Node.js 26 trở lên. Docker và Supabase CLI cần cho backend local. Dùng Node 24 để khớp GitHub Actions và Docker. Chạy các lệnh ở thư mục gốc của repository.
@@ -13,7 +15,7 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Mở URL Vite in ra. Catalog dùng `/courses` và chi tiết dùng `/courses/:courseId`. Chạy seed local bên dưới để có khóa đã xuất bản và một bản nháp phục vụ kiểm tra. Đăng nhập bằng Student, ghi danh hoặc mở **Khóa học của tôi**, rồi chọn **Tiếp tục học** để học, ghi hoàn thành và mở quiz. Điểm và lịch sử nằm ở **Kết quả học tập**. Trên PowerShell chặn script, dùng `npm.cmd` thay cho `npm`.
+Mở URL Vite in ra. Catalog dùng `/courses` và chi tiết dùng `/courses/:courseId`. Chuẩn bị bộ dữ liệu và ba tài khoản tổng hợp theo [kịch bản demo V2](docs/DEMO_SCRIPT.md). Đăng nhập bằng Student, ghi danh hoặc mở **Khóa học của tôi**, rồi chọn **Tiếp tục học** để học, ghi hoàn thành và mở quiz. Điểm và lịch sử nằm ở **Kết quả học tập**. Trên PowerShell chặn script, dùng `npm.cmd` thay cho `npm`.
 
 ### Cấu hình môi trường
 
@@ -24,20 +26,35 @@ Dev mở được shell khi cả hai biến Supabase để trống. Để chạy
 | `VITE_SUPABASE_URL`             | `http://127.0.0.1:54321`                 | Origin HTTPS của Supabase, không kèm path                 |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Giá trị `PUBLISHABLE_KEY` từ stack local | Publishable key của dự án, bắt đầu bằng `sb_publishable_` |
 | `VITE_AUTH_RECOVERY_ENABLED`    | `true` khi thử quy trình với Mailpit     | Mặc định `false`. Bật sau khi xác minh email và redirect  |
+| `VITE_AUTH_EMAIL_INBOX`         | Để trống hoặc `gmail` cho lối tắt Gmail  | Chỉ điều khiển lối tắt giao diện, độc lập với SMTP        |
 
 Khởi động lại Vite sau khi sửa env. Khi tạo bản production, đặt các biến trước lúc build. Giữ secret key, service role, mật khẩu và SMTP credential phía vận hành.
 
 ### Xác nhận email và đặt lại mật khẩu
 
-- Với Supabase local, mở ứng dụng ở `http://127.0.0.1:5173` và Mailpit ở `http://127.0.0.1:54324`. Cấu hình local bật xác nhận email và yêu cầu mật khẩu mới dài tối thiểu 8 ký tự.
+- Khi Supabase local dùng Mailpit, thư xác nhận đến `http://127.0.0.1:54324`. Khi bật Gmail SMTP, thư gửi đến địa chỉ người học nhập. Sao chép liên kết từ thư và mở ở tab đã đăng ký, giữ nguyên origin của ứng dụng, chẳng hạn `http://127.0.0.1:5173` hoặc `http://localhost:5173`. Cấu hình local bật xác nhận email và yêu cầu mật khẩu mới dài tối thiểu 8 ký tự.
 - Với Supabase hosted, cấu hình Site URL, thêm chính xác URL của ứng dụng kèm `/auth/callback` vào Redirect URLs, rồi xác minh gửi thư. Giữ mẫu thư dùng liên kết xác nhận do Supabase cấp.
-- Sau khi cấu hình email, đặt `VITE_AUTH_RECOVERY_ENABLED=true` và khởi động lại Vite hoặc build lại. Với PKCE, mở liên kết email trong cùng trình duyệt và cùng origin đã gửi yêu cầu. [Supabase Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+- Sau khi cấu hình email, đặt `VITE_AUTH_RECOVERY_ENABLED=true` và khởi động lại Vite hoặc build lại. Với PKCE, mở liên kết email ở tab và origin đã gửi yêu cầu. [Supabase Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+
+#### Gửi thư xác nhận qua Gmail
+
+Supabase gửi thư đến địa chỉ người học nhập khi đăng ký. Một tài khoản Gmail của LearnHub dùng để gửi thư xác nhận cho nhiều người học. Người học chỉ cần truy cập hộp thư của mình để xác nhận.
+
+1. Trên tài khoản Gmail dùng để gửi thư, bật Xác minh 2 bước và tạo Mật khẩu ứng dụng. Điền địa chỉ Gmail đầy đủ vào `LEARNHUB_GMAIL_SMTP_USER` và Mật khẩu ứng dụng 16 ký tự, bỏ khoảng trắng, vào `LEARNHUB_GMAIL_SMTP_APP_PASSWORD` trong file `.env` ở thư mục gốc. Git và Docker build đã loại trừ file này. [Hướng dẫn Mật khẩu ứng dụng của Google](https://support.google.com/mail/answer/185833)
+2. Bật `enabled = true` trong khối `[auth.email.smtp]` của `supabase/config.toml` và khởi động lại Supabase local bằng `supabase stop` rồi `supabase start`. Gmail dùng `smtp.gmail.com` cổng 587. Để dùng lại Mailpit ở máy chưa cấu hình Gmail, đặt `enabled = false` hoặc bỏ khối SMTP Gmail rồi khởi động lại. Thư đã đến Mailpit trước khi đổi cấu hình sẽ vẫn ở Mailpit. [Cấu hình Supabase CLI](https://supabase.com/docs/guides/local-development/managing-config) · [Cấu hình SMTP của Gmail](https://support.google.com/a/answer/176600)
+3. Sau khi nhận được một thư xác nhận mới ở Gmail, đặt `VITE_AUTH_EMAIL_INBOX=gmail` trong `.env.local` và khởi động lại Vite. Trang đăng nhập và đăng ký sẽ có liên kết mở Gmail ở bước xác nhận.
+
+Với Supabase hosted, nhập cấu hình SMTP trong dashboard của dự án và đặt biến giao diện lúc build. [Supabase Custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
 Production build có thể tạo artifact để CI kiểm tra. Khi thiếu cấu hình hoặc cấu hình không hợp lệ, app hiện thông báo trước khi mở route và service trả lỗi `CONFIGURATION`. Vite chỉ cấp phép URL và publishable key hợp lệ; key bí mật và key quản trị dùng phía server. Sau khi sửa cấu hình, tạo lại build. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
 ### Supabase local và dữ liệu demo
 
-Bật Docker Desktop rồi chạy các lệnh từ thư mục repo. Supabase CLI áp dụng migrations cho stack local. Lệnh PowerShell dưới đây lấy khóa vào biến môi trường của phiên lệnh.
+Bản migration U03 yêu cầu người vận hành cấu hình `ADMIN_EMAIL` trước khi mở signup. Dùng stack thử nghiệm tách riêng để kiểm tra xác nhận email, bootstrap và RLS. Script demo V1 tạo nhiều Admin tổng hợp, nên chỉ dùng với stack V1 và fixture tương ứng. [Hướng dẫn cấu hình và kiểm thử U03](docs/AUTH_V2.md)
+
+Bật Docker Desktop. Với stack U03 mới, chạy `supabase start`, thực hiện bước cấu hình đăng ký trong runbook, rồi lấy URL và publishable key để điền `.env.local`. Nếu stack đang có dữ liệu V1, kiểm tra danh sách Admin và sao lưu trước khi áp dụng migration. Dùng `npm.cmd run test:authority:local` cho stack U03 tách riêng đã cấu hình theo runbook.
+
+Các lệnh dưới đây dành cho stack demo giữ schema V1. Chạy từ checkout dùng migration V1. Lệnh PowerShell chỉ lấy khóa vào biến môi trường của phiên lệnh.
 
 ```powershell
 $startup = @(npx.cmd --yes --package=supabase supabase start 2>&1)
@@ -61,9 +78,9 @@ Nếu CLI chỉ xuất tên cũ, dùng `ANON_KEY` và `SERVICE_ROLE_KEY` cho hai
 | Instructor     | Vào `/instructor/courses`, mở bản nháp sở hữu hoặc tạo bản mới.      |
 | Admin          | Vào `/admin/courses`, mở bản gửi duyệt do Instructor tạo.            |
 
-Để chạy E2E với ba vai trò trên Chrome local, giữ hai biến dành cho script rồi chạy `node supabase/scripts/local-browser-e2e.mjs`. Script tự khởi động Vite trên cổng 5173, vì vậy dừng phiên Vite thủ công trên cổng đó trước. Khi Chrome cài ở vị trí khác, đặt `LEARNHUB_CHROME` thành đường dẫn executable.
+Để chạy E2E với ba vai trò trên Chrome local, dùng stack thử nghiệm V2 đã áp dụng U07 và bật đăng ký Instructor. Nạp hai khóa local như trên, đặt `LEARNHUB_LOCAL_SUPABASE_URL` nếu API dùng cổng khác 54321 và đặt `LEARNHUB_LOCAL_ADMIN_EMAIL` bằng email của Admin tổng hợp đã xác nhận và bootstrap trên stack đó. Chạy `node supabase/scripts/local-browser-e2e.mjs`. Script xác minh một phiên Admin qua SDK local, không gửi thư. Script tự mở Vite ở cổng 5173. Nếu Chrome cài ở vị trí khác, đặt `LEARNHUB_CHROME` theo đường dẫn executable.
 
-Public signup luôn tạo Student. Để bootstrap Admin đầu tiên, tạo tài khoản qua Auth, xác nhận UUID bằng công cụ vận hành, rồi dùng quyền database quản trị trong môi trường đã được ủy quyền để chạy `update public.profiles set role = 'admin' where id = '<UUID>'; `. Admin cấp Instructor qua RPC `set_instructor_access`. Script local tự cấp role demo qua container PostgreSQL của dự án. API ứng dụng chỉ cho phép chuyển Student ↔ Instructor.
+Signup V2 tạo Student hoặc Instructor theo luồng đã chọn. Admin được bootstrap trong môi trường vận hành tin cậy. Portal Admin quản lý trạng thái khóa/mở khóa của tài khoản ngoài Admin. [Runbook bootstrap](docs/AUTH_V2.md#bootstrap-admin-từ-môi-trường-vận-hành)
 
 Tạo lại types sau khi migration local thay đổi bằng `supabase gen types typescript --local --schema public`, lưu đầu ra vào `src/types/database.types.ts` rồi định dạng bằng Prettier. [Hợp đồng API](docs/API_CONTRACT.md) mô tả quyền và signed media.
 

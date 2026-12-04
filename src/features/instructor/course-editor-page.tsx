@@ -1,6 +1,6 @@
 import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,12 @@ import { QuizEditor } from './quiz-editor';
 function CourseEditor({ id }: { id: string }) {
   const account = useInstructorId();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get('tab');
+  const activeTab =
+    requestedTab === 'curriculum' || requestedTab === 'quiz'
+      ? requestedTab
+      : 'general';
   const owned = useQuery(instructorQueries.course(account, id));
   const categories = useQuery(instructorQueries.categories(account));
   const status = useRef<HTMLDivElement>(null);
@@ -142,7 +148,15 @@ function CourseEditor({ id }: { id: string }) {
           </p>
         )}
       </header>
-      <Tabs defaultValue="general">
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          const next = new URLSearchParams(params);
+          if (value === 'general') next.delete('tab');
+          else next.set('tab', value);
+          setParams(next, { replace: true, preventScrollReset: true });
+        }}
+      >
         <TabsList aria-label="Chỉnh sửa khóa học">
           <TabsTrigger value="general">Thông tin chung</TabsTrigger>
           <TabsTrigger value="curriculum">Nội dung</TabsTrigger>

@@ -11,6 +11,9 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/app/app';
+import '@/features/auth/pages/auth-pages';
+import '@/features/lessons/pages/lesson-page';
+import '@/features/lessons/pages/student-pages';
 import type { AuthService } from '@/features/auth/services/auth-service';
 import { createLearningService } from '@/features/lessons/services/learning-service';
 import { lessonPath } from '@/features/lessons/learning-paths';
@@ -84,6 +87,7 @@ function authService(role?: 'student' | 'instructor'): AuthService {
     },
     signIn: vi.fn().mockResolvedValue(account),
     signUp: vi.fn(),
+    resendSignupEmail: vi.fn(),
     signOut: vi.fn(),
     exchange: vi.fn(),
     sendRecovery: vi.fn(),
@@ -366,7 +370,9 @@ describe('Phase 06 public catalog', () => {
 
   it('revalidates public detail when the course is archived before enrollment', async () => {
     const user = userEvent.setup();
-    mount(path, authService('student'));
+    await act(async () => {
+      mount(path, authService('student'));
+    });
     const enrollAction = await screen.findByRole('button', {
       name: 'Ghi danh miễn phí',
     });

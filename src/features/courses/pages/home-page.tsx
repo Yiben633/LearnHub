@@ -1,4 +1,4 @@
-import { FolderOpen } from 'lucide-react';
+import { ChevronRight, FolderOpen } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { EmptyState, ErrorState } from '@/components/common/feedback-state';
@@ -66,12 +66,17 @@ export function HomePage() {
                     pathname: '/courses',
                     search: new URLSearchParams({ category: id }).toString(),
                   }}
-                  className="focus-ring flex h-full items-center gap-3 rounded-xl border border-border bg-background p-4 text-sm font-semibold wrap-anywhere hover:border-primary hover:bg-accent/40"
+                  className="lms-panel focus-ring flex h-full items-center gap-3 p-3.5 text-sm font-semibold wrap-anywhere transition-colors hover:border-primary/50 hover:bg-accent/70 motion-reduce:transition-none"
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary">
                     <FolderOpen size={18} aria-hidden="true" />
                   </span>
-                  {name}
+                  <span className="min-w-0 flex-1">{name}</span>
+                  <ChevronRight
+                    size={15}
+                    className="shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
                 </Link>
               </li>
             ))}
@@ -125,11 +130,11 @@ export function HomePage() {
             </p>
           </div>
           <Button asChild variant="outline" className="text-primary">
-            <Link to="/register">Tạo tài khoản học viên</Link>
+            <Link to="/register/student">Đăng ký học viên</Link>
           </Button>
         </section>
       )}
-      {state.status === 'ready' && (
+      {state.status === 'authenticated' && (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-accent/55 px-6 py-7">
           <h2 className="text-xl font-semibold">Khu vực của bạn</h2>
           <Button asChild>

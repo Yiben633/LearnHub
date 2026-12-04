@@ -1,10 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
 import type { BreadcrumbItem } from '@/components/common/breadcrumb';
 import { SiteBrand } from '@/components/common/site-brand';
 import { SkipLink } from '@/components/common/skip-link';
+import { cn } from '@/lib/utils';
 
+import { PageBackdrop } from './page-backdrop';
 import { Sidebar, type SidebarItem } from './sidebar';
 import { Topbar } from './topbar';
 
@@ -13,6 +15,8 @@ interface DashboardLayoutProps {
   navigationLabel: string;
   breadcrumbs: readonly BreadcrumbItem[];
   actions?: ReactNode;
+  navigationAction?: ReactNode;
+  portal?: 'student' | 'instructor' | 'admin';
   children: ReactNode;
 }
 
@@ -21,42 +25,53 @@ export function DashboardLayout({
   navigationLabel,
   breadcrumbs,
   actions,
+  navigationAction,
+  portal,
   children,
 }: DashboardLayoutProps) {
   const { pathname } = useLocation();
-  const previousPathname = useRef(pathname);
-  const main = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    if (previousPathname.current !== pathname) {
-      previousPathname.current = pathname;
-      main.current?.focus();
-    }
-  }, [pathname]);
-
+  const student = portal === 'student';
   return (
-    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <div
+      data-portal={portal}
+      className={cn(
+        'min-h-dvh bg-canvas',
+        !student &&
+          'lg:grid lg:grid-cols-[var(--portal-rail,15rem)_minmax(0,1fr)]',
+      )}
+    >
       <SkipLink />
-      <aside className="hidden border-r border-border bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto">
-        <div className="border-b border-border px-5 py-4">
-          <SiteBrand />
-        </div>
-        <div className="px-3 py-5">
-          <Sidebar items={items} label={navigationLabel} />
-        </div>
-      </aside>
-      <div className="min-w-0">
+      {!student && (
+        <aside className="portal-rail hidden border-r border-border bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto">
+          <div className="mx-4 border-b border-border px-2 py-4">
+            <SiteBrand />
+          </div>
+          <div className="px-4 py-6">
+            {navigationAction && <div className="mb-5">{navigationAction}</div>}
+            <Sidebar items={items} label={navigationLabel} />
+          </div>
+        </aside>
+      )}
+      <div className="relative isolate min-w-0">
+        {!portal && <PageBackdrop key={pathname} quiet />}
         <Topbar
           items={items}
           navigationLabel={navigationLabel}
           breadcrumbs={breadcrumbs}
           actions={actions}
+          showBrand={student}
         />
+        {student && (
+          <div className="hidden border-b border-border bg-background lg:block">
+            <div className="mx-auto max-w-7xl px-8 py-2">
+              <Sidebar items={items} label={navigationLabel} horizontal />
+            </div>
+          </div>
+        )}
         <main
-          ref={main}
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          className="portal-main mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
         >
           {children}
         </main>

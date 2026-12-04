@@ -2,6 +2,10 @@ const messages = {
   CONFIGURATION: 'Chưa cấu hình kết nối Supabase.',
   VALIDATION: 'Dữ liệu gửi đi chưa hợp lệ.',
   UNAUTHENTICATED: 'Vui lòng đăng nhập để tiếp tục.',
+  EMAIL_UNVERIFIED: 'Vui lòng xác nhận email trước khi tiếp tục.',
+  ACCOUNT_BLOCKED: 'Tài khoản của bạn đang bị khóa.',
+  PROFILE_MISSING:
+    'Tài khoản chưa có hồ sơ LearnHub. Hãy liên hệ quản trị viên.',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   NOT_FOUND: 'Không tìm thấy dữ liệu.',
   CONFLICT: 'Dữ liệu đã thay đổi hoặc đang được sử dụng.',

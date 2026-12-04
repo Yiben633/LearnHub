@@ -42,6 +42,8 @@ const review = reviewSummary.extend({
   ),
 });
 const category = z.object({ id: z.string(), name: z.string() });
+const accountStatus = z.enum(['active', 'blocked']);
+export type AccountStatus = z.infer<typeof accountStatus>;
 export type ReviewFilter = PageInput & { status?: CourseStatus };
 export type UserFilter = PageInput & { query?: string; role?: UserRole };
 export type CourseReview = z.infer<typeof review>;
@@ -115,17 +117,18 @@ export function createAdminService(
             id: z.string(),
             displayName: z.string(),
             role: roleSchema,
+            accountStatus,
             createdAt: z.string(),
           }),
         ),
       ),
-    setInstructorAccess: (userId: string, enabled: boolean) =>
+    setAccountStatus: (userId: string, status: AccountStatus) =>
       readRpc(
-        client.rpc('set_instructor_access', {
+        client.rpc('set_account_status', {
           p_user_id: userId,
-          p_enabled: enabled,
+          p_status: status,
         }),
-        z.object({ id: z.string(), role: z.enum(['student', 'instructor']) }),
+        z.object({ id: z.string(), accountStatus }),
       ),
     listCategories: (page?: PageInput) =>
       readRpc(

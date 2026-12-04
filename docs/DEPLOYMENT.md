@@ -1,6 +1,6 @@
 # Triển khai LearnHub
 
-Phase 11 chuẩn bị artifact Vite, Docker, GitHub Actions và Vercel. Việc triển khai cần phê duyệt và môi trường Supabase/Vercel được chỉ định.
+Phase 11 chuẩn bị artifact Vite, Docker, GitHub Actions và Vercel. U09 chuẩn bị bàn giao V2. **Trạng thái phát hành hosted: BLOCKED.** Chưa có project đích, bản sao lưu của DB hiện tại đã restore, hoặc bằng chứng Gmail nhận và hoàn tất PKCE trên staging được phê duyệt. Phần hosted dưới đây là runbook để owner duyệt. Mỗi lần apply remote, deploy hay restore cần phê duyệt cho đúng môi trường.
 
 ## Cấu hình build
 
@@ -9,19 +9,43 @@ Phase 11 chuẩn bị artifact Vite, Docker, GitHub Actions và Vercel. Việc t
 | `VITE_SUPABASE_URL` | Origin HTTPS của dự án Supabase, không có path hoặc query. |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Publishable key của cùng dự án, bắt đầu bằng `sb_publishable_`. |
 | `VITE_AUTH_RECOVERY_ENABLED` | Mặc định `false`. Đặt `true` sau khi thử quy trình gửi email và reset password trên môi trường đích. |
+| `VITE_AUTH_EMAIL_INBOX` | Tùy chọn giao diện công khai. `gmail` hiện lối tắt Gmail, còn để trống dùng hành vi mặc định. Biến này không cấu hình SMTP. |
 
 Vite đọc các giá trị lúc build. Dùng `.env.local` cho máy phát triển và Environment Variables phù hợp từng môi trường trên Vercel. Chỉ các giá trị công khai ở bảng trên được đưa vào browser bundle hoặc Docker build args. Giữ service role key, mật khẩu database, SMTP credential và access token ở phía vận hành. Khi đổi biến, tạo artifact mới. [Vite env](https://vite.dev/guide/env-and-mode) · [Supabase API keys](https://supabase.com/docs/guides/api/api-keys)
+
+- **Local** dùng Supabase và Mailpit trên stack cách ly cho demo và kiểm thử. Cấu hình hiện tại có thể bật Gmail SMTP. Trước khi chạy fixture, đặt `[auth.email.smtp].enabled = false` trong bản sao config của stack thử, giữ `[auth.email].enable_confirmations = true` và xác nhận thư thử xuất hiện trong Mailpit. Với Vite dev, dùng origin thống nhất `http://127.0.0.1:5173` hoặc `http://localhost:5173`. Production build và Docker yêu cầu Supabase origin HTTPS.
+- **Staging** dùng project Supabase độc lập, dữ liệu tổng hợp hoặc bản sao đã được duyệt và xử lý riêng tư. Gán env Preview cho branch/origin được chỉ định. Site URL là origin staging cố định, chỉ allowlist callback chính xác.
+- **Production** dùng project, publishable key, domain HTTPS và Site URL riêng. Đối chiếu tên project ở cả Vercel và Supabase để tránh nối nhầm backend. Giữ secret ngoài các biến `VITE_*`, Docker build args, Git và ảnh demo. Hai giá trị Supabase duy nhất cho browser là URL và publishable key.
 
 ## Supabase Auth và database
 
 1. Đặt **Site URL** bằng origin HTTPS của app. Thêm chính xác `<app-origin>/auth/callback` vào Redirect URLs của từng môi trường. Preview cần origin được duyệt và backend tương ứng. Mở link email trên cùng browser đã bắt đầu luồng PKCE. Xác nhận signup, login, callback và reset password với email thực của môi trường thử nghiệm. [Supabase Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
-2. Trên local, chạy `supabase start`, `supabase migration up --local` và `supabase db lint --local --schema public,private --fail-on error`. Chạy `npm run test:backend:local` và khởi tạo Admin/Instructor theo [hướng dẫn backend](../README.md#supabase-local-và-dữ-liệu-demo). Signup công khai tạo Student.
-3. Trước lần đưa migration lên môi trường đích, xác nhận project ref và bản sao lưu có thể phục hồi. Thử staging với account đại diện. Sau khi được phép truy cập môi trường, dùng `supabase link --project-ref <project-ref>` và `supabase db push --dry-run` để xem các migration chờ. Chạy `supabase db push` chỉ sau khi được phê duyệt cho môi trường đó. [Supabase môi trường triển khai](https://supabase.com/docs/guides/deployment/managing-environments)
-4. Kiểm tra RLS bằng publishable key và phiên tương ứng. Anonymous chỉ đọc danh mục đã publish. Student B bị từ chối khi đọc tiến độ, kết quả hoặc media của Student A. Instructor B bị từ chối sửa course của Instructor A và Student/Instructor bị từ chối gọi RPC quản trị. Quiz dùng điểm từ server và giữ answer key ngoài payload học viên. Kiểm tra qua SDK/API cùng với kiểm tra giao diện.
+2. Trên stack local cách ly, chạy `supabase start`, `supabase migration list --local`, `supabase migration up --local` nếu có migration mới và `supabase db lint --local --schema public,private --fail-on error`. Dùng `npm run test:authority:local` trên stack V2 sạch theo [hướng dẫn](AUTH_V2.md#chạy-kiểm-thử-u03-local). Script cần bootstrap Admin hư cấu của riêng nó. Giữ `test:backend:local` cho checkout và schema V1. Signup V2 có flow Student và Instructor tách biệt. Instructor chỉ mở khi cờ server được bật.
+3. Owner đối chiếu Confirm email, SMTP, tên miền gửi đã xác minh, template xác nhận/reset và chống viết lại link ở [hướng dẫn email](EMAIL_SETUP.md). Chạy một lần xác nhận PKCE Gmail được phép trên staging cho mỗi loại đăng ký. Kết quả Mailpit và Gmail local được ghi riêng.
+4. Kiểm tra RLS bằng publishable key và phiên tương ứng. Anonymous chỉ đọc danh mục đã publish. Student B bị từ chối khi đọc tiến độ, kết quả hoặc media của Student A. Instructor B bị từ chối sửa khóa của Instructor A. Student và Instructor bị từ chối gọi RPC quản trị. Quiz dùng điểm từ server, giữ answer key ngoài payload học viên. Kiểm tra JWT cũ khi tài khoản bị khóa. [Quyền truy cập](ROLE_PERMISSIONS.md)
+
+## Kế hoạch migration và bản sao lưu U09
+
+### Kiểm tra trước khi chọn thời điểm triển khai
+
+1. Owner chỉ định đúng project ref cho từng môi trường, quyền thao tác, người duyệt, thời hạn bảo trì và đầu mối rollback. Trong quyền đọc đã duyệt, chụp danh sách versions ứng dụng và remote, xác định lệch schema. Nếu lịch sử lệch hoặc đã có migration được áp ngoài repo, dừng để giải quyết nguyên nhân trước khi lên lịch chạy.
+2. Ghi số Auth identities, profile theo role, đối chiếu profile thiếu và số khóa sở hữu, ghi danh, tiến độ, attempt và review. Xác nhận chính xác một Admin hoặc kế hoạch bootstrap nếu hiện có 0. Nhiều Admin dừng migration U03 nguyên tử. Duyệt UUID và mailbox đã xác minh trong kênh vận hành riêng. Kiểm kê client cũ còn gọi RPC đổi quyền Instructor.
+3. Chọn snapshot/PITR theo khả năng project. Ghi timestamp UTC, mức mất dữ liệu chấp nhận và thời gian khôi phục mục tiêu. Giữ backup có mã hóa và truy cập hạn chế. Bao gồm dữ liệu Auth, LMS, schema chính sách/quyền, migration ledger, Auth URL/template/flags và danh mục tham chiếu secret để cấu hình lại. Bản sao DB chỉ chứa metadata Storage, cần sao lưu/xác minh khả năng restore object bytes của bucket `lesson-media` riêng.
+4. Khôi phục bản sao vào project cách ly trước khi chọn cửa sổ phát hành. Tắt gửi mail ra ngoài và integrations ngoài mục tiêu. Xác minh profile UUID, role, quyền sở hữu, số bản ghi và media; kiểm tra tải object riêng qua quyền ký URL. Lưu artifact Vercel đã duyệt hoặc Docker digest tương thích để có thể quay lại. [Supabase Backups/PITR](https://supabase.com/docs/guides/platform/backups) · [Khôi phục sang project mới](https://supabase.com/docs/guides/platform/clone-project)
+
+`supabase db dump` mặc định bỏ schema do Supabase quản lý, gồm Auth và Storage. Nếu dùng backup logic, theo đúng hướng dẫn backup/restore cho role, schema, dữ liệu, migration ledger và thành phần managed. Không xem một file dump public là backup đầy đủ. [Supabase CLI](https://supabase.com/docs/reference/cli/introduction) · [Backup logic và restore](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+
+### Trình tự dự kiến, chờ duyệt trên từng môi trường
+
+1. Dùng checkout bất biến đã qua CI. Sau khi owner cấp quyền kiểm tra project đích, dùng `supabase link --project-ref <APPROVED_PROJECT_REF>`, `supabase migration list` và `supabase db push --dry-run`. Đối chiếu ref, baseline và đúng versions. Với V1 đã đủ schema, thứ tự dự kiến là `20261203000100` nguồn quyền và singleton Admin, `20261203000200` Gmail cho signup mới và `20261203000300` quyền portal và thu hồi RPC đổi role. Database trống cần toàn bộ chuỗi migrations. Không sửa file đã áp dụng hoặc sửa migration history như cách xử lý drift mặc định. [Supabase CLI migration](https://supabase.com/docs/reference/cli/supabase-db-push)
+2. Chỉ trong cửa sổ đã duyệt và sau khi đối chiếu backup, tạm dừng signup ở Auth. Lệnh áp dụng dự kiến là `supabase db push` trên project ref đã xác minh. Configure reservation bằng `ADMIN_EMAIL` trong session PostgreSQL tin cậy. U03 từ chối signup khi thiếu cấu hình reservation. Giữ `instructor_signup_enabled=false` cho tới khi frontend V2 và email đạt kiểm thử. Verify Admin đã xác minh bằng UUID chính xác, không auto-confirm hay gán role qua metadata. [Bootstrap Admin](AUTH_V2.md#bootstrap-admin-từ-môi-trường-vận-hành)
+3. So sánh lại ledger, số đếm và UUID, chạy smoke Auth/RLS và xác nhận signed media. Chỉ dùng artifact tương ứng đã duyệt. Trên staging đã được duyệt, mở signup Student và bật cờ Instructor trong cửa sổ thử để kiểm tra hai luồng Gmail PKCE, sau đó trả các cờ về trạng thái đã duyệt. Production giữ Instructor đóng đến khi kết quả staging đạt và owner phê duyệt. Mở signup trên production theo quyết định riêng của owner sau smoke.
 
 ## Vercel
 
-Khi được phê duyệt, kết nối repository với dự án được chỉ định. Chọn Vite, Node 24, Install Command `npm ci`, Build Command `npm run build` và Output Directory `dist`. Cấu hình env cho đúng scope Production/Preview trước khi build. [Cấu hình Vercel](../vercel.json) ưu tiên tệp tĩnh, sử dụng SPA fallback cho đường dẫn app và yêu cầu revalidate HTML, manifest và worker. [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+Sau khi được phê duyệt, dùng Dashboard **Settings → Build and Deployment**, **Environment Variables** và **Domains** của đúng dự án. Chọn Vite, Node 24, Install Command `npm ci`, Build Command `npm run build` và Output Directory `dist`. Xác minh domain, TLS và scope Production/Preview, rồi đối chiếu origin với Auth. Kiểm tra quy tắc deploy tự động của tích hợp Git trước khi kết nối repo hoặc push. [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel env](https://vercel.com/docs/environment-variables)
+
+[Cấu hình Vercel](../vercel.json) ưu tiên tệp tĩnh, chặn fallback cho asset/API thiếu và dùng SPA fallback cho các route app. Callback và route recovery có `no-store` / `no-referrer`, kể cả dạng có slash cuối. Hosted smoke phải kiểm tra thực tế các header, deep links, callback với tham số tổng hợp và việc không thu URL thô chứa code vào log/analytics.
 
 GitHub Actions chỉ chạy kiểm tra quality trên push và pull request. Job dùng Node 24, npm lockfile và cache tải dependency của npm. Job không cần cấu hình Supabase. Build CI kiểm tra artifact, gồm trạng thái lỗi cấu hình khi thiếu env. Trước khi đưa lên môi trường thật, xác nhận bản build được cấu hình đầy đủ mở được trang chủ và gọi được Supabase.
 
@@ -46,6 +70,16 @@ Worker precache tải tệp tĩnh công khai bằng request không gửi thông 
 
 ## Rollback
 
-Khôi phục artifact đã xác nhận tương thích với schema hiện tại bằng rollback của Vercel hoặc immutable Docker tag/digest trước đó. Sau rollback, mở lại tab, xác nhận worker mới điều khiển trang rồi lặp lại smoke Auth, deep link và RLS. Nếu schema không tương thích với artifact cũ, ưu tiên migration sửa tiếp có review. Chỉ phục hồi database từ backup trong một đợt vận hành có phê duyệt, với kế hoạch xử lý dữ liệu ghi sau backup. [Vercel rollback](https://vercel.com/docs/deployments/instant-rollback)
+1. Dừng rollout nếu sai môi trường, lệch UUID/dữ liệu, RLS fail, lỗi callback, mail không tới hoặc user sai quyền. Owner có thể tạm đóng signup trong Auth và giữ cờ Instructor tắt trong quy trình vận hành đã duyệt. Lưu mốc lỗi và dữ liệu phát sinh, bỏ thông tin nhận diện và mã.
+2. Với lỗi frontend, trở về artifact Vercel hoặc Docker digest đã xác minh tương thích với schema mới. V1 vẫn đọc khóa, ghi danh và quiz hiện có. RPC đổi role của V1 bị từ chối có chủ đích sau U07. Giữ điều kiện verified/active, tài khoản blocked, singleton Admin, bảo vệ đáp án và tiến độ. Vercel rollback dùng env của artifact trước, vì vậy phải đối chiếu lại project ref và origin. Sau rollback thử Auth, deep links, RLS và vòng đời worker trong tab mới. [Vercel Instant Rollback](https://vercel.com/docs/instant-rollback)
+3. Với lỗi SQL, ưu tiên migration bù đã review và diễn tập trên bản sao. Giữ UUID, dữ liệu, audit log và migration ledger. Nếu cần restore DB, owner duyệt điểm khôi phục và khả năng đối soát bản ghi mới hơn snapshot. Đóng luồng ghi trong cửa sổ bảo trì. Khôi phục thử trên project khác, đối chiếu database và media bytes, rồi mới quyết định cutover. Không dùng reset, drop hoặc restore đè production như thao tác rollback mặc định.
 
-Trạng thái triển khai thực tế là **BLOCKED** cho tới khi có yêu cầu triển khai và môi trường đích được chỉ định. Xem [nhật ký Phase 11](PROGRESS.md#2026-12-01--phase-11-pwa-and-delivery) để biết các kiểm tra local đã chạy.
+## Checklist owner trước phát hành
+
+- [ ] Chốt project Supabase và domain Vercel HTTPS cho từng môi trường. Kiểm tra preview, origin, env và quy tắc auto-deploy.
+- [ ] Duyệt backup/PITR, bản sao object Storage, lần restore thử và artifact rollback đã xác minh tương thích. Đối chiếu migration history và kế hoạch bảo toàn dữ liệu ghi mới.
+- [ ] Xác minh đúng UUID, vai trò Admin duy nhất và mailbox đã xác nhận. Nếu môi trường yêu cầu MFA, kiểm tra enrollment/challenge và chặn phiên thiếu cấp xác thực trước khi dùng quyền Admin.
+- [ ] Bật Confirm email, xác minh sender và nhập custom SMTP trong Dashboard. Thử cả hai flow Gmail qua PKCE và kiểm tra recovery nếu bật trên artifact.
+- [ ] Duyệt bằng chứng CI, smoke hosted của ba vai trò, token không lọt vào log, kiểm tra RLS A/B và cache PWA. Ghi quyết định phát hành và người duyệt.
+
+[Báo cáo U09](UPGRADE_V2_TEST_REPORT.md#u09--sẵn-sàng-phát-hành) · [Lộ trình](UPGRADE_V2_PLAN.md) · [Demo ba vai trò](DEMO_SCRIPT.md)

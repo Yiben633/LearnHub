@@ -16,6 +16,7 @@ import { isCourseId } from '@/features/courses/course-path';
 import { levelLabels } from '@/features/courses/course-presentation';
 import {
   courseStatus,
+  ownedCourseSort,
   type CourseSummary,
   type createAuthoringService,
 } from '@/features/courses/services/authoring-service';
@@ -88,11 +89,15 @@ const courseColumns: DataTableColumn<CourseSummary>[] = [
 
 export function InstructorDashboardPage() {
   const account = useInstructorId();
+  const [params] = useSearchParams();
+  const stats = params.get('view') === 'stats';
   const dashboard = useQuery(instructorQueries.dashboard(account));
   return (
     <div className="grid gap-6">
-      <header className="grid gap-3 rounded-xl border border-border bg-accent/40 p-5">
-        <h1 className="text-3xl font-bold">Tổng quan giảng viên</h1>
+      <header className="portal-intro grid gap-3 border-b border-border pb-5">
+        <h1 className="text-3xl font-bold">
+          {stats ? 'Thống kê giảng dạy' : 'Tổng quan giảng viên'}
+        </h1>
         <div className="flex flex-wrap gap-3">
           <Button asChild>
             <Link to={createCoursePath}>Tạo khóa học</Link>
@@ -133,25 +138,27 @@ export function InstructorDashboardPage() {
               </p>
             ))}
           </section>
-          <section className="grid gap-3" aria-labelledby="instructor-recent">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="instructor-recent" className="text-xl font-semibold">
-                Khóa học gần đây
-              </h2>
-              <Link
-                to={instructorCoursesPath}
-                className="focus-ring rounded-sm text-primary underline"
-              >
-                Tất cả khóa học
-              </Link>
-            </div>
-            <DataTable
-              caption="Khóa học gần đây"
-              rows={dashboard.data.recentCourses}
-              columns={courseColumns}
-              getRowKey={({ id }) => id}
-            />
-          </section>
+          {!stats && (
+            <section className="grid gap-3" aria-labelledby="instructor-recent">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="instructor-recent" className="text-xl font-semibold">
+                  Khóa học gần đây
+                </h2>
+                <Link
+                  to={instructorCoursesPath}
+                  className="focus-ring rounded-sm text-primary underline"
+                >
+                  Tất cả khóa học
+                </Link>
+              </div>
+              <DataTable
+                caption="Khóa học gần đây"
+                rows={dashboard.data.recentCourses}
+                columns={courseColumns}
+                getRowKey={({ id }) => id}
+              />
+            </section>
+          )}
         </>
       )}
     </div>
@@ -161,16 +168,57 @@ export function InstructorDashboardPage() {
 export function InstructorCoursesPage() {
   const account = useInstructorId();
   const [params, setParams] = useSearchParams();
+  const workspace = params.get('view');
+  const task =
+    workspace === 'lessons'
+      ? {
+          title: 'Bài giảng',
+          label: 'Mở bài giảng',
+          path: (id: string) => editCoursePath(id) + '?tab=curriculum',
+        }
+      : workspace === 'quizzes'
+        ? {
+            title: 'Bài kiểm tra',
+            label: 'Mở bài kiểm tra',
+            path: (id: string) => editCoursePath(id) + '?tab=quiz',
+          }
+        : workspace === 'learners'
+          ? {
+              title: 'Học viên',
+              label: 'Xem học viên',
+              path: courseStudentsPath,
+            }
+          : undefined;
+  const columns: typeof courseColumns = task
+    ? [
+        ...courseColumns.filter(({ id }) => id !== 'students'),
+        {
+          id: 'task',
+          header: 'Thao tác',
+          cell: (course) => (
+            <Link
+              className="focus-ring rounded-sm text-primary underline"
+              to={task.path(course.id)}
+              aria-label={task.label + ' ' + course.title}
+            >
+              {task.label}
+            </Link>
+          ),
+        },
+      ]
+    : courseColumns;
   const query = Array.from((params.get('q') ?? '').replaceAll('\0', '').trim())
     .slice(0, 100)
     .join('');
   const status = courseStatus.safeParse(params.get('status'));
+  const sort = ownedCourseSort.safeParse(params.get('sort')).data ?? 'newest';
   const page = parsePage(params.get('page'));
   const courses = useQuery(
     instructorQueries.courses(account, {
       query: query || undefined,
       status: status.data,
       page,
+      sort,
     }),
   );
   const heading = useRef<HTMLHeadingElement>(null);
@@ -186,13 +234,13 @@ export function InstructorCoursesPage() {
     <div className="grid gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold">
-          Khóa học của tôi
+          {task?.title ?? 'Khóa học của tôi'}
         </h1>
         <Button asChild>
           <Link to={createCoursePath}>Tạo khóa học</Link>
         </Button>
       </header>
-      <div className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-3">
         <SearchInput
           label="Tìm khóa học của tôi"
           value={(params.get('q') ?? '').replaceAll('\0', '')}
@@ -216,6 +264,23 @@ export function InstructorCoursesPage() {
             </Select>
           )}
         </Field>
+        <Field label="Sắp xếp">
+          {(props) => (
+            <Select
+              {...props}
+              value={sort}
+              onChange={(event) =>
+                change(
+                  'sort',
+                  event.target.value === 'newest' ? '' : event.target.value,
+                )
+              }
+            >
+              <option value="newest">Cập nhật gần nhất</option>
+              <option value="oldest">Cập nhật lâu nhất</option>
+            </Select>
+          )}
+        </Field>
       </div>
       {courses.isPending ? (
         <AuthoringLoading />
@@ -230,7 +295,7 @@ export function InstructorCoursesPage() {
             <DataTable
               caption="Khóa học của giảng viên"
               rows={courses.data.items}
-              columns={courseColumns}
+              columns={columns}
               getRowKey={({ id }) => id}
             />
           ) : (
@@ -238,8 +303,13 @@ export function InstructorCoursesPage() {
               title="Không có khóa học phù hợp"
               description="Thử thay đổi bộ lọc hoặc tạo bản nháp."
               action={
-                query || status.success || page > 1 ? (
-                  <Button variant="outline" onClick={() => setParams({})}>
+                query || status.success || page > 1 || sort !== 'newest' ? (
+                  <Button
+                    variant="outline"
+                    onClick={() =>
+                      setParams(task && workspace ? { view: workspace } : {})
+                    }
+                  >
                     Xóa bộ lọc
                   </Button>
                 ) : undefined

@@ -15,7 +15,7 @@ const titles: Record<UserRole, string> = {
 
 export function DashboardPage() {
   const { state } = useAuth();
-  if (state.status !== 'ready') return null;
+  if (state.status !== 'authenticated') return null;
 
   return (
     <PageIntro

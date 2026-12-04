@@ -8,7 +8,7 @@ export function Select({ className, ...props }: ComponentProps<'select'>) {
     <div className="relative min-w-0">
       <select
         className={cn(
-          'focus-ring min-h-11 w-full min-w-0 appearance-none rounded-md border border-input bg-background py-2 pr-9 pl-3 text-base text-foreground aria-invalid:border-danger disabled:bg-muted disabled:text-muted-foreground sm:text-sm',
+          'focus-ring min-h-11 w-full min-w-0 appearance-none rounded-xl border border-input bg-background py-2 pr-9 pl-3 text-base text-foreground focus:border-primary aria-invalid:border-danger disabled:bg-muted disabled:text-muted-foreground sm:text-sm',
           className,
         )}
         {...props}

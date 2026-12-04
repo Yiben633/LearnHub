@@ -1,5 +1,17 @@
 # LearnHub · Báo cáo hiệu năng
 
+## U08 · Lighthouse production local · 2026-12-04
+
+Lighthouse 13.6.0 và Chrome Headless 158.0.0.0 chạy trên production build phục vụ qua HTTPS loopback, gzip cho mã tĩnh và Supabase local qua proxy. Profile mobile mô phỏng có RTT 150 ms và CPU chậm 4 lần. Mỗi lượt là một cold navigation. Ba lượt Home chạy qua hai phiên kiểm thử trên cùng máy với cùng artifact và cấu hình lab. Hai RPC public và ảnh WebP hero trả HTTP 200 ở cả ba lượt.
+
+- **Home, ba lượt.** LCP lần lượt **1.746,00 ms**, **1.657,22 ms**, **1.660,33 ms**. CLS **0** ở cả ba. TBT **4.168,00 ms**, **829,00 ms**, **1.435,50 ms** tương ứng.
+- **Home, trung vị.** LCP **1.660,33 ms**, đạt mốc tham khảo 2,5 giây trong lab này. CLS **0** và TBT **1.435,50 ms**. TBT biến động đáng kể giữa các lượt.
+- **Đăng ký học viên, một lượt.** LCP **3.587,26 ms**, CLS **0**, TBT **563,91 ms**. Một lượt chưa đủ để suy ra xu hướng.
+- **Build.** Artifact U08 phục vụ Lighthouse có entry JS **787,16 kB minified**, đo từ file đã lưu. Build mặc định chưa cấp cấu hình Supabase báo **563,96 kB minified / 173,39 kB gzip**. Build HTTPS có cấu hình Supabase trong lần audit báo **787,37 kB / 231,29 kB**. Chunk biểu đồ **411,14 kB / 117,30 kB** và tải theo nhu cầu. Router tách các màn Auth, Student, Instructor và Admin qua lazy imports. App có ErrorBoundary. Ảnh hero có kích thước nội tại, `srcSet` và ưu tiên tải. Card khóa học giữ tỷ lệ khung và dùng tải lười cho ảnh ngoài nhóm ưu tiên.
+- **NOT RUN.** React DevTools Profiler trước/sau và INP field. U08 giữ nguyên chiến lược chia chunk và ảnh. Số đo khác môi trường Phase 10 về fixture và tải máy, vì vậy chưa đủ để kết luận thay đổi hiệu năng qua hai phase. TBT là tín hiệu lab cho mức bận của main thread. [Đo Web Vitals](https://web.dev/articles/vitals-measurement-getting-started)
+
+Báo cáo JSON local ở `%TEMP%\learnhub-u08-lighthouse-20261204\u08-home-{1,2,3}.json` và `u08-signup-1.json`. Dùng lệnh Lighthouse như mục điều kiện đo bên dưới, thay URL route tương ứng.
+
 ## Phase 12 · Đối chiếu bàn giao
 
 Đối chiếu sáu JSON Lighthouse lịch sử với bảng bên dưới. Lighthouse 13.6.0 ghi LCP của đối chứng là 3.399/3.313/3.213 ms và của bản tối ưu là 1.560/1.560/1.560 ms. CLS bằng 0 ở cả sáu mẫu. TBT trung vị tăng từ 793 lên 1.141 ms. Mốc LCP ≤ 2,5 s đạt ở bản đo Phase 10. Tình trạng này chỉ áp dụng cho lab và artifact đã đo.

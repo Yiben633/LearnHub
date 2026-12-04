@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,9 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/app/app';
+import './admin-dashboard';
+import './admin-lists';
+import './admin-review-page';
 import type { AuthService } from '@/features/auth/services/auth-service';
 import type { UserRole } from '@/features/auth/services/profile-service';
 import {
@@ -60,7 +64,7 @@ const api = {
   decide: vi.fn(),
   archive: vi.fn(),
   listUsers: vi.fn(),
-  setInstructorAccess: vi.fn(),
+  setAccountStatus: vi.fn(),
   listCategories: vi.fn(),
   saveCategory: vi.fn(),
   deleteCategory: vi.fn(),
@@ -76,6 +80,7 @@ function mount(route: string, role: UserRole = 'admin') {
     },
     signIn: vi.fn(),
     signUp: vi.fn(),
+    resendSignupEmail: vi.fn(),
     signOut: vi.fn(),
     exchange: vi.fn(),
     sendRecovery: vi.fn(),
@@ -95,6 +100,13 @@ function mount(route: string, role: UserRole = 'admin') {
   );
 }
 
+async function mountAdminRoute(route: string) {
+  await act(async () => {
+    mount(route);
+    await vi.dynamicImportSettled();
+  });
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(createAdminService).mockReturnValue(api);
@@ -111,29 +123,32 @@ describe('Admin workflows', () => {
   it.each(['student', 'instructor'] as const)(
     'blocks the %s role before querying Admin data',
     async (role) => {
-      mount(adminUsersPath, role);
+      await act(async () => {
+        mount(adminUsersPath, role);
+      });
       expect(
-        await screen.findByRole(
-          'heading',
-          { name: 'Bạn không có quyền truy cập' },
-          { timeout: 3000 },
-        ),
+        await screen.findByRole('heading', {
+          name: 'Bạn không có quyền truy cập',
+        }),
       ).toBeInTheDocument();
       expect(api.listUsers).not.toHaveBeenCalled();
     },
   );
 
-  it('protects administrators and confirms a Student-to-Instructor change', async () => {
+  it('protects administrators and confirms blocking and unblocking without changing the role', async () => {
+    const user = userEvent.setup();
     const own = {
       id: 'fixture-account',
       displayName: 'Quản trị thử',
       role: 'admin',
+      accountStatus: 'active',
       createdAt: date,
     };
     const student = {
       id: 'student-id',
       displayName: 'Học viên mẫu',
       role: 'student',
+      accountStatus: 'active',
       createdAt: date,
     };
     api.listUsers.mockResolvedValue({
@@ -142,38 +157,86 @@ describe('Admin workflows', () => {
       pageSize: 12,
       total: 2,
     });
-    api.setInstructorAccess.mockImplementation(async () => {
+    let finishStatusRequest!: () => void;
+    api.setAccountStatus.mockImplementation(async (_id, accountStatus) => {
+      await new Promise<void>((resolve) => {
+        finishStatusRequest = resolve;
+      });
       api.listUsers.mockResolvedValue({
-        items: [own, { ...student, role: 'instructor' }],
+        items: [own, { ...student, accountStatus }],
         page: 1,
         pageSize: 12,
         total: 2,
       });
-      return { id: student.id, role: 'instructor' };
+      return { id: student.id, accountStatus };
     });
-    mount(adminUsersPath);
-    expect(
-      await screen.findByText('Được bảo vệ', {}, { timeout: 3000 }),
-    ).toBeInTheDocument();
+    await mountAdminRoute(adminUsersPath);
+    expect(await screen.findByText('Được bảo vệ')).toBeInTheDocument();
     const action = screen.getByRole('button', {
-      name: 'Cấp quyền giảng viên: Học viên mẫu',
+      name: 'Khóa tài khoản: Học viên mẫu',
     });
     fireEvent.click(action);
-    expect(api.setInstructorAccess).not.toHaveBeenCalled();
+    expect(api.setAccountStatus).not.toHaveBeenCalled();
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', {
-        name: 'Xác nhận đổi quyền',
+        name: 'Khóa tài khoản',
       }),
     );
-    expect(
-      await screen.findByRole('button', {
-        name: 'Thu hồi quyền giảng viên: Học viên mẫu',
-      }),
-    ).toBeInTheDocument();
-    expect(api.setInstructorAccess).toHaveBeenCalledExactlyOnceWith(
+    async function checkPendingAction(button: HTMLElement, calls: number) {
+      await waitFor(() => {
+        expect(api.setAccountStatus).toHaveBeenCalledTimes(calls);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        expect(button).toHaveFocus();
+      });
+      fireEvent.click(button);
+      await user.keyboard('{Enter}');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      expect(api.setAccountStatus).toHaveBeenCalledTimes(calls);
+    }
+
+    await checkPendingAction(action, 1);
+    await act(async () => finishStatusRequest());
+    const unblock = await screen.findByRole('button', {
+      name: 'Mở khóa tài khoản: Học viên mẫu',
+    });
+    expect(unblock).toHaveFocus();
+    const row = within(unblock.closest('tr')!);
+    expect(row.getByText('Bị khóa')).toBeInTheDocument();
+    expect(row.getByText('Học viên')).toBeInTheDocument();
+    expect(api.setAccountStatus).toHaveBeenCalledExactlyOnceWith(
       student.id,
-      true,
+      'blocked',
     );
+    fireEvent.click(unblock);
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: 'Mở khóa tài khoản',
+      }),
+    );
+    await checkPendingAction(unblock, 2);
+    await act(async () => finishStatusRequest());
+    expect(await row.findByText('Hoạt động')).toBeInTheDocument();
+    expect(action).toHaveFocus();
+    expect(api.setAccountStatus).toHaveBeenLastCalledWith(student.id, 'active');
+  });
+
+  it('opens the instructor list with a role filter from the navigation URL', async () => {
+    api.listUsers.mockResolvedValue({
+      items: [],
+      page: 1,
+      pageSize: 12,
+      total: 0,
+    });
+    await mountAdminRoute(adminUsersPath + '?role=instructor');
+    expect(
+      await screen.findByRole('heading', { name: 'Danh sách giảng viên' }),
+    ).toBeInTheDocument();
+    expect(api.listUsers).toHaveBeenCalledWith({
+      query: undefined,
+      role: 'instructor',
+      page: 1,
+    });
   });
 
   it('uses the active review round when approving a pending course', async () => {
@@ -186,7 +249,7 @@ describe('Admin workflows', () => {
         decidedAt: date,
       };
     });
-    mount(adminReviewPath(courseId));
+    await mountAdminRoute(adminReviewPath(courseId));
     const approve = await screen.findByRole(
       'button',
       { name: 'Duyệt và xuất bản' },
@@ -221,7 +284,7 @@ describe('Admin workflows', () => {
       });
       return { courseId, reviewRound: 2, status: 'rejected', decidedAt: date };
     });
-    mount(adminReviewPath(courseId));
+    await mountAdminRoute(adminReviewPath(courseId));
     const decline = await screen.findByRole(
       'button',
       { name: 'Từ chối khóa học' },
@@ -253,7 +316,7 @@ describe('Admin workflows', () => {
 
   it('shows the server conflict for a duplicate category', async () => {
     api.saveCategory.mockRejectedValue(new AppError('CONFLICT'));
-    mount(adminCategoriesPath);
+    await mountAdminRoute(adminCategoriesPath);
     const field = await screen.findByLabelText(
       'Tên danh mục',
       {},
@@ -289,7 +352,7 @@ describe('Admin workflows', () => {
         },
       ],
     });
-    mount(adminReviewPath(courseId));
+    await mountAdminRoute(adminReviewPath(courseId));
     const summary = await screen.findByText(/^Bài mẫu/, {}, { timeout: 3000 });
     fireEvent.click(summary);
     fireEvent.click(screen.getByRole('button', { name: 'Mở video xem trước' }));
@@ -305,7 +368,7 @@ describe('Admin workflows', () => {
       pageSize: 12,
       total: 1,
     });
-    mount(adminCategoriesPath);
+    await mountAdminRoute(adminCategoriesPath);
     const edit = await screen.findByRole(
       'button',
       { name: 'Sửa danh mục Frontend' },

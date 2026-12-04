@@ -132,18 +132,23 @@ export function StudentDashboardPage() {
   const dashboard = useQuery(learningQueries.dashboard(account));
   return (
     <div className="grid gap-7">
-      <header className="rounded-2xl border border-border bg-accent/50 p-5 sm:p-7">
+      <header className="portal-intro student-welcome rounded-2xl border border-border p-5 sm:p-7">
         <h1 className="text-3xl font-bold tracking-tight">
           Tổng quan học viên
         </h1>
-        {state.status === 'ready' && (
-          <p className="mt-2 text-muted-foreground">
+        {state.status === 'authenticated' && (
+          <p className="mt-2 text-muted-foreground wrap-anywhere">
             Xin chào {state.profile.displayName}.
           </p>
         )}
-        <Button asChild variant="outline" className="mt-4">
-          <Link to="/profile">Xem hồ sơ</Link>
-        </Button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to={studentCoursesPath}>Mở góc học tập</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/profile">Xem hồ sơ</Link>
+          </Button>
+        </div>
       </header>
       {dashboard.isPending ? (
         <LearningLoading />

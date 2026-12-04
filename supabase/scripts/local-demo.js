@@ -8,6 +8,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { createClient } from '@supabase/supabase-js';
 
+import {
+  frontendCategory,
+  getOrCreateLocalCategory,
+} from './local-categories.mjs';
+
 const verify = process.argv.includes('--verify');
 const url = process.env.LEARNHUB_LOCAL_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const publicKey = process.env.LEARNHUB_LOCAL_SUPABASE_PUBLISHABLE_KEY;
@@ -155,9 +160,10 @@ async function main() {
     'instructor',
   );
   const admin = await account('admin', 'Quản trị viên', 'admin');
-  const category = await rpc(admin.client, 'save_category', {
-    p_name: `LearnHub local ${runId}`,
-  });
+  const category = await getOrCreateLocalCategory(
+    admin.client,
+    frontendCategory,
+  );
   const { course, section, lesson } = await makeDraft(
     author.client,
     `React local ${runId}`,

@@ -1,6 +1,83 @@
 # LearnHub requirements traceability
 
+## Audit sau V2 U09
+
+- **OPS-01/SEC-04 · Docker và cache. PASS sau sửa.** HTTP smoke tái hiện đường dẫn `/assets` không trả 404, rồi xác nhận các prefix gốc và tệp tĩnh thiếu 404 sau sửa. Deep link, header Auth, log và precache tĩnh tiếp tục đạt. Vercel và CI đạt kiểm tra tĩnh. [Bằng chứng](UPGRADE_V2_TEST_REPORT.md#audit-sau-u09)
+- **SEC-01/DOC-01 · Vận hành. PASS tài liệu, BLOCKED hosted.** Demo chỉ dùng SMTP local cách ly và runbook phân biệt gate Instructor staging/production. Restore, Auth và smoke trên hosted vẫn cần xác minh theo runbook. [Checklist](DEPLOYMENT.md#checklist-owner-trước-phát-hành)
+- **QA-01/QA-02/UX-01 · Hồi quy và responsive. PASS sau sửa.** Hai lượt Vitest trước sửa đạt 143/144. Sau khi đồng bộ test sau chuyển hướng, 20/20 ca tập trung, 144/144 ca toàn suite, bốn quality gates còn lại và Chrome E2E đạt. Course editor giữ reflow ở 320/375/768/1440 px. [Báo cáo](UPGRADE_V2_TEST_REPORT.md#audit-sau-u09)
+
+## V2 U09
+
+- **SEC-01 · V2 email và Admin. BLOCKED hosted.** Auth PKCE qua Mailpit tại U08 và cấu hình trusted runtime có bằng chứng local. Xác minh Gmail tại staging, sender, Confirm email, UUID/role Admin hosted và MFA nếu áp dụng vẫn là điều kiện phát hành. [Email](EMAIL_SETUP.md) · [Auth](AUTH_V2.md)
+- **SEC-02/SEC-03 · Quyền và dữ liệu. PASS local.** Nâng cấp fixture V1 giữ role, UUID, dữ liệu học và attempt. Cổng đăng ký Instructor và RPC cấp role cũ đã được kiểm tra. Ma trận A/B và chấm quiz khi bị khóa có bằng chứng hồi quy U08. [Quyền](ROLE_PERMISSIONS.md) · [Báo cáo](UPGRADE_V2_TEST_REPORT.md#u09--sẵn-sàng-phát-hành)
+- **OPS-01/SEC-04 · Triển khai và cache. PASS local.** Docker smoke, precache tĩnh, rewrite và header cấu hình đạt. **NOT RUN.** Workflow GitHub Actions, restore bản sao vào môi trường cô lập, rollback thử trên hosted và smoke production. [Runbook](DEPLOYMENT.md)
+- **QA-01/QA-02 · Hồi quy. PASS local.** Lint, format, typecheck, build và 144/144 test đạt. Chrome chạy luồng Instructor → Admin → Student trên stack fixture sau nâng cấp. [Lệnh và kết quả](UPGRADE_V2_TEST_REPORT.md#u09--sẵn-sàng-phát-hành)
+- **DOC-01/UX-01 · Bàn giao. PASS.** Kế hoạch DB và rollback, route map, demo tổng hợp ba vai trò và traceability nguồn UI. [Route map](ROUTES.md) · [Demo](DEMO_SCRIPT.md) · [Fe_skill](FE_SKILL_AUDIT.md)
+
+## V2 U08
+
+- **AUTH-01, SEC-01, SEC-02** · Reject ambiguous callback inputs, verify separate signup roles, replay, invalid and expired Mailpit links, live resend throttle, browser storage tampering and direct role/ownership denial. Staging Gmail remains blocked. [U08 evidence](UPGRADE_V2_TEST_REPORT.md#u08--qa-giao-diện-bảo-mật-và-hiệu-năng)
+- **UX-01, UX-02, QA-01** · Chrome checks three widths, keyboard, reduced motion, loading/error/empty states and selected axe rules. The selected Fe_skill rules map to source and screenshots, with manual contrast gaps recorded. [Visual evidence](FE_SKILL_AUDIT.md#đối-chiếu-u08)
+- **SEC-03, SEC-04, STU-01–03, INS-01–04, ADM-02** · Local role isolation and the authoring-to-quiz E2E workflow use synthetic users and real persisted results. Logout and cache isolation have regression tests. [U08 evidence](UPGRADE_V2_TEST_REPORT.md#u08--qa-giao-diện-bảo-mật-và-hiệu-năng)
+- **SEC-04, PERF-01** · The production PWA smoke compares the browser cache to the static allowlist after login and a private dashboard response. Offline deep links show the public fallback. Lighthouse records mobile lab values with the real local catalog. Field INP and React profiling remain unmeasured. [U08 evidence](UPGRADE_V2_TEST_REPORT.md#u08--qa-giao-diện-bảo-mật-và-hiệu-năng) · [Performance](PERFORMANCE_REPORT.md#u08--lighthouse-production-local--2026-12-04)
+- **AUTH-01, SEC-01, UX-02, QA-01** · Same-path callback entries get independent validation and URL cleanup. The regression verifies rejection after a completed or late earlier exchange, a subsequent fresh valid callback and keyboard focus via the skip link. [U08 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u08)
+
+## V2 U07
+
+- **ADM-01, SEC-02, T13** · User and Instructor lists show server status. Admin may block/unblock a non-Admin account through an audited RPC. V1 role mutation execution is revoked for API clients. [Permission contract](ROLE_PERMISSIONS.md) · [Migration](../supabase/migrations/20261203000300_portal_account_management.sql)
+- **INS-01, INS-04, ADM-02, STU-01–03, QA-01** · The Instructor list carries sort, filters and page in its URL and query key. The portal integration scenario covers authoring, moderation, catalog visibility, Student progress and results, and ownership isolation. [Local browser scenario](../supabase/scripts/local-browser-e2e.mjs)
+- **ADM-01, UX-02, QA-01** · The regression holds both block and unblock responses and checks that focus returns to the invoking row. Repeat click and Enter cannot reopen the dialog or trigger another status request while it is pending. [Admin regression](../src/features/admin/admin-flow.test.tsx) · [U07 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u07)
+
+## V2 U06
+
+- **AUTH-01, SEC-01, SEC-02** · SDK identity validation and server profile role determine the portal. Tests cover blocked, unverified, missing profile, expired session, wrong role and late responses. [Auth contract](AUTH_V2.md#u06--phiên-đăng-nhập-và-quyền)
+- **SEC-03, SEC-04, QA-01** · Isolate tab sessions, evict private query state on access changes, and recheck restored history pages. Existing learning URLs retain server enrollment and role protections. [Test evidence](UPGRADE_V2_TEST_REPORT.md#u06--phiên-và-điều-hướng-theo-quyền)
+- **SEC-02, SEC-03, QA-01** · Require a fresh role result before rendering a restored protected page. The regression test holds the profile response, checks that the portal and private cache are gone, then verifies the new role receives 403 on the old route. [U06 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u06)
+
+## V2 U05
+
+- **AUTH-01, SEC-01, SEC-02, UX-02, QA-01** · The audit adds tests for mixed callback inputs, offline retry, result focus and recovery submission races. Cache headers cover both forms of the auth callback path. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u05)
+- **AUTH-01, SEC-01, SEC-02** · Branded confirmation and recovery use a single PKCE callback. Local Chrome and Mailpit verify resend, replay rejection, verified-role navigation and recovery. Local Auth checks cover an expired link and a missing verifier. [Test evidence](UPGRADE_V2_TEST_REPORT.md#u05--xác-nhận-email-và-khôi-phục)
+- **UX-02, QA-01** · The check-email route masks the recipient and enforces a UI cooldown. Hosted custom SMTP and delivery to an authorized Gmail mailbox remain blocked. [Setup and verification](EMAIL_SETUP.md)
+
+## V2 U04
+
+- **AUTH-01, SEC-01, UX-02, QA-01** · The U04 audit covers keyboard focus when registration changes to check-email, the SDK response to an unexpected signup session, and browser checks for the route alias and missing Admin signup route. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u04)
+- **AUTH-01, SEC-01, SEC-02** · Separate Student and Instructor forms send distinct fixed intents. Signup enforces Gmail while login retains support for existing email domains. Local Auth tests cover duplicate role retention, verification and denial of invalid intent. [Auth contract](AUTH_V2.md#u04--hai-luồng-đăng-ký) · [Test evidence](UPGRADE_V2_TEST_REPORT.md#u04--đăng-ký-và-đăng-nhập)
+- **UX-02, QA-01** · Registration uses labelled fields, inline error states, password visibility and a pending-submit guard. Chrome exercised 375, 390, 768, 1024 and 1440 px on both form routes and login. [Test evidence](UPGRADE_V2_TEST_REPORT.md#u04--đăng-ký-và-đăng-nhập)
+
+## V2 U03
+
+- **AUTH-01, SEC-01–04, QA-01** · The U03 audit confirmed that a JWT from an Auth identity marked as soft-deleted is denied by direct RLS reads and private RPCs. The singleton Admin soft-delete guard also passed locally. Chrome smoke evidence applies to public login and Student registration. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u03)
+
+- **AUTH-01, SEC-01, SEC-02** · The existing Auth UUID and protected profile role/status drive authorization. The public signup trigger accepts the two allowed intents, while a trusted operator reserves the Admin identity. [Implementation and verification](UPGRADE_V2_TEST_REPORT.md#u03--nguồn-quyền-và-đăng-ký)
+- **SEC-03, SEC-04, STU-01–03, INS-01–04, ADM-01–04** · Account checks apply through RLS and authorized RPCs. The migration preserves the existing ownership and learning data model. Live checks and Gmail delivery for U03 await rollout approval. [Role permissions](ROLE_PERMISSIONS.md) · [Rollback](AUTH_V2.md#triển-khai-và-phục-hồi-dữ-liệu)
+
+## V2 U02
+
+- **UX-02, QA-01** · The U02 audit reproduced keyboard focus loss on layout changes, then verified router-managed landmark focus and existing drawer focus in Chrome. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u02)
+
+- **V2 design, UX-02** · Public/Auth/Student/Instructor/Admin layouts follow the verified Fe_skill mappings. Chrome checked reflow at five widths, mobile drawer focus, reduced motion and selected token contrast pairs. [Implementation mapping](FE_SKILL_AUDIT.md#áp-dụng-ở-u02) · [Screenshots](ui-v2/README.md)
+- **AUTH-01, SEC-01–04, STU-01–03, INS-01–04, ADM-01–04** · Production uses server profile roles and existing guards, services and RLS. Browser flow and API/RLS passed locally. Instructor signup and blocked-account handling remain dependent on later phases. [U02 results](UPGRADE_V2_TEST_REPORT.md#u02--design-system-và-ba-portal)
+
+## V2 U01
+
+- **QA-01, AUTH-01** · The final verification run passed all 103 Vitest tests, including session restore. Repository formatting passed. Gmail delivery remains blocked by the local app password. [Fix verification](UPGRADE_V2_TEST_REPORT.md#sửa-lỗi-sau-audit)
+- **QA-01, SEC-01–04** · Post-U01 audit confirmed the source fingerprint. DB lint, local API/RLS and Chrome E2E passed, including the Instructor editor reflow assertion. The full Vitest suite passed 87/103. No V2 layout or role test has run. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u01)
+- **V2 design** · Fe_skill source audited at a pinned commit. Proposed mappings and responsive/accessibility checks are documented. V2 implementation awaits U02. [Design evidence](FE_SKILL_AUDIT.md)
+- **QA-01** · The baseline rerun passed lint, typecheck and build and reported 93/103 Vitest tests passing. The different results on the same application snapshot remain audit evidence. [Rerun evidence](UPGRADE_V2_TEST_REPORT.md#phạm-vi-lần-đối-chiếu-u01)
+- **AUTH-01/02, SEC-01–03** · V1 signup, protected role, profile and session boundaries inspected. V1 RLS/API passed locally. V2 dual signup, reserved Admin and blocked-account enforcement are planned. Real email is blocked. [Auth](AUTH_V2.md) · [Roles](ROLE_PERMISSIONS.md) · [Email](EMAIL_SETUP.md)
+- **PUB-01/02, STU-01–03, INS-01–04, ADM-01–04, SEC-04, OPS-01** · V1 route/module inventory and preservation plan. Three-role baseline Chrome E2E passed. 98/103 frontend tests passed. [Upgrade plan](UPGRADE_V2_PLAN.md) · [Verification](UPGRADE_V2_TEST_REPORT.md)
+
 Requirements come from the project brief and the [workspace prompt material](../LearnHub_Vibe_Coding_Prompts.md). Phase numbers identify the expected implementation or evidence phase. The sections below distinguish verified foundation work from planned product requirements. Use stable IDs when adding evidence.
+
+## Local email-confirmation follow-up
+
+- **AUTH-01, SEC-01, T01** · Local Auth returned a pending confirmation with no session and the user confirmed Gmail receipt. Browser PKCE link traversal is **NOT RUN**. [SMTP verification](EMAIL_SETUP.md#03-12-2026--gmail-smtp-local)
+
+- **AUTH-01, T01.** The [signup regression](../src/features/auth/auth-flow.test.tsx) checks that the submitted address reaches the signup service and appears on the confirmation screen.
+- **AUTH-01, T01.** The opt-in Gmail link passed the focused login regression. Live Gmail SMTP delivery is **BLOCKED** pending valid local credentials. [Setup and verification status](PROGRESS.md#2026-12-02--gmail-confirmation-setup)
+- **AUTH-01, T01.** Signup and confirmation passed in Chrome with local Supabase and Mailpit. The [Login regression](../src/features/auth/auth-flow.test.tsx) covers the unconfirmed-email message and instructions. [Browser verification](PROGRESS.md#2026-12-02--local-email-confirmation-follow-up)
 
 ## Phase 12 handoff evidence
 
@@ -53,7 +130,7 @@ Requirements come from the project brief and the [workspace prompt material](../
 
 ## Phase 09 Admin evidence
 
-- **ADM-01, SEC-02, T13.** [User management](../src/features/admin/admin-lists.tsx) searches and filters server-paginated data and confirms grant/revoke of Instructor access. Chrome verified both transitions against Supabase local. The [local integration test](../supabase/scripts/local-demo.js) exercised authenticated role changes, self-change denial and protection of another Admin.
+- **ADM-01, SEC-02, T13 (historical V1 evidence).** Chrome and the [V1 local integration test](../supabase/scripts/local-demo.js) checked role transitions, self-change denial and Admin protection. The [U07 contract](#v2-u07) replaces the browser role mutation with block/unblock.
 - **ADM-02, PUB-01, PUB-02, SEC-02, SEC-03, T11, T16.** The [moderation preview](../src/features/admin/admin-review-page.tsx) presents the submitted course and quiz, sends the active review round and requires a rejection reason. Chrome verified approved catalog visibility and saved rejection reasons. The local integration test verifies forbidden API calls, stale decisions, archival and published visibility.
 - **ADM-03, T14.** Chrome exercised category creation, duplicate feedback, rename and deletion of an unused category. Local RPC checks covered the normalized duplicate rule and rejection of referenced-category deletion.
 - **ADM-04, UX-01, UX-02, T15, T18.** The [dashboard](../src/features/admin/admin-dashboard.tsx) displays five accessible textual aggregates and a chart based on the same service response. Chrome matched those totals against the RPC, rendered the chart and exercised the five Admin views at 375, 768 and 1440 CSS px. The local integration test denied non-Admin requests.
@@ -173,7 +250,7 @@ Requirements come from the project brief and the [workspace prompt material](../
 - **INS-02 · Author curriculum and quizzes · P08.** Manage sections, lesson content and order, quizzes, question text, options and answer keys. Evidence: persisted editor changes, one-correct-answer validation, ownership checks, and protected answer editing.
 - **INS-03 · Submit for review · P04/P08.** Validate submission and enforce lifecycle on the server. Evidence: a valid draft enters review and invalid or unauthorized transitions are denied.
 - **INS-04 · Inspect enrolled students and learning results · P08.** Limit learner visibility and results to owned courses. Evidence: seeded scoped results and cross-owner read denial.
-- **ADM-01 · Manage users and role permissions · P04/P09.** Search/filter users and grant or revoke Instructor access through an Admin operation. Evidence: grant/revoke cases, blocked self-escalation, and fresh permissions for a session issued before a role change.
+- **ADM-01 · Manage users and account status · P04/P09/U07.** Search/filter users and block/unblock non-Admin accounts. Evidence includes denial for current tokens after a block, protected Admin accounts and denial of the V1 role mutation.
 - **ADM-02 · Approve or reject courses · P04/P09.** Moderate pending courses with a reason on rejection. Evidence: role-sensitive approval and rejection tests, concurrent transition checks, and published catalog visibility.
 - **ADM-03 · Manage categories · P09.** Create and edit categories and apply dependency rules on delete. Evidence: CRUD, duplicate-name, and referenced-category checks.
 - **ADM-04 · View system statistics · P09.** Use authorized counts and Recharts for the Admin dashboard. Evidence: compare displayed totals with seeded records, check empty aggregates and deny non-Admin requests.

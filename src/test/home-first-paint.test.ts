@@ -32,6 +32,22 @@ const context: IndexHtmlTransformContext = {
 };
 
 describe('production home HTML hook', () => {
+  it('renders the home decorations and grouped navigation before the app starts', () => {
+    const htmlHook = homeFirstPaint().transformIndexHtml;
+    if (!htmlHook || typeof htmlHook === 'function')
+      throw new Error('Expected an ordered HTML hook');
+    const result: unknown = Reflect.apply(htmlHook.handler, undefined, [
+      html,
+      context,
+    ]);
+
+    expect(result).toEqual(expect.stringContaining('id="home-first-paint"'));
+    expect(result).toEqual(
+      expect.stringContaining('class="page-backdrop" aria-hidden="true"'),
+    );
+    expect(result).toEqual(expect.stringMatching(/<nav[^>]+\bbg-primary\b/));
+  });
+
   it.each([preloadMarker, frameMarker])(
     'rejects a build missing %s',
     (marker) => {

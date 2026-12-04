@@ -10,6 +10,11 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/app/app';
+import '@/features/auth/pages/auth-pages';
+
+import './pages/lesson-page';
+import './pages/quiz-page';
+import './pages/student-pages';
 import { intendedDestination } from '@/features/auth/redirects';
 import type { AuthService } from '@/features/auth/services/auth-service';
 import { AppError } from '@/services/app-error';
@@ -110,6 +115,7 @@ function mount(
     },
     signIn: vi.fn(),
     signUp: vi.fn(),
+    resendSignupEmail: vi.fn(),
     signOut: vi.fn(),
     exchange: vi.fn(),
     sendRecovery: vi.fn(),

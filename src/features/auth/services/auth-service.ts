@@ -8,7 +8,7 @@ import { AppError, toAppError } from '@/services/app-error';
 import { getSupabaseClient } from '@/services/supabase-client';
 import type { Database } from '@/types/database.types';
 
-import type { LoginInput, RegisterInput } from '../schemas';
+import type { LoginInput, RegistrationRequest } from '../schemas';
 import { createProfileService } from './profile-service';
 
 export type Identity = Pick<Session['user'], 'id' | 'email'>;
@@ -26,6 +26,7 @@ export class AuthFormError extends Error {
   constructor(
     readonly field: 'email' | 'password' | null,
     message: string,
+    readonly code?: 'email_not_confirmed',
   ) {
     super(message);
     this.name = 'AuthFormError';
@@ -53,6 +54,7 @@ function authError(
       return new AuthFormError(
         null,
         'Vui lòng xác nhận email trước khi đăng nhập.',
+        'email_not_confirmed',
       );
     }
   }
@@ -62,10 +64,12 @@ function authError(
 export function createAuthService(
   client: SupabaseClient<Database> = getSupabaseClient(),
 ) {
+  let registering = false;
   return {
     ...createProfileService(client),
     subscribe(listener: (event: AuthEvent, session: Identity | null) => void) {
       const { data } = client.auth.onAuthStateChange((event, session) => {
+        if (registering && session) return;
         listener(event, identity(session));
       });
       return () => data.subscription.unsubscribe();
@@ -77,20 +81,48 @@ export function createAuthService(
       if (!user) throw new AppError('UNAUTHENTICATED');
       return user;
     },
-    async signUp({ email, password, displayName }: RegisterInput) {
-      const { data, error } = await client.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: displayName },
-          emailRedirectTo: callbackUrl(),
-        },
-      });
-      if (error) throw authError(error, 'password');
-      return identity(data.session);
+    async signUp({
+      email,
+      password,
+      displayName,
+      intent,
+      organization,
+      specialty,
+    }: RegistrationRequest) {
+      if (registering) throw new AppError('RATE_LIMIT');
+      registering = true;
+      try {
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: {
+              full_name: displayName,
+              requested_role: intent,
+              ...(intent === 'instructor' && organization && { organization }),
+              ...(intent === 'instructor' && specialty && { specialty }),
+            },
+            emailRedirectTo: callbackUrl(),
+          },
+        });
+        if (error) {
+          if (
+            error.code === 'user_already_exists' ||
+            error.code === 'email_exists'
+          )
+            return;
+          throw authError(error, 'password');
+        }
+        if (data.session) {
+          await client.auth.signOut({ scope: 'local' });
+          throw new AppError('CONFIGURATION');
+        }
+      } finally {
+        registering = false;
+      }
     },
-    async signOut() {
-      const { error } = await client.auth.signOut({ scope: 'local' });
+    async signOut(scope: 'local' | 'global' = 'local') {
+      const { error } = await client.auth.signOut({ scope });
       if (error) throw authError(error, 'other');
     },
     async exchange(code: string, flowId?: string) {
@@ -98,16 +130,38 @@ export function createAuthService(
         code,
         flowId ? { flowId } : undefined,
       );
+      if (error?.name === 'AuthPKCECodeVerifierMissingError')
+        throw new AuthFormError(
+          null,
+          'Mở liên kết trong tab LearnHub đã gửi yêu cầu.',
+        );
       if (error) throw authError(error, 'other');
       const user = identity(data.session);
       if (!user) throw new AppError('UNAUTHENTICATED');
-      return user;
+      return {
+        user,
+        recovery: 'redirectType' in data && data.redirectType === 'recovery',
+      };
+    },
+    async resendSignupEmail(email: string) {
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: callbackUrl() },
+      });
+      if (
+        error &&
+        error.code !== 'user_not_found' &&
+        error.code !== 'email_exists'
+      )
+        throw authError(error, 'other');
     },
     async sendRecovery(email: string) {
       const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: callbackUrl(),
       });
-      if (error) throw authError(error, 'other');
+      if (error && error.code !== 'user_not_found')
+        throw authError(error, 'other');
     },
     async updatePassword(password: string) {
       const { error } = await client.auth.updateUser({ password });

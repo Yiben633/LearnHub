@@ -32,15 +32,15 @@
   :root {
     --font-ui: system-ui, 'Segoe UI', sans-serif;
     --background: #ffffff;
-    --foreground: #171c2e;
+    --foreground: #191731;
     --primary: #4f46e5;
     --primary-foreground: #ffffff;
-    --accent: #eef2ff;
-    --muted-foreground: #48516a;
-    --border: #dbe0eb;
+    --accent: #eeedff;
+    --muted-foreground: #504d69;
+    --border: #deddec;
     --ring: #4f46e5;
-    --canvas: #f6f7fb;
-    --muted: #eff1f7;
+    --canvas: #f7f7fc;
+    --muted: #f0eff7;
     --input: #818aa0;
     --success: #146244;
     --success-surface: #e8f7ef;
@@ -49,8 +49,15 @@
     --danger: #a51d35;
     --danger-surface: #fff0f2;
     --radius-control: 0.5rem;
-    --radius-panel: 0.75rem;
-    --radius-section: 1rem;
+    --radius-panel: 1rem;
+    --radius-section: 1.25rem;
+    --panel-shadow: 0 10px 28px #24204d0a, 0 2px 4px #24204d08;
+    --portal-rail: 15rem;
+    --portal-surface: var(--background);
+    --student-welcome: #eeedff;
+    --instructor-rail: #f8f7fd;
+    --admin-rail: #f1f3f9;
+    --motion-decorative: 4.8s;
   }
 
   body {
@@ -68,6 +75,157 @@
 }
 
 @layer components {
+  .lms-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-section);
+    background-color: var(--background);
+    box-shadow: var(--panel-shadow);
+  }
+
+  [data-portal='instructor'] {
+    --portal-rail: 15.5rem;
+  }
+
+  [data-portal='admin'] {
+    --portal-rail: 14rem;
+    --portal-surface: #ffffff;
+  }
+
+  [data-portal='instructor'] .portal-rail {
+    background: var(--instructor-rail);
+  }
+
+  [data-portal='admin'] .portal-rail {
+    background: var(--admin-rail);
+  }
+
+  [data-portal='admin'] .portal-main {
+    max-width: 90rem;
+  }
+
+  .portal-intro h1 {
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .portal-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    background: var(--portal-surface);
+  }
+
+  .student-welcome {
+    background: var(--student-welcome);
+  }
+
+  .learning-banner {
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    background:
+      radial-gradient(ellipse at 94% 0%, #d9d3ff 0%, transparent 52%),
+      linear-gradient(115deg, #eeecff, #fff 64%);
+  }
+
+  .account-entry > section {
+    border-block-start: 0.25rem solid var(--primary);
+  }
+
+  .course-cover-placeholder {
+    background-color: #e8e5ff;
+    background-image:
+      radial-gradient(circle at 74% 22%, #d3cbff, transparent 43%),
+      linear-gradient(#7770d017 1px, transparent 1px),
+      linear-gradient(90deg, #7770d017 1px, transparent 1px);
+    background-size:
+      auto,
+      1.75rem 1.75rem,
+      1.75rem 1.75rem;
+  }
+
+  .page-backdrop {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    block-size: min(52rem, 100%);
+    overflow: hidden;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 0% 26%, #e9e5ff, transparent 58%),
+      radial-gradient(ellipse at 100% 40%, #e6e9ff, transparent 60%);
+  }
+
+  .page-backdrop-quiet {
+    block-size: min(38rem, 100%);
+    opacity: 0.55;
+  }
+
+  .page-shape {
+    position: absolute;
+    display: block;
+    animation: page-drift var(--motion-decorative) ease-in-out both;
+  }
+
+  .page-shape-orb {
+    --drift-x: 2.5rem;
+    --drift-y: -2rem;
+    --drift-rotate: 0deg;
+    inset: 20% auto auto -5rem;
+    width: clamp(9rem, 18vw, 16rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: linear-gradient(150deg, #c4b5fd, #e0e7ff);
+  }
+
+  .page-shape-ring {
+    --drift-x: -1.5rem;
+    --drift-y: 2.5rem;
+    --drift-rotate: 0deg;
+    inset: 9% -1.5rem auto auto;
+    width: clamp(8rem, 14vw, 13rem);
+    aspect-ratio: 1;
+    border: 0.85rem solid #c7d2fe;
+    border-radius: 50%;
+  }
+
+  .page-shape-square {
+    --drift-x: 2rem;
+    --drift-y: 1.5rem;
+    --drift-rotate: 28deg;
+    inset: 65% auto auto 7%;
+    width: clamp(3.75rem, 8vw, 7rem);
+    aspect-ratio: 1;
+    rotate: 18deg;
+    border: 2px solid #a5b4fc;
+    border-radius: 24%;
+    background-color: #c7d2fe66;
+  }
+
+  .page-shape-pill {
+    --drift-x: -2rem;
+    --drift-y: -1rem;
+    --drift-rotate: -20deg;
+    inset: 75% 4% auto auto;
+    width: clamp(6rem, 14vw, 11rem);
+    aspect-ratio: 3;
+    rotate: -28deg;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ddd6fe, #c7d2fe);
+  }
+
+  @keyframes page-drift {
+    45% {
+      transform: translate(var(--drift-x), var(--drift-y))
+        rotate(var(--drift-rotate));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .page-shape,
+    .animate-pulse {
+      animation: none;
+    }
+  }
+
   .course-progress::-webkit-progress-bar {
     background: var(--muted);
     border-radius: 999px;

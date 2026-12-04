@@ -3,6 +3,13 @@ import { BookOpen, Check, List } from 'lucide-react';
 import { useRef } from 'react';
 import { Link, useParams } from 'react-router';
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,49 +51,60 @@ function Curriculum({
   drawer?: boolean;
 }) {
   return (
-    <nav aria-label="Đề cương học tập" className="grid gap-4">
-      {sections.map((section) => (
-        <div key={section.id} className="grid gap-1">
-          <h3 className="text-sm font-semibold wrap-anywhere">
-            {section.title}
-          </h3>
-          <ul className="grid gap-1">
-            {section.lessons.map((lesson) => {
-              const link = (
-                <Link
-                  to={lessonPath(course, lesson.id)}
-                  aria-current={lesson.id === current ? 'page' : undefined}
-                  className={cn(
-                    'focus-ring flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm wrap-anywhere hover:bg-accent',
-                    lesson.id === current &&
-                      'bg-accent font-semibold text-primary',
-                  )}
-                >
-                  {lesson.completed ? (
-                    <Check
-                      className="size-4 shrink-0 text-success"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <BookOpen className="size-4 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="min-w-0">
-                    {lesson.title}
-                    {lesson.completed && (
-                      <span className="sr-only">, đã hoàn thành</span>
-                    )}
-                  </span>
-                </Link>
-              );
-              return (
-                <li key={lesson.id}>
-                  {drawer ? <DialogClose asChild>{link}</DialogClose> : link}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
+    <nav aria-label="Đề cương học tập">
+      <Accordion type="multiple" defaultValue={sections.map(({ id }) => id)}>
+        {sections.map((section) => (
+          <AccordionItem key={section.id} value={section.id}>
+            <AccordionTrigger className="wrap-anywhere">
+              {section.title}
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="grid gap-1">
+                {section.lessons.map((lesson) => {
+                  const link = (
+                    <Link
+                      to={lessonPath(course, lesson.id)}
+                      aria-current={lesson.id === current ? 'page' : undefined}
+                      className={cn(
+                        'focus-ring flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm wrap-anywhere hover:bg-accent',
+                        lesson.id === current &&
+                          'bg-accent font-semibold text-primary',
+                      )}
+                    >
+                      {lesson.completed ? (
+                        <Check
+                          className="size-4 shrink-0 text-success"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <BookOpen
+                          className="size-4 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="min-w-0">
+                        {lesson.title}
+                        {lesson.completed && (
+                          <span className="sr-only">, đã hoàn thành</span>
+                        )}
+                      </span>
+                    </Link>
+                  );
+                  return (
+                    <li key={lesson.id}>
+                      {drawer ? (
+                        <DialogClose asChild>{link}</DialogClose>
+                      ) : (
+                        link
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
     </nav>
   );
 }
@@ -138,7 +156,7 @@ function LessonContent({
 
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="hidden min-w-0 rounded-xl border border-border bg-background p-4 xl:block">
+      <aside className="lms-panel hidden min-w-0 p-4 xl:block">
         <h2 className="mb-3 font-semibold">Đề cương</h2>
         <Curriculum
           course={course}
@@ -147,7 +165,7 @@ function LessonContent({
         />
       </aside>
       <article className="grid min-w-0 gap-5">
-        <header className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:p-6">
+        <header className="learning-banner grid gap-3 p-4 sm:p-6">
           <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
             {lesson.title}
           </h1>
@@ -185,7 +203,7 @@ function LessonContent({
         )}
         {lesson.text && (
           <section
-            className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:p-6"
+            className="lms-panel grid gap-3 p-4 sm:p-6"
             aria-labelledby="lesson-text"
           >
             <h2 id="lesson-text" className="text-lg font-semibold">

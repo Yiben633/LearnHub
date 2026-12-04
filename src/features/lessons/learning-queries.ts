@@ -9,7 +9,7 @@ import {
 
 export function useStudentId() {
   const { state } = useAuth();
-  if (state.status !== 'ready' || state.profile.role !== 'student')
+  if (state.status !== 'authenticated' || state.profile.role !== 'student')
     throw new Error('Student route guard is missing');
   return state.user.id;
 }

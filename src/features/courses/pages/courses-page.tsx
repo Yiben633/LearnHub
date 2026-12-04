@@ -47,7 +47,7 @@ export function CoursesPage() {
   return (
     <div className="grid gap-8">
       <PublicMetadata title="Khóa học" description={description} />
-      <header className="rounded-3xl border border-border bg-gradient-to-br from-accent/90 to-background p-6 sm:p-10">
+      <header className="learning-banner px-6 py-8 sm:px-10 sm:py-11">
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           Khóa học
         </h1>
@@ -56,11 +56,8 @@ export function CoursesPage() {
         </p>
       </header>
 
-      <section
-        aria-label="Bộ lọc khóa học"
-        className="rounded-2xl border border-border bg-background p-4 sm:p-5"
-      >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+      <section aria-label="Bộ lọc khóa học" className="lms-panel p-4 sm:p-6">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.35fr)_repeat(2,minmax(0,0.9fr))]">
           <SearchInput
             label="Tìm khóa học"
             placeholder="Nhập tên khóa học"
@@ -142,7 +139,14 @@ export function CoursesPage() {
           >
             Kết quả
           </h2>
-          <p role="status" className="text-sm text-muted-foreground">
+          <p
+            role="status"
+            className={
+              page
+                ? 'rounded-full bg-accent px-3 py-1 text-sm font-semibold text-primary'
+                : 'text-sm text-muted-foreground'
+            }
+          >
             {page && `${page.total.toLocaleString('vi-VN')} khóa học`}
           </p>
         </div>

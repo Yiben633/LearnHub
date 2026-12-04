@@ -12,7 +12,7 @@ export function PageIntro({ title, description, children }: PageIntroProps) {
   }, [title]);
 
   return (
-    <section className="max-w-2xl rounded-2xl border border-border bg-background p-6 sm:p-10">
+    <section className="lms-panel max-w-2xl p-6 sm:p-10">
       <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
         {title}
       </h1>

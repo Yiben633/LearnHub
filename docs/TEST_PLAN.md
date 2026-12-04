@@ -25,10 +25,10 @@ Phase 01 xác định kịch bản. Kết quả chạy và giới hạn kiểm t
 ## Kịch bản MVP mở rộng
 
 - **T12 · INS-04.** Instructor xem tiến độ/kết quả khóa mình, giới hạn tên và dữ liệu cần thiết. Tài khoản khác hoặc role đã thu hồi không thể xem ngay cả khi giữ phiên cũ.
-- **T13 · ADM-01.** Dùng Admin cấp và thu hồi Instructor, từ chối Student tự đổi role, từ chối đổi tài khoản Admin qua portal. Dữ liệu học của người được nâng quyền được giữ và khả dụng lại khi về Student.
+- **T13 · ADM-01.** Dùng Admin tìm và lọc giảng viên, khóa rồi mở khóa tài khoản ngoài Admin. Xác minh JWT cũ bị chặn sau khi khóa, role và dữ liệu giữ nguyên khi mở khóa, tài khoản Admin được bảo vệ, Student/Instructor bị từ chối và các role API không gọi được RPC đổi role V1.
 - **T14 · ADM-03.** CRUD danh mục, tên tương đương sau trim và lowercase báo xung đột. Danh mục có khóa archived cũng không xóa được.
 - **T15 · ADM-04.** So sánh tổng hợp với dữ liệu seed, vai trò khác không đọc được số hệ thống; biểu đồ có nội dung đọc được.
-- **T16 · ADM-02.** Chỉ Admin lưu trữ published. Catalog bỏ khóa và chi tiết công khai trả 404. Khi archive tranh chấp với enroll, nếu archive thắng thì từ chối ghi danh mới. Ghi danh đã lưu tiếp tục học và nộp quiz. Thu hồi role Instructor của tác giả không đổi trạng thái khóa hoặc dữ liệu học.
+- **T16 · ADM-02.** Chỉ Admin lưu trữ published. Catalog bỏ khóa và chi tiết công khai trả 404. Khi archive tranh chấp với enroll, nếu archive thắng thì từ chối ghi danh mới. Ghi danh đã lưu tiếp tục học và nộp quiz. Khóa tài khoản tác giả không đổi trạng thái khóa học hoặc dữ liệu học.
 
 ## Kiểm tra xuyên suốt và bằng chứng
 

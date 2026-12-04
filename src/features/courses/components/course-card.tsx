@@ -48,7 +48,7 @@ export function CourseCard({
       ? Math.max(0, Math.min(100, Math.round(course.progress)))
       : undefined;
   return (
-    <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm">
+    <article className="lms-panel flex h-full min-w-0 flex-col overflow-hidden transition-[border-color,transform] focus-within:border-primary/50 hover:border-primary/50 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
       {cover ? (
         <div className="relative aspect-[3/2] overflow-hidden bg-accent">
           {cover}
@@ -72,7 +72,7 @@ export function CourseCard({
         <p className="mt-2 flex-1 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
           {course.description}
         </p>
-        <p className="mt-auto flex items-center gap-1.5 pt-4 text-sm font-medium wrap-anywhere">
+        <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm font-medium wrap-anywhere">
           <UserRound
             className="size-4 shrink-0 text-muted-foreground"
             aria-hidden="true"

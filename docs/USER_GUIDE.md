@@ -1,6 +1,6 @@
 # LearnHub · Hướng dẫn sử dụng
 
-Dùng tài khoản được cấp cho từng vai trò hoặc tài khoản hư cấu từ seed local. Tài khoản đăng ký công khai luôn là Student. Các màn hình yêu cầu phiên đăng nhập chuyển khách về Login. Trang 403 báo vai trò hiện tại thiếu quyền. Trang 404 xuất hiện khi đường dẫn không tồn tại hoặc bản ghi không nằm trong phạm vi được phép. [Thiết lập và seed](../README.md#supabase-local-và-dữ-liệu-demo)
+Dùng tài khoản hư cấu trên stack thử nghiệm hoặc chọn trang đăng ký Học viên hay Giảng viên tương ứng. Admin dùng tài khoản do người vận hành bootstrap. Các màn hình yêu cầu phiên đăng nhập chuyển khách về Login. Trang 403 báo vai trò hiện tại thiếu quyền. Trang 404 xuất hiện khi đường dẫn không tồn tại hoặc bản ghi nằm ngoài phạm vi được phép. [Thiết lập local](../README.md#supabase-local-và-dữ-liệu-demo)
 
 ## Student · Học và xem kết quả
 
@@ -23,7 +23,7 @@ Khóa archived rời danh mục công khai. Student đã ghi danh vẫn mở kh�
 ## Admin · Kiểm duyệt và quản trị
 
 1. Mở `/admin/courses`, lọc **Chờ duyệt** và chọn khóa. Đọc thông tin, xem đề cương và preview phù hợp. Duyệt để công khai hoặc từ chối kèm lý do cụ thể. Nếu vòng duyệt đã thay đổi, tải lại trước khi ra quyết định.
-2. Trong `/admin/users`, tìm người dùng và xác nhận thao tác cấp hoặc thu hồi Instructor. Portal quản lý chuyển đổi Student ↔ Instructor. Admin đầu tiên được tạo bằng quy trình bootstrap của môi trường.
+2. Trong **Người dùng**, tìm theo tên hoặc lọc vai trò. Mục **Giảng viên** mở danh sách đã lọc. Chọn **Khóa tài khoản** hoặc **Mở khóa tài khoản**, rồi xác nhận. Tài khoản mở khóa trở lại với vai trò ban đầu. Admin dùng quy trình bootstrap của môi trường.
 3. Vào `/admin/categories` để tạo, sửa hoặc xóa danh mục chưa được khóa nào tham chiếu. Hệ thống báo khi tên trùng hoặc danh mục đang được dùng.
 4. Xem số liệu thực tại `/admin/dashboard`. Dùng hành động lưu trữ trên khóa đã xuất bản khi cần ngừng hiển thị công khai và ghi danh mới.
 

@@ -21,10 +21,11 @@ export function ProfilePage() {
   } = useForm({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      displayName: state.status === 'ready' ? state.profile.displayName : '',
+      displayName:
+        state.status === 'authenticated' ? state.profile.displayName : '',
     },
   });
-  if (state.status !== 'ready') return null;
+  if (state.status !== 'authenticated') return null;
 
   return (
     <PageIntro

@@ -100,9 +100,12 @@ export interface LessonDraft {
   videoPath?: string;
   captionsPath?: string;
 }
+export const ownedCourseSort = z.enum(['newest', 'oldest']);
+
 export interface OwnedCourseFilters extends PageInput {
   query?: string;
   status?: CourseStatus;
+  sort?: z.infer<typeof ownedCourseSort>;
 }
 
 export const authoringKeys = {
@@ -145,6 +148,7 @@ export function createAuthoringService(
         client.rpc('list_owned_courses', {
           ...pageArgs(filters),
           p_q: filters.query,
+          p_sort: filters.sort,
           p_status: filters.status,
         }),
         pageSchema(courseSummary),

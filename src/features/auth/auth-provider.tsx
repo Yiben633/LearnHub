@@ -21,6 +21,7 @@ import {
   type Identity,
 } from './services/auth-service';
 import { profileKeys, type Profile } from './services/profile-service';
+import { rememberSignupEmail } from './signup-email';
 
 const recoveryKey = 'learnhub:password-recovery';
 
@@ -76,15 +77,22 @@ export function AuthProvider({
   const recoveryIdentity = useRef<string | null>(null);
   const role = useRef<Profile['role'] | null>(null);
   const accessVersion = useRef(0);
+  const credentialTask = useRef<Promise<unknown> | null>(null);
+  const credentialVersion = useRef(0);
+  const logoutPending = useRef(false);
   const [session, setSession] = useState<{
     user: Identity | null;
     recovery: boolean;
   } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [notice, setNotice] = useState<{ text: string; tone?: 'error' } | null>(
     null,
   );
   const currentId = session?.recovery ? undefined : session?.user?.id;
+  const profileKey = currentId
+    ? [...profileKeys.current(currentId), historyRevision]
+    : ['auth', 'no-profile'];
 
   const acceptSession = useCallback(
     (user: Identity | null, passwordRecovery = false) => {
@@ -96,6 +104,7 @@ export function AuthProvider({
         clearAccountCache(client);
         role.current = null;
         setNotice(null);
+        rememberSignupEmail(null);
       }
       active.current = user;
       if (!user) {
@@ -118,22 +127,42 @@ export function AuthProvider({
   useEffect(() => {
     if (!api) return;
     let recheck: ReturnType<typeof setTimeout> | undefined;
+    function queueRecheck(accountId: string) {
+      clearTimeout(recheck);
+      recheck = setTimeout(() => {
+        if (!logoutPending.current && active.current?.id === accountId) {
+          void client.invalidateQueries(
+            { queryKey: profileKeys.current(accountId) },
+            { cancelRefetch: false },
+          );
+        }
+      }, 0);
+    }
+    function checkRestoredPage(event: PageTransitionEvent) {
+      if (
+        !event.persisted ||
+        !active.current ||
+        recoveryIdentity.current ||
+        logoutPending.current
+      )
+        return;
+      clearTimeout(recheck);
+      accessVersion.current += 1;
+      clearAccountCache(client);
+      setHistoryRevision((revision) => revision + 1);
+    }
     const unsubscribe = api.subscribe((event, user) => {
+      if (logoutPending.current && user) return;
+      if (event === 'SIGNED_OUT') credentialVersion.current += 1;
       acceptSession(user, event === 'PASSWORD_RECOVERY');
-      if (user && event === 'TOKEN_REFRESHED') {
-        clearTimeout(recheck);
-        recheck = setTimeout(() => {
-          if (active.current?.id === user.id) {
-            void client.invalidateQueries({
-              queryKey: profileKeys.current(user.id),
-            });
-          }
-        }, 0);
-      }
+      if (user && (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED'))
+        queueRecheck(user.id);
     });
+    window.addEventListener('pageshow', checkRestoredPage);
     return () => {
       unsubscribe();
       clearTimeout(recheck);
+      window.removeEventListener('pageshow', checkRestoredPage);
     };
   }, [api, acceptSession, client]);
 
@@ -157,57 +186,145 @@ export function AuthProvider({
   );
 
   const profileQuery = useQuery({
-    queryKey: currentId
-      ? profileKeys.current(currentId)
-      : ['auth', 'no-profile'],
+    queryKey: profileKey,
     enabled: Boolean(api && currentId && !signingOut),
     retry: false,
     staleTime: 30_000,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
     queryFn: async ({ signal }) => {
-      if (!api) throw new AppError('CONFIGURATION');
-      const profile = await api.getProfile(signal);
-      signal.throwIfAborted();
-      return applyProfile(profile, currentId);
+      if (!api || !currentId) throw new AppError('CONFIGURATION');
+      const version = accessVersion.current;
+      try {
+        const profile = await api.getProfile(signal, currentId);
+        signal.throwIfAborted();
+        if (version !== accessVersion.current || logoutPending.current)
+          throw new AppError('FORBIDDEN');
+        return applyProfile(profile, currentId);
+      } catch (error) {
+        if (
+          !signal.aborted &&
+          version === accessVersion.current &&
+          active.current?.id === currentId
+        ) {
+          accessVersion.current += 1;
+          clearAccountCache(client, currentId);
+        }
+        throw error;
+      }
     },
   });
 
-  const exchange = useCallback(
-    async (code: string, flowId?: string) => {
-      if (!api) throw new AppError('CONFIGURATION');
-      acceptSession(await api.exchange(code, flowId));
+  const runCredentials = useCallback(
+    async <T,>(operation: (version: number) => Promise<T>) => {
+      if (logoutPending.current || credentialTask.current)
+        throw new AppError('CONFLICT');
+      const task = operation(credentialVersion.current);
+      credentialTask.current = task;
+      try {
+        return await task;
+      } finally {
+        credentialTask.current = null;
+      }
     },
-    [api, acceptSession],
+    [],
   );
 
-  async function signOut() {
+  const exchange = useCallback(
+    (code: string, flowId?: string) =>
+      runCredentials(async (version): Promise<'signup' | 'recovery'> => {
+        if (!api) throw new AppError('CONFIGURATION');
+        const { user, recovery } = await api.exchange(code, flowId);
+        if (
+          version !== credentialVersion.current ||
+          logoutPending.current ||
+          (active.current && active.current.id !== user.id)
+        )
+          throw new AppError('CONFLICT');
+        if (!recovery) {
+          recoveryIdentity.current = null;
+          recoveryAccount(null);
+          rememberSignupEmail(null);
+        }
+        acceptSession(user, recovery);
+        return recovery ? 'recovery' : 'signup';
+      }),
+    [api, acceptSession, runCredentials],
+  );
+
+  async function signOut(scope?: 'local' | 'global') {
+    if (logoutPending.current) throw new AppError('CONFLICT');
+    logoutPending.current = true;
+    credentialVersion.current += 1;
     accessVersion.current += 1;
     setSigningOut(true);
     clearAccountCache(client);
+    rememberSignupEmail(null);
     try {
-      await requireService().signOut();
+      await credentialTask.current?.catch(() => {});
+      if (scope) await requireService().signOut(scope);
+      else await requireService().signOut();
       acceptSession(null);
       setNotice({ text: 'Đã đăng xuất.' });
     } catch (error) {
       setNotice({ text: toAppError(error).message, tone: 'error' });
       throw error;
     } finally {
+      logoutPending.current = false;
       setSigningOut(false);
     }
   }
 
+  const profileError = profileQuery.error
+    ? toAppError(profileQuery.error)
+    : null;
+  useEffect(() => {
+    if (!api || !currentId || profileError?.code !== 'UNAUTHENTICATED') return;
+    const timer = setTimeout(() => {
+      if (
+        active.current?.id !== currentId ||
+        logoutPending.current ||
+        credentialTask.current
+      )
+        return;
+      logoutPending.current = true;
+      acceptSession(null);
+      // The SDK owns persisted credentials. Its local sign-out also clears
+      // an expired result that arrived from PostgREST rather than an event.
+      void api
+        .signOut('local')
+        .catch(() => {})
+        .finally(() => {
+          logoutPending.current = false;
+        });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [api, acceptSession, currentId, profileError?.code]);
+
   let state: AuthState;
   if (!api) state = { status: 'unavailable' };
-  else if (!session || signingOut) state = { status: 'loading' };
+  else if (!session || signingOut) state = { status: 'initializing' };
   else if (session.recovery) state = { status: 'recovering' };
   else if (!session.user) state = { status: 'anonymous' };
-  else if (profileQuery.isPending) state = { status: 'loading' };
-  else if (profileQuery.isError)
+  else if (profileQuery.isPending) state = { status: 'loadingProfile' };
+  else if (profileQuery.isError) {
+    if (profileError?.code === 'UNAUTHENTICATED')
+      state = { status: 'anonymous' };
+    else if (profileError?.code === 'EMAIL_UNVERIFIED')
+      state = { status: 'unverified' };
+    else if (profileError?.code === 'ACCOUNT_BLOCKED')
+      state = { status: 'blocked' };
+    else
+      state = {
+        status: 'error',
+        message: (profileError ?? new AppError('UNKNOWN')).message,
+      };
+  } else
     state = {
-      status: 'error',
-      message: toAppError(profileQuery.error).message,
+      status: 'authenticated',
+      user: session.user,
+      profile: profileQuery.data,
     };
-  else
-    state = { status: 'ready', user: session.user, profile: profileQuery.data };
 
   return (
     <AuthContext.Provider
@@ -216,26 +333,26 @@ export function AuthProvider({
         recoveryEnabled,
         exchange,
         signOut,
-        signIn: async (input) => {
-          const user = await requireService().signIn(input);
-          recoveryIdentity.current = null;
-          recoveryAccount(null);
-          acceptSession(user);
-          setNotice({ text: 'Đã đăng nhập.' });
-        },
-        signUp: async (input) => {
-          const user = await requireService().signUp(input);
-          if (!user) return false;
-          acceptSession(user);
-          setNotice({ text: 'Đã tạo tài khoản.' });
-          return true;
-        },
+        signIn: (input) =>
+          runCredentials(async (version) => {
+            const user = await requireService().signIn(input);
+            if (
+              version !== credentialVersion.current ||
+              logoutPending.current ||
+              (active.current && active.current.id !== user.id)
+            )
+              throw new AppError('CONFLICT');
+            recoveryIdentity.current = null;
+            recoveryAccount(null);
+            rememberSignupEmail(null);
+            acceptSession(user);
+          }),
+        signUp: (input) => requireService().signUp(input),
+        resendSignupEmail: (email) => requireService().resendSignupEmail(email),
         sendRecovery: (email) => requireService().sendRecovery(email),
         resetPassword: async (password) => {
           if (!session?.recovery) throw new AppError('FORBIDDEN');
           await requireService().updatePassword(password);
-          await signOut();
-          setNotice({ text: 'Đã đổi mật khẩu. Hãy đăng nhập lại.' });
         },
         updateProfile: async (name) => {
           const account = currentId;
@@ -245,7 +362,7 @@ export function AuthProvider({
           if (version !== accessVersion.current)
             throw new AppError('FORBIDDEN');
           const profile = applyProfile(savedProfile, account);
-          client.setQueryData(profileKeys.current(account), profile);
+          client.setQueryData(profileKey, profile);
           setNotice({ text: 'Đã lưu hồ sơ.' });
           return profile;
         },

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { App } from '@/app/app';
 
+import './ui-kit-page';
+
 describe('UI kit', () => {
   it('loads the development route and changes the sample menu by role', async () => {
     const user = userEvent.setup();

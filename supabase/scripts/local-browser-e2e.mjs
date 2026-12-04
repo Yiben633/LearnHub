@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import console from 'node:console';
 import process from 'node:process';
 import { randomUUID } from 'node:crypto';
@@ -12,15 +12,27 @@ import { URL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { createServer } from 'vite';
 
+import {
+  authoringTestCategory,
+  getOrCreateLocalCategory,
+} from './local-categories.mjs';
+
 const root = 'http://127.0.0.1:5173';
-const backend = 'http://127.0.0.1:54321';
+const backend =
+  process.env.LEARNHUB_LOCAL_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+assert.match(backend, /^http:\/\/127\.0\.0\.1:\d+$/);
 const chromePath =
   process.env.LEARNHUB_CHROME ??
   'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const axePath = process.env.LEARNHUB_AXE;
 const publicKey = process.env.LEARNHUB_LOCAL_SUPABASE_PUBLISHABLE_KEY;
 const secretKey = process.env.LEARNHUB_LOCAL_SUPABASE_SECRET_KEY;
+const adminEmail = process.env.LEARNHUB_LOCAL_ADMIN_EMAIL;
 assert.ok(publicKey && secretKey, 'Set both local Supabase keys.');
+assert.ok(
+  adminEmail,
+  'Set LEARNHUB_LOCAL_ADMIN_EMAIL to the verified Admin fixture of this isolated stack.',
+);
 process.env.VITE_SUPABASE_URL = backend;
 process.env.VITE_SUPABASE_PUBLISHABLE_KEY = publicKey;
 const options = {
@@ -131,7 +143,7 @@ async function click(label) {
   await until(
     () =>
       js(
-        '(() => {const target=[...document.querySelectorAll("button, main a, [role=alertdialog] button")].find(node=>node.textContent.trim()===' +
+        '(() => {const dialog=document.querySelector("[role=alertdialog]");const target=[...(dialog?.querySelectorAll("button") ?? document.querySelectorAll("button, main a"))].find(node=>node.textContent.trim()===' +
           JSON.stringify(label) +
           ' && node.getClientRects().length && !node.disabled); if (!target) return false; if (target.getAttribute("role")==="tab") {target.focus();target.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));} else target.click(); return true;})()',
       ),
@@ -170,49 +182,99 @@ async function rpc(client, name, args = {}) {
   return data;
 }
 async function actor(name, role) {
-  const email = 'phase10-' + name + '-' + suffix + '@example.test';
+  const email = 'learnhub-e2e-' + name + '-' + suffix + '@gmail.com';
   const { data, error } = await operator.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: 'Demo ' + name },
+    user_metadata: {
+      full_name: 'Demo ' + name + ' ' + suffix,
+      requested_role: role,
+    },
   });
-  assert.ok(!error && data.user, 'Local user creation failed');
-  if (role !== 'student') {
-    assert.match(data.user.id, /^[a-f0-9-]{36}$/);
-    execFileSync(
-      'docker',
-      [
-        'exec',
-        '-i',
-        'supabase_db_learnhub-lms',
-        'psql',
-        '-XAtq',
-        '-v',
-        'ON_ERROR_STOP=1',
-        '-U',
-        'postgres',
-        '-d',
-        'postgres',
-      ],
-      {
-        input:
-          "update public.profiles set role = '" +
-          role +
-          "' where id = '" +
-          data.user.id +
-          "';",
-        stdio: ['pipe', 'pipe', 'pipe'],
-        windowsHide: true,
-      },
-    );
-  }
+  assert.ok(
+    !error && data.user,
+    'Local ' + role + ' fixture creation failed: ' + error?.code,
+  );
   const client = createClient(backend, publicKey, options);
   assert.equal(
     (await client.auth.signInWithPassword({ email, password })).error,
     null,
   );
-  return { email, client };
+  const account = await rpc(client, 'get_my_profile');
+  assert.equal(account.role, role);
+  return { email, client, id: data.user.id, displayName: account.displayName };
+}
+
+async function adminSession() {
+  const client = createClient(backend, publicKey, options);
+  const link = await operator.auth.admin.generateLink({
+    type: 'magiclink',
+    email: adminEmail,
+  });
+  assert.ok(
+    !link.error && link.data.properties,
+    'Could not create local Admin test session',
+  );
+  const { data, error } = await client.auth.verifyOtp({
+    email: adminEmail,
+    token: link.data.properties.email_otp,
+    type: 'magiclink',
+  });
+  assert.ok(
+    !error && data.session,
+    'Could not verify local Admin test session',
+  );
+  const account = await rpc(client, 'get_my_profile');
+  assert.equal(account.role, 'admin');
+  return { client, id: account.id, session: data.session };
+}
+
+async function useBrowserSession({ access_token, refresh_token }) {
+  assert.equal(
+    await js(
+      'import("/src/services/supabase-client.ts").then(({getSupabaseClient})=>getSupabaseClient().auth.setSession(' +
+        JSON.stringify({ access_token, refresh_token }) +
+        ')).then(({error})=>error===null)',
+    ),
+    true,
+  );
+}
+
+async function openMobileLink(destination) {
+  await cdp('Emulation.setDeviceMetricsOverride', {
+    width: 375,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await until(
+    () =>
+      js(`(() => {
+    const menu = document.querySelector('button[aria-label="Mở menu"]');
+    if (!menu?.getClientRects().length) return false;
+    menu.click();
+    return true;
+  })()`),
+    'mobile navigation toggle',
+  );
+  await until(
+    () =>
+      js(`(() => {
+    const dialog = document.querySelector('[role=dialog]');
+    const target = [...(dialog?.querySelectorAll('nav a') ?? [])]
+      .find(link => link.getAttribute('href') === ${JSON.stringify(destination)});
+    if (!target) return false;
+    target.click();
+    return true;
+  })()`),
+    'mobile navigation link',
+  );
+  await until(
+    () => js('!document.querySelector("[role=dialog]")'),
+    'mobile navigation closes',
+  );
+  assert.ok(await js('document.documentElement.scrollWidth <= innerWidth'));
 }
 try {
   process.env.NODE_ENV = 'development';
@@ -265,11 +327,13 @@ try {
   stage = 'fixtures';
   const a = await actor('instructor-a', 'instructor');
   const b = await actor('instructor-b', 'instructor');
-  const admin = await actor('admin', 'admin');
+  const admin = await adminSession();
   const student = await actor('student', 'student');
-  const category = await rpc(admin.client, 'save_category', {
-    p_name: 'Phase08 ' + suffix,
-  });
+  const otherStudent = await actor('student-b', 'student');
+  const category = await getOrCreateLocalCategory(
+    admin.client,
+    authoringTestCategory,
+  );
   const title = 'Khóa biên soạn ' + suffix;
   const create = '/instructor/courses/create';
   await goto(create);
@@ -385,16 +449,76 @@ try {
   console.log(
     'PASS draft creation, validation, lesson ordering, quiz, pending-review and no public projection.',
   );
+  const draft = await rpc(a.client, 'create_course', {
+    p_title: title + ' · Bản nháp',
+  });
+  const args = { p_q: title, p_page: 1, p_page_size: 1 };
+  const oldest = await rpc(a.client, 'list_owned_courses', {
+    ...args,
+    p_sort: 'oldest',
+  });
+  const newest = await rpc(a.client, 'list_owned_courses', {
+    ...args,
+    p_sort: 'newest',
+  });
+  assert.equal(oldest.items[0].id, id);
+  assert.equal(newest.items[0].id, draft.id);
+  assert.equal(oldest.total, 2);
+  assert.equal(
+    (await rpc(b.client, 'list_owned_courses', { ...args, p_sort: 'oldest' }))
+      .total,
+    0,
+  );
+  assert.equal(
+    (await a.client.rpc('list_owned_courses', { ...args, p_sort: 'invalid' }))
+      .error?.code,
+    'PT400',
+  );
 
   stage = 'admin approval';
   await click('Đăng xuất');
   await goto('/admin/courses/' + id);
-  await logIn(admin.email);
+  await view('/login', 'Đăng nhập');
+  await useBrowserSession(admin.session);
   await view('/admin/courses/' + id, title);
   await click('Duyệt và xuất bản');
   await click('Xác nhận duyệt');
   await see('Đã xuất bản');
   assert.equal((await rpc(anon, 'get_public_course', arg)).title, title);
+  await openMobileLink('/admin/users?role=instructor');
+  await view('/admin/users', 'Danh sách giảng viên');
+  await goto('/admin/users?q=' + encodeURIComponent(student.displayName));
+  await view('/admin/users', 'Quản lý người dùng');
+  await see(student.displayName);
+  await click('Khóa tài khoản');
+  await click('Khóa tài khoản');
+  await see('Bị khóa');
+  assert.equal(
+    (await student.client.rpc('get_my_profile')).error?.code,
+    'PT403',
+  );
+  assert.equal(
+    (
+      await admin.client.rpc('set_instructor_access', {
+        p_user_id: student.id,
+        p_enabled: true,
+      })
+    ).error?.code,
+    '42501',
+  );
+  assert.equal(
+    (
+      await admin.client.rpc('set_account_status', {
+        p_user_id: admin.id,
+        p_status: 'blocked',
+      })
+    ).error?.code,
+    'PT404',
+  );
+  await click('Mở khóa tài khoản');
+  await click('Mở khóa tài khoản');
+  await see('Hoạt động');
+  assert.equal((await rpc(student.client, 'get_my_profile')).role, 'student');
 
   stage = 'student enroll and lesson';
   await click('Đăng xuất');
@@ -466,6 +590,45 @@ try {
   });
   assert.equal(result.score, 100);
   assert.equal(result.passed, true);
+  assert.equal(
+    (await otherStudent.client.rpc('get_my_result', { p_attempt_id: attempt }))
+      .error?.code,
+    'PT404',
+  );
+  assert.equal(
+    (
+      await otherStudent.client.rpc('get_quiz_for_student', {
+        p_quiz_id: quiz.id,
+      })
+    ).error?.code,
+    'PT404',
+  );
+  const ownerResults = await rpc(a.client, 'list_course_attempts', arg);
+  assert.ok(
+    ownerResults.items.some(
+      (item) => item.id === attempt && item.score === 100 && !('email' in item),
+    ),
+  );
+  assert.equal(
+    (await b.client.rpc('list_course_attempts', arg)).error?.code,
+    'PT404',
+  );
+  await openMobileLink('/student/my-courses');
+  await view('/student/my-courses', 'Khóa học của tôi');
+  await see(title);
+  assert.equal(
+    await js(
+      'Boolean(document.querySelector("[data-portal=student] nav a[href^=\'/admin\']"))',
+    ),
+    false,
+  );
+  stage = 'instructor reports';
+  await click('Đăng xuất');
+  await goto('/instructor/courses/' + id + '/students');
+  await logIn(a.email);
+  await view('/instructor/courses/' + id + '/students', 'Học viên · ' + title);
+  await see(student.displayName);
+  await see('100% · Đạt');
   console.log(
     'PASS browser Instructor authoring → Admin approval → Student enrollment → 50% progress persists → server grades quiz → result persists.',
   );

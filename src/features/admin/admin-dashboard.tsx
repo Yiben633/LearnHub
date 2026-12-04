@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,6 +13,8 @@ const CourseStatusChart = lazy(() => import('./course-status-chart'));
 
 export function AdminDashboardPage() {
   const account = useAdminId();
+  const [params] = useSearchParams();
+  const stats = params.get('view') === 'stats';
   const query = useQuery(adminQueries.dashboard(account));
   const data = query.data;
   const chart = data
@@ -24,19 +26,23 @@ export function AdminDashboardPage() {
 
   return (
     <div className="grid gap-6">
-      <header className="grid gap-3 rounded-xl border border-border bg-accent/40 p-5 sm:p-7">
-        <h1 className="text-3xl font-bold">Tổng quan quản trị</h1>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to={adminCoursesPath}>Mở hàng đợi duyệt</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to={adminUsersPath}>Quản lý người dùng</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/profile">Xem hồ sơ</Link>
-          </Button>
-        </div>
+      <header className="portal-intro grid gap-3 border-b border-border pb-4">
+        <h1 className="text-3xl font-bold">
+          {stats ? 'Thống kê hệ thống' : 'Tổng quan quản trị'}
+        </h1>
+        {!stats && (
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link to={adminCoursesPath}>Mở hàng đợi duyệt</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={adminUsersPath}>Quản lý người dùng</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/profile">Xem hồ sơ</Link>
+            </Button>
+          </div>
+        )}
       </header>
       {query.isPending ? (
         <AdminLoading />
@@ -58,19 +64,16 @@ export function AdminDashboardPage() {
                   ['Lượt nộp quiz', data.quizAttemptCount],
                 ] as const
               ).map(([label, count]) => (
-                <div
-                  key={label}
-                  className="grid gap-1 rounded-xl border border-border bg-background p-4"
-                >
+                <div key={label} className="portal-panel grid gap-1 p-4">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
-                  <dd className="text-3xl font-bold tabular-nums">
+                  <dd className="text-2xl font-bold text-foreground tabular-nums">
                     {count.toLocaleString('vi-VN')}
                   </dd>
                 </div>
               ))}
             </dl>
             <figure
-              className="min-w-0 rounded-xl border border-border bg-background p-4 sm:p-6"
+              className="portal-panel min-w-0 p-4 sm:p-6"
               aria-labelledby="admin-chart-title"
             >
               <figcaption

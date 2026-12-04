@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "learnhub-v2": false
+    }
+  },
   "routes": [
     {
       "src": "/(.*)",
@@ -15,6 +20,14 @@
       "src": "/(sw\\.js|offline\\.html|index\\.html|manifest\\.webmanifest)",
       "headers": { "Cache-Control": "no-cache" },
       "continue": true
+    },
+    {
+      "src": "/(auth/(callback|check-email)|forgot-password|reset-password)/?",
+      "dest": "/index.html",
+      "headers": {
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer"
+      }
     },
     { "handle": "filesystem" },
     {

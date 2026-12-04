@@ -6,14 +6,16 @@ describe('account validation', () => {
   it('normalizes registration fields and excludes an external role field', () => {
     expect(
       registerSchema.parse({
-        email: ' student@example.test ',
+        email: ' Student@GMAIL.COM ',
         password: 'example-password',
+        confirmPassword: 'example-password',
         displayName: ' Học viên mẫu ',
         role: 'admin',
       }),
     ).toEqual({
-      email: 'student@example.test',
+      email: 'student@gmail.com',
       password: 'example-password',
+      confirmPassword: 'example-password',
       displayName: 'Học viên mẫu',
     });
   });

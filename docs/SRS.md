@@ -10,7 +10,7 @@ Thanh toán, livestream, chat, AI tutor, chứng chỉ, gamification, tải vide
 
 ## Tác nhân và ma trận quyền
 
-Ba vai trò được lưu trên server. **Student** học và xem dữ liệu cá nhân. **Instructor** soạn khóa và xem dữ liệu học tập phục vụ giảng dạy của khóa mình. **Admin** quản trị vai trò, danh mục và kiểm duyệt. Khách chưa đăng nhập là trạng thái truy cập công khai.
+Ba vai trò được lưu trên server. **Student** học và xem dữ liệu cá nhân. **Instructor** soạn khóa và xem dữ liệu học tập phục vụ giảng dạy của khóa mình. **Admin** quản lý trạng thái tài khoản, danh mục và kiểm duyệt. Khách chưa đăng nhập là trạng thái truy cập công khai.
 
 Mỗi dòng ma trận liệt kê quyền theo thứ tự **Khách / Student / Instructor / Admin**. Dấu **—** biểu thị từ chối. Phạm vi hàng và trường dữ liệu xem tại [ERD](ERD.md).
 
@@ -23,11 +23,11 @@ Mỗi dòng ma trận liệt kê quyền theo thứ tự **Khách / Student / In
 - **Học viên và kết quả theo khóa** · — / — / đọc tổng hợp và điểm trong khóa mình / —.
 - **Hàng đợi và nội dung kiểm duyệt** · — / — / đọc trạng thái và lý do của khóa mình / đọc nội dung cần duyệt, duyệt hoặc từ chối, lưu trữ khóa đã xuất bản. Preview dùng bài học và câu hỏi/lựa chọn, kèm trạng thái hợp lệ của quiz.
 - **Danh mục** · đọc danh mục có khóa đã xuất bản / như khách / đọc danh mục để gán khóa / tạo, sửa và xóa khi đủ điều kiện.
-- **Người dùng, vai trò và số liệu hệ thống** · — / — / — / đọc danh sách và số liệu giới hạn, cấp hoặc thu hồi Instructor.
+- **Người dùng và số liệu hệ thống** · — / — / — / đọc danh sách và số liệu giới hạn, khóa hoặc mở khóa tài khoản ngoài Admin.
 
 ## Quy tắc nghiệp vụ
 
-- **BR-01 · Tài khoản.** Đăng ký email và mật khẩu luôn gán Student, kể cả khi metadata gửi vai trò khác. Mỗi tài khoản có một vai trò hiện hành do DB quản lý. Profile chỉ sửa tên hiển thị. Khi đổi quyền, quyền cũ hết hiệu lực ở server ngay. Student được nâng thành Instructor tạm mất quyền portal học tập. Khi về Student, dữ liệu và quyền học theo ghi danh được khôi phục. Admin chỉ đổi Student ↔ Instructor trong portal. Admin do quy trình vận hành được ủy quyền cấp hoặc thu hồi và bảo vệ Admin cuối cùng.
+- **BR-01 · Tài khoản.** Hai luồng đăng ký V2 tạo Student hoặc Instructor theo allowlist của server. Mỗi UUID có một vai trò do DB quản lý. Portal Admin chỉ khóa hoặc mở khóa tài khoản ngoài Admin. Quyền riêng bị chặn ở lần gọi API kế tiếp khi tài khoản bị khóa. Mở khóa khôi phục quyền theo vai trò và ghi danh hiện có. Profile chỉ sửa tên hiển thị. Bootstrap Admin và các thay đổi role phục vụ khôi phục dữ liệu cần quy trình vận hành đã được phê duyệt.
 - **BR-02 · Vòng đời khóa.** Instructor tạo `draft`, gửi `pending_review`, Admin chuyển thành `published` hoặc `rejected`. Khóa bị từ chối có lý do, tác giả có thể sửa và gửi lại. Mỗi lần gửi tăng mã vòng duyệt và khóa chỉnh sửa. Quyết định dựa trên vòng đang xem. Khóa đã xuất bản giữ nguyên metadata, bài và quiz đã duyệt. Muốn phát hành nội dung sửa, tạo khóa nháp mới rồi gửi duyệt từ đầu. Bản mới có ID riêng và không tự chuyển ghi danh. Chỉ xóa bản `draft` chưa từng gửi và không có lịch sử học tập. Admin có thể chuyển `published` thành `archived`. Khóa đã lưu trữ rời catalog và dừng ghi danh mới. Student đã ghi danh vẫn học, nộp quiz và xem điểm tại portal. Không mở lại khóa archived trong MVP. Thu hồi Instructor giữ nguyên dữ liệu và trạng thái khóa. Hàng đợi vẫn được Admin xử lý và người đang học giữ quyền theo ghi danh.
 - **BR-03 · Nội dung.** Gửi duyệt cần tiêu đề, mô tả, danh mục, cấp độ và ít nhất một bài có văn bản hoặc video được phép. Bài video cần phụ đề cho lời thoại ghi sẵn và bản văn bản tương đương khi video truyền tải hướng dẫn trực quan cần thiết. Vị trí mục, bài, câu hỏi và lựa chọn xác định thứ tự. Các chỉnh sửa và chuyển trạng thái cùng dùng khóa giao dịch cấp khóa học. Quiz là tùy chọn. Quiz kèm khóa gửi duyệt phải có 1–50 câu, mỗi câu 2–6 lựa chọn và đúng một đáp án; ngưỡng đạt là số nguyên 0–100.
 - **BR-04 · Ghi danh và tiến độ.** Chỉ Student tự ghi danh khóa miễn phí đã xuất bản. Cặp Student–khóa duy nhất. Các lần gửi trùng trả lại ghi danh cũ khi khóa vẫn mở ghi danh. Tiến độ bằng số bài đã hoàn thành thuộc khóa chia số bài học được của khóa × 100, làm tròn đến phần trăm nguyên. Không có bài thì trả 0%. Mỗi bài hoàn thành một lần theo thao tác chủ động và lưu khi tải lại. Học viên chỉ đọc bài cùng khóa ghi danh.
@@ -117,7 +117,7 @@ Mỗi dòng ma trận liệt kê quyền theo thứ tự **Khách / Student / In
 ## Backlog
 
 - **Must · P0.** AUTH-01, AUTH-02, PUB-01, PUB-02, STU-01, STU-02, STU-03, INS-01, INS-02, INS-03, ADM-02. Dashboard Student và Instructor gồm các số đếm và liên kết thuộc phạm vi của STU-01 và INS-01.
-- **Should · MVP sau P0.** INS-04 xem học viên và điểm của khóa sở hữu. ADM-01 tìm người dùng và cấp/thu hồi Instructor. ADM-03 CRUD danh mục. ADM-04 dashboard Admin với số đếm và Recharts. Lưu trữ khóa của BR-02 thuộc ADM-02 ở mức Should. Local seed cung cấp danh mục, Instructor và Admin để các luồng P0 chạy trước.
+- **Should · MVP sau P0.** INS-04 xem học viên và điểm của khóa sở hữu. ADM-01 tìm người dùng và khóa/mở khóa tài khoản ngoài Admin. ADM-03 CRUD danh mục. ADM-04 dashboard Admin với số đếm và Recharts. Lưu trữ khóa của BR-02 thuộc ADM-02 ở mức Should. Dữ liệu thử local cung cấp danh mục, Instructor và Admin cho các luồng P0.
 - **Could.** Avatar, khôi phục mật khẩu khi email redirects đã được cấu hình, tìm kiếm nâng cao và biểu đồ bổ sung. Quy trình thêm phiên bản live, thanh toán và các tính năng ngoài MVP cần quyết định phạm vi riêng.
 
 ## Luồng và trường hợp biên

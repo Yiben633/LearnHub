@@ -1,11 +1,31 @@
 # LearnHub · Đặc tả giao diện
 
+## V2 U02 · Các khu vực LearnHub
+
+- **Public và Auth.** Home vẫn có catalog và chi tiết khóa học. Điều hướng mời đăng ký học viên hoặc tìm hiểu khu vực giảng viên. Auth có khung riêng cho login, signup, callback và recovery khi được bật. `/register` chuyển đến `/register/student`, giữ đích nội bộ đã lưu. Trang giảng viên công khai giải thích trạng thái đăng ký, biểu mẫu vô hiệu hóa chỉ hiện ở dev. Notice kiểm tra email giữ người nhận và nhắc kiểm tra Thư rác. Trạng thái khóa tài khoản chỉ xem trước ở dev.
+- **Student.** Điều hướng ngang từ 1024 px, drawer ở màn hình nhỏ hơn. Dashboard nhấn mạnh lời chào, thư viện học và khóa có thể học tiếp. Thẻ khóa dùng tiến độ do API trả. Đề cương dùng Accordion và giữ link bài, trạng thái hoàn thành, media và phụ đề đã có.
+- **Instructor.** Sidebar có CTA khóa mới, điều hướng danh sách sở hữu theo công việc và thống kê. Bài giảng và Bài kiểm tra mở lần lượt `?tab=curriculum` và `?tab=quiz` của editor. Học viên mở danh sách theo khóa sở hữu. Tab, form, moderation status và xác nhận thao tác dùng primitive hiện có.
+- **Admin.** Sidebar dành cho quản trị, bộ lọc Giảng viên dùng `/admin/users?role=instructor`, hàng duyệt mặc định chờ duyệt. KPI và bảng có bố cục gọn, dựa trên dữ liệu RPC hiện có. Hồ sơ dùng chung route theo vai trò đã xác minh.
+- **Token và responsive.** Giữ indigo, font hệ thống tiếng Việt, kích thước control và focus outline. Tách token bề mặt chào mừng Student và sidebar Instructor/Admin. Admin ưu tiên bề mặt phẳng và chiều rộng bảng. Chuyển động trang trí chỉ ở Home và tắt theo reduced motion. Drawer giữ focus khi mở và trả focus khi đóng. Bảng rộng cuộn trong vùng riêng.
+
+Các nguyên tắc áp dụng gồm tổ chức panel/Accordion của SuperHi, phân vùng editor của Canva, mật độ bảng của PlainAdmin, field wrapper của Ninja Forms và reduced motion của Linear. Thiết kế dùng tài sản và primitive của LearnHub. [Truy vết quy tắc nguồn](FE_SKILL_AUDIT.md#quy-tắc-nguồn--thiết-kế-learnhub--cách-kiểm-chứng)
+
+Router chuyển focus đến vùng nội dung chính khi đường dẫn đổi giữa Public, Auth và portal. Thay đổi bộ lọc hoặc tab qua query string giữ focus tại điều khiển đang dùng.
+
 ## Hệ thống thiết kế và layout
 
 - Chủ đạo Indigo `#4F46E5`, nền sáng trung tính, font sans-serif có ký tự tiếng Việt, spacing 4/8 px và màu semantic cho thành công, cảnh báo, lỗi. Dùng Lucide cùng nhãn văn bản hoặc accessible name. Badge trạng thái có chữ.
 - PublicLayout có header, điều hướng, tìm khóa và footer. AccountLayout giữ link về dashboard. DashboardLayout có sidebar theo role, topbar, breadcrumb và nội dung. LearningLayout ưu tiên player/bài và outline; menu học tập hoạt động với phím Tab và Escape ở dạng drawer.
 - Mobile 375 px dùng nội dung một cột, lọc/danh mục bài theo drawer và sidebar qua nút Menu. Tablet 768 px dùng lưới hai cột nơi phù hợp và sidebar thu gọn theo ngữ cảnh. Desktop 1440 px hiện sidebar cố định, catalog 3–4 cột và editor/preview rộng. Chỉ vùng bảng có chủ đích được cuộn ngang, có nhãn và thao tác truy cập được.
 - Thành phần tái sử dụng gồm Button, Field, Select, Tabs, Accordion, Badge, Dialog, Toast, Skeleton, CourseCard, SearchInput, Pagination, EmptyState, ErrorState, ConfirmDialog, DataTable và Progress. Form dùng React Hook Form và Zod, hiển thị lỗi server cạnh field tương ứng.
+- Trang giới thiệu gom điều hướng vào khung indigo với chữ trắng. Layout công khai và layout tài khoản dùng chung nền bốn hình CSS. Nền trong khu vực tài khoản dịu hơn để dễ đọc biểu mẫu, bảng và bài học. Các hình không nhận tương tác. Hiệu ứng chạy khi chuyển trang, dừng sau 4,8 giây và tắt theo thiết lập giảm chuyển động của thiết bị.
+
+### Điều chỉnh theo bộ tham chiếu Fe_skill
+
+- Trang chủ dùng tiêu đề lớn, ảnh học tập và nhóm nút rõ ràng trong một khung tím đậm. Danh mục trên trang chủ vẫn dẫn tới bộ lọc tương ứng. [Mẫu học tập SuperHi](https://github.com/Yiben633/Fe_skill/tree/main/ai/demos/superhi-learning-platform-ui)
+- Danh mục gom bộ lọc trong một khung, hiển thị số kết quả từ API và ưu tiên tiêu đề trên thẻ. Trang chi tiết mở đề cương cạnh khung ghi danh trên desktop, xếp thành một cột trên mobile. [Mẫu thư viện Study4](https://github.com/Yiben633/Fe_skill/tree/main/ai/demos/study4-test-library)
+- Đăng nhập và đăng ký giữ khung căn giữa, nhãn trên trường, lỗi theo trường và nút gửi cùng chiều rộng. [Mẫu biểu mẫu Ninja Forms](https://github.com/Yiben633/Fe_skill/tree/main/ai/demos/ninja-forms-field-layout-system)
+- Khu vực tài khoản dùng sidebar sáng, đánh dấu mục đang mở, thẻ số liệu và bảng có header dễ quét. Trang học và quiz dùng cùng bề mặt indigo nhạt và bảng trắng. [Mẫu PlainAdmin](https://github.com/Yiben633/Fe_skill/tree/main/ai/demos/plainadmin-analytics-dashboard-ui)
 
 ## Phase 03 · Token và thành phần
 

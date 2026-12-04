@@ -1,21 +1,27 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 
 import { AdminShell } from '@/features/admin/admin-shell';
 import { AccountLayout } from '@/features/auth/account-layout';
 import { useAuth } from '@/features/auth/auth-context';
 import { ProtectedRoute, RoleGuard } from '@/features/auth/auth-guards';
+import { BlockedAccountPage } from '@/features/auth/blocked-account';
 import { AuthCallbackPage } from '@/features/auth/pages/auth-callback-page';
+import { CheckEmailPage } from '@/features/auth/pages/check-email-page';
 import { CourseDetailPage } from '@/features/courses/pages/course-detail-page';
 import { CoursesPage } from '@/features/courses/pages/courses-page';
 import { HomePage } from '@/features/courses/pages/home-page';
 import { createCoursePath } from '@/features/instructor/instructor-paths';
 import { PublicLayout } from '@/layouts/public-layout';
+import { AuthLayout } from '@/layouts/auth-layout';
 
 import { ForbiddenPage, NotFoundPage } from './static-pages';
 
 const DevUiKit = __LEARNHUB_UI_KIT_ENABLED__
   ? lazy(() => import('@/features/dev-ui/ui-kit-page'))
+  : null;
+const DevPortalPreview = __LEARNHUB_UI_KIT_ENABLED__
+  ? lazy(() => import('@/features/dev-ui/portal-preview'))
   : null;
 const LoginPage = lazy(() =>
   import('@/features/auth/pages/auth-pages').then((pages) => ({
@@ -23,8 +29,13 @@ const LoginPage = lazy(() =>
   })),
 );
 const RegisterPage = lazy(() =>
-  import('@/features/auth/pages/auth-pages').then((pages) => ({
+  import('@/features/auth/pages/registration-page').then((pages) => ({
     default: pages.RegisterPage,
+  })),
+);
+const InstructorRegistration = lazy(() =>
+  import('@/features/auth/pages/instructor-registration').then((pages) => ({
+    default: pages.InstructorRegistration,
   })),
 );
 const ForgotPasswordPage = lazy(() =>
@@ -118,8 +129,23 @@ const AdminReview = lazy(() =>
   })),
 );
 
+function RegisterRedirect() {
+  const { state } = useLocation();
+  return <Navigate to="/register/student" replace state={state} />;
+}
+
 export function AppRoutes() {
   const { recoveryEnabled } = useAuth();
+  const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+
+  useEffect(() => {
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname;
+      document.getElementById('main-content')?.focus();
+    }
+  }, [pathname]);
+
   return (
     <Routes>
       {DevUiKit && (
@@ -138,10 +164,31 @@ export function AppRoutes() {
           }
         />
       )}
+      {DevPortalPreview && (
+        <Route
+          path="dev/portals/:role"
+          element={
+            <Suspense
+              fallback={
+                <main className="p-6" aria-busy="true">
+                  Đang tải bản xem trước…
+                </main>
+              }
+            >
+              <DevPortalPreview />
+            </Suspense>
+          }
+        />
+      )}
       <Route element={<PublicLayout />}>
         <Route index element={<HomePage />} />
         <Route path="courses" element={<CoursesPage />} />
         <Route path="courses/:courseId" element={<CourseDetailPage />} />
+        <Route path="403" element={<ForbiddenPage />} />
+        <Route path="404" element={<NotFoundPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+      <Route element={<AuthLayout />}>
         <Route
           element={
             <Suspense fallback={<p role="status">Đang tải biểu mẫu…</p>}>
@@ -150,7 +197,12 @@ export function AppRoutes() {
           }
         >
           <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterPage />} />
+          <Route path="register" element={<RegisterRedirect />} />
+          <Route path="register/student" element={<RegisterPage />} />
+          <Route
+            path="register/instructor"
+            element={<InstructorRegistration />}
+          />
           {recoveryEnabled && (
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
           )}
@@ -159,8 +211,8 @@ export function AppRoutes() {
           )}
         </Route>
         <Route path="auth/callback" element={<AuthCallbackPage />} />
-        <Route path="403" element={<ForbiddenPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="auth/check-email" element={<CheckEmailPage />} />
+        <Route path="account-blocked" element={<BlockedAccountPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<AccountLayout />}>
@@ -172,92 +224,92 @@ export function AppRoutes() {
               </Suspense>
             }
           />
-          <Route element={<RoleGuard role="student" />}>
-            <Route path="student">
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route
-                path="dashboard"
-                element={
-                  <Suspense fallback={<p role="status">Đang tải tổng quan…</p>}>
-                    <StudentDashboard />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="my-courses"
-                element={
-                  <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
-                    <MyCourses />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="results"
-                element={
-                  <Suspense fallback={<p role="status">Đang tải kết quả…</p>}>
-                    <StudentResults />
-                  </Suspense>
-                }
-              />
-            </Route>
+        </Route>
+        <Route element={<RoleGuard role="student" />}>
+          <Route path="student">
+            <Route index element={<Navigate to="dashboard" replace />} />
             <Route
-              path="learn/:courseId/:lessonId"
+              path="dashboard"
               element={
-                <Suspense fallback={<p role="status">Đang tải bài học…</p>}>
-                  <LessonPage />
+                <Suspense fallback={<p role="status">Đang tải tổng quan…</p>}>
+                  <StudentDashboard />
                 </Suspense>
               }
             />
             <Route
-              path="quiz/:quizId"
+              path="my-courses"
               element={
-                <Suspense fallback={<p role="status">Đang tải quiz…</p>}>
-                  <QuizPage />
+                <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
+                  <MyCourses />
+                </Suspense>
+              }
+            />
+            <Route
+              path="results"
+              element={
+                <Suspense fallback={<p role="status">Đang tải kết quả…</p>}>
+                  <StudentResults />
                 </Suspense>
               }
             />
           </Route>
-          <Route element={<RoleGuard role="instructor" />}>
+          <Route
+            path="learn/:courseId/:lessonId"
+            element={
+              <Suspense fallback={<p role="status">Đang tải bài học…</p>}>
+                <LessonPage />
+              </Suspense>
+            }
+          />
+          <Route
+            path="quiz/:quizId"
+            element={
+              <Suspense fallback={<p role="status">Đang tải quiz…</p>}>
+                <QuizPage />
+              </Suspense>
+            }
+          />
+        </Route>
+        <Route element={<RoleGuard role="instructor" />}>
+          <Route
+            path="instructor"
+            element={
+              <Suspense
+                fallback={<p role="status">Đang tải khu vực giảng viên…</p>}
+              >
+                <Outlet />
+              </Suspense>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<InstructorDashboard />} />
+            <Route path="courses" element={<InstructorCourses />} />
+            <Route path="courses/create" element={<CreateCourse />} />
             <Route
-              path="instructor"
-              element={
-                <Suspense
-                  fallback={<p role="status">Đang tải khu vực giảng viên…</p>}
-                >
-                  <Outlet />
-                </Suspense>
-              }
-            >
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<InstructorDashboard />} />
-              <Route path="courses" element={<InstructorCourses />} />
-              <Route path="courses/create" element={<CreateCourse />} />
-              <Route
-                path="courses/new"
-                element={<Navigate to={createCoursePath} replace />}
-              />
-              <Route path="courses/:id/edit" element={<CourseEditor />} />
-              <Route path="courses/:id/students" element={<CourseStudents />} />
-            </Route>
+              path="courses/new"
+              element={<Navigate to={createCoursePath} replace />}
+            />
+            <Route path="courses/:id/edit" element={<CourseEditor />} />
+            <Route path="courses/:id/students" element={<CourseStudents />} />
           </Route>
-          <Route element={<RoleGuard role="admin" />}>
-            <Route
-              path="admin"
-              element={
-                <Suspense
-                  fallback={<p role="status">Đang tải khu vực quản trị…</p>}
-                >
-                  <AdminShell />
-                </Suspense>
-              }
-            >
-              <Route index element={<Navigate to="dashboard" replace />} />
-              <Route path="dashboard" element={<AdminDashboard />} />
-              <Route path="users" element={<AdminUsers />} />
-              <Route path="courses" element={<AdminCourses />} />
-              <Route path="courses/:id" element={<AdminReview />} />
-              <Route path="categories" element={<AdminCategories />} />
-            </Route>
+        </Route>
+        <Route element={<RoleGuard role="admin" />}>
+          <Route
+            path="admin"
+            element={
+              <Suspense
+                fallback={<p role="status">Đang tải khu vực quản trị…</p>}
+              >
+                <AdminShell />
+              </Suspense>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="courses" element={<AdminCourses />} />
+            <Route path="courses/:id" element={<AdminReview />} />
+            <Route path="categories" element={<AdminCategories />} />
           </Route>
         </Route>
       </Route>

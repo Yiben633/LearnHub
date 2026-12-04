@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   title: string;
   description: string;
   confirmLabel: string;
+  destructive?: boolean;
   onConfirm: () => void;
 }
 
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  destructive = true,
   onConfirm,
 }: ConfirmDialogProps) {
   return (
@@ -35,7 +37,10 @@ export function ConfirmDialog({
               <Button variant="outline">Hủy</Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
-              <Button variant="destructive" onClick={onConfirm}>
+              <Button
+                variant={destructive ? 'destructive' : 'default'}
+                onClick={onConfirm}
+              >
                 {confirmLabel}
               </Button>
             </AlertDialog.Action>

@@ -1,16 +1,41 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
-import { MemoryRouter, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BrowserRouter, Link, MemoryRouter, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppRoutes } from '@/app/router/app-routes';
+import '@/features/admin/admin-dashboard';
+import '@/features/instructor/instructor-pages';
+import '@/features/lessons/pages/student-pages';
+
+// Warm the real lazy screens before measuring auth and navigation behavior.
+import './pages/auth-pages';
+import './pages/registration-page';
+import './pages/instructor-registration';
+import './pages/password-recovery-pages';
+import './pages/profile-page';
 
 import { AuthProvider } from './auth-provider';
+import { AppError } from '@/services/app-error';
 import { intendedDestination } from './redirects';
-import type { AuthEvent, AuthService, Identity } from './services/auth-service';
+import {
+  AuthFormError,
+  type AuthEvent,
+  type AuthService,
+  type Identity,
+} from './services/auth-service';
 import type { Profile, UserRole } from './services/profile-service';
+import { rememberSignupEmail } from './signup-email';
+
+afterEach(() => vi.unstubAllGlobals());
 
 function fixtures(role: UserRole = 'student', initial = false, manual = false) {
   let listener: ((event: AuthEvent, user: Identity | null) => void) | undefined;
@@ -35,11 +60,17 @@ function fixtures(role: UserRole = 'student', initial = false, manual = false) {
     }),
     getProfile: vi.fn<AuthService['getProfile']>().mockResolvedValue(profile),
     signIn: vi.fn<AuthService['signIn']>().mockResolvedValue(account),
-    signUp: vi.fn<AuthService['signUp']>().mockResolvedValue(null),
+    signUp: vi.fn<AuthService['signUp']>().mockResolvedValue(undefined),
     signOut: vi.fn<AuthService['signOut']>().mockImplementation(async () => {
       emit('SIGNED_OUT', null);
     }),
-    exchange: vi.fn<AuthService['exchange']>().mockResolvedValue(account),
+    exchange: vi.fn<AuthService['exchange']>().mockResolvedValue({
+      user: account,
+      recovery: false,
+    }),
+    resendSignupEmail: vi
+      .fn<AuthService['resendSignupEmail']>()
+      .mockResolvedValue(undefined),
     sendRecovery: vi
       .fn<AuthService['sendRecovery']>()
       .mockResolvedValue(undefined),
@@ -113,6 +144,7 @@ describe('Phase 05 account flow', () => {
     expect(screen.queryByText(/Xin chào/)).not.toBeInTheDocument();
     await act(async () => {
       response.resolve(profile);
+      await vi.dynamicImportSettled();
     });
     expect(
       await screen.findByRole('heading', { name: 'Tổng quan học viên' }),
@@ -130,9 +162,12 @@ describe('Phase 05 account flow', () => {
   ] as const)(
     'allows an existing %s to enter the matching route directly',
     async (role, title) => {
-      mount(`/${role}`, fixtures(role, true).service);
+      await act(async () => {
+        mount(`/${role}`, fixtures(role, true).service);
+        await vi.dynamicImportSettled();
+      });
       expect(
-        await screen.findByRole('heading', { name: title }, { timeout: 3000 }),
+        await screen.findByRole('heading', { name: title }),
       ).toBeInTheDocument();
       expect(screen.getByTestId('route')).toHaveTextContent(
         `/${role}/dashboard`,
@@ -148,6 +183,10 @@ describe('Phase 05 account flow', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByTestId('route')).toHaveTextContent('/403');
+    expect(screen.getByRole('link', { name: 'Về tổng quan' })).toHaveAttribute(
+      'href',
+      '/student/dashboard',
+    );
     view.unmount();
     mount('/admin/unknown', fixtures('student').service);
     expect(
@@ -186,6 +225,37 @@ describe('Phase 05 account flow', () => {
     expect(screen.getByTestId('route')).toHaveTextContent(
       '/profile?tab=details',
     );
+  });
+
+  it('explains where to complete confirmation when sign-in returns an unconfirmed email', async () => {
+    vi.stubGlobal('__LEARNHUB_AUTH_GMAIL_INBOX_ENABLED__', true);
+    const { service } = fixtures('student');
+    service.signIn.mockRejectedValueOnce(
+      new AuthFormError(
+        null,
+        'Vui lòng xác nhận email trước khi đăng nhập.',
+        'email_not_confirmed',
+      ),
+    );
+    mount('/login', service);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText('Email'),
+      'student@example.test',
+    );
+    await user.type(screen.getByLabelText('Mật khẩu'), 'synthetic-login-value');
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Vui lòng xác nhận email trước khi đăng nhập.',
+    );
+    expect(screen.getByRole('link', { name: 'Gmail' })).toHaveAttribute(
+      'href',
+      'https://mail.google.com/',
+    );
+    expect(
+      screen.getByText('Mở liên kết xác nhận trong tab đã đăng ký.'),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('route')).toHaveTextContent('/login');
   });
 
   it('allows editing the display name only and cancels private queries on logout', async () => {
@@ -252,6 +322,97 @@ describe('Phase 05 account flow', () => {
     expect(screen.queryByText(/Người dùng kiểm thử/)).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['ACCOUNT_BLOCKED', '/account-blocked', 'Tài khoản bị khóa'],
+    ['EMAIL_UNVERIFIED', '/login', 'Cần xác nhận email'],
+    ['PROFILE_MISSING', '/student/dashboard', 'Chưa tải được hồ sơ'],
+    ['FORBIDDEN', '/student/dashboard', 'Chưa tải được hồ sơ'],
+  ] as const)(
+    'fails closed for %s without exposing the portal',
+    async (code, route, heading) => {
+      const { service } = fixtures('student', true);
+      service.getProfile.mockRejectedValueOnce(new AppError(code));
+      const { container } = mount('/student/dashboard', service);
+      expect(
+        await screen.findByRole('heading', { name: heading }),
+      ).toBeVisible();
+      expect(screen.getByTestId('route')).toHaveTextContent(route);
+      expect(container.querySelector('[data-portal]')).toBeNull();
+    },
+  );
+
+  it('evicts private cache when the verified session expires', async () => {
+    const { service, account, emit } = fixtures('student', true);
+    const { queryClient } = mount('/student/dashboard', service);
+    await screen.findByRole('heading', { name: 'Tổng quan học viên' });
+    queryClient.setQueryData(
+      ['account', account.id, 'private-fixture'],
+      'private',
+    );
+    service.getProfile.mockRejectedValueOnce(new AppError('UNAUTHENTICATED'));
+    act(() => emit('TOKEN_REFRESHED', account));
+    expect(
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(service.signOut).toHaveBeenCalledExactlyOnceWith('local'),
+    );
+    expect(queryClient.getQueriesData({ queryKey: ['account'] })).toEqual([]);
+  });
+
+  it('revalidates browser history restores before keeping the previous role', async () => {
+    const { service, profile } = fixtures('instructor', true);
+    const refresh = pending<Profile>();
+    const { container, queryClient } = mount('/instructor/dashboard', service);
+    await screen.findByRole('heading', { name: 'Tổng quan giảng viên' });
+    const privateKey = ['account', profile.id, 'private-fixture'] as const;
+    queryClient.setQueryData(privateKey, 'private');
+    service.getProfile.mockReturnValueOnce(refresh.promise);
+    const restored = new Event('pageshow');
+    Object.defineProperty(restored, 'persisted', { value: true });
+    act(() => window.dispatchEvent(restored));
+    expect(
+      screen.getByRole('heading', { name: 'Đang xác thực' }),
+    ).toBeVisible();
+    expect(container.querySelector('[data-portal]')).toBeNull();
+    expect(queryClient.getQueryData(privateKey)).toBeUndefined();
+    await act(async () => refresh.resolve({ ...profile, role: 'student' }));
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Bạn không có quyền truy cập',
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Về tổng quan' })).toHaveAttribute(
+      'href',
+      '/student/dashboard',
+    );
+    expect(service.getProfile).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores stale SDK refresh notifications while logout is pending', async () => {
+    const { service, account, emit } = fixtures('student', true);
+    const request = pending<void>();
+    service.signOut.mockReturnValueOnce(request.promise);
+    const { queryClient } = mount('/profile', service);
+    await screen.findByRole('heading', { name: 'Hồ sơ cá nhân' });
+    queryClient.setQueryData(
+      ['account', account.id, 'private-fixture'],
+      'private',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await waitFor(() => expect(service.signOut).toHaveBeenCalledOnce());
+    act(() => emit('TOKEN_REFRESHED', account));
+    expect(
+      screen.queryByRole('heading', { name: 'Hồ sơ cá nhân' }),
+    ).not.toBeInTheDocument();
+    expect(service.getProfile).toHaveBeenCalledOnce();
+    await act(async () => request.resolve());
+    expect(
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
+    ).toBeVisible();
+    expect(queryClient.getQueriesData({ queryKey: ['account'] })).toEqual([]);
+  });
+
   it('preserves an unsaved profile edit while refreshing the same role', async () => {
     const { service, account, profile, emit } = fixtures('student', true);
     const { queryClient } = mount('/profile', service);
@@ -316,39 +477,122 @@ describe('Phase 05 account flow', () => {
     expect(queryClient.getQueriesData({ queryKey: ['account'] })).toEqual([]);
   });
 
-  it('shows email confirmation instructions without guessing an authenticated session', async () => {
-    const { service } = fixtures('student');
-    mount('/register', service);
+  it.each([
+    ['/register', 'student', 'Tạo tài khoản học viên'],
+    ['/register/instructor', 'instructor', 'Tạo tài khoản giảng viên'],
+  ])(
+    'submits %s once with its own intent, then shows check email',
+    async (path, intent, button) => {
+      const { service } = fixtures('student');
+      const request = pending<void>();
+      service.signUp.mockReturnValueOnce(request.promise);
+      mount(path, service, true);
+      const user = userEvent.setup();
+      await user.type(
+        await screen.findByLabelText('Họ và tên'),
+        'Học viên mới',
+      );
+      await user.type(screen.getByLabelText('Gmail'), 'New@GMAIL.COM');
+      await user.type(
+        screen.getByLabelText('Mật khẩu LearnHub', { selector: 'input' }),
+        'synthetic-register-value',
+      );
+      await user.type(
+        screen.getByLabelText('Xác nhận mật khẩu'),
+        'synthetic-register-value',
+      );
+      if (intent === 'instructor') {
+        await user.type(
+          screen.getByLabelText('Chuyên môn', { exact: false }),
+          'React',
+        );
+      }
+      const submit = screen.getByRole('button', { name: button });
+      const form = submit.closest('form');
+      if (!form) throw new Error('Expected registration form');
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+      expect(
+        await screen.findByRole('button', { name: 'Đang gửi…' }),
+      ).toBeDisabled();
+      expect(service.signUp).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          intent,
+          email: 'new@gmail.com',
+          displayName: 'Học viên mới',
+          password: 'synthetic-register-value',
+          ...(intent === 'instructor' && { specialty: 'React' }),
+        }),
+      );
+      expect(service.signUp.mock.calls[0]?.[0]).not.toHaveProperty(
+        'confirmPassword',
+      );
+      await act(async () => request.resolve());
+      expect(
+        await screen.findByRole('heading', { name: 'Kiểm tra email' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('n***@gmail.com')).toBeInTheDocument();
+      expect(screen.queryByText('new@gmail.com')).not.toBeInTheDocument();
+      expect(screen.getByTestId('route')).toHaveTextContent(
+        '/auth/check-email',
+      );
+      await waitFor(() =>
+        expect(screen.getByText(/Nếu có thư xác nhận/)).toHaveFocus(),
+      );
+      expect(
+        screen.getByRole('link', { name: 'Quên mật khẩu?' }),
+      ).toBeVisible();
+      expect(service.getProfile).not.toHaveBeenCalled();
+    },
+  );
+
+  it('validates the Gmail boundary and confirmation, supports visibility, and shows a safe request error', async () => {
+    const { service } = fixtures();
+    service.signUp.mockRejectedValueOnce(new AppError('NETWORK'));
+    mount('/register/student', service);
     const user = userEvent.setup();
-    await user.type(
-      await screen.findByLabelText('Tên hiển thị'),
-      'Học viên mới',
-    );
-    await user.type(screen.getByLabelText('Email'), 'new@example.test');
-    await user.type(
-      screen.getByLabelText('Mật khẩu'),
-      'synthetic-register-value',
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Tạo tài khoản học viên' }),
-    );
-    expect(
-      await screen.findByRole('heading', { name: 'Kiểm tra email' }),
-    ).toBeInTheDocument();
-    expect(service.signUp).toHaveBeenCalledWith({
-      email: 'new@example.test',
-      displayName: 'Học viên mới',
-      password: 'synthetic-register-value',
+    await user.type(await screen.findByLabelText('Họ và tên'), 'Học viên mới');
+    const email = screen.getByLabelText('Gmail');
+    const password = screen.getByLabelText('Mật khẩu LearnHub', {
+      selector: 'input',
     });
-    expect(service.getProfile).not.toHaveBeenCalled();
+    const confirmation = screen.getByLabelText('Xác nhận mật khẩu');
+    await user.type(email, 'new@gmail.com.example.test');
+    await user.type(password, 'synthetic-register-value');
+    await user.type(confirmation, 'different-password');
+    const toggle = screen.getByRole('button', {
+      name: 'Hiện mật khẩu LearnHub',
+    });
+    await user.click(toggle);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await user.click(toggle);
+    expect(password).toHaveAttribute('type', 'password');
+    const submit = screen.getByRole('button', {
+      name: 'Tạo tài khoản học viên',
+    });
+    await user.click(submit);
+    expect(await screen.findByText('Dùng địa chỉ @gmail.com.')).toBeVisible();
+    expect(confirmation).toHaveAccessibleDescription('Hai mật khẩu chưa khớp.');
+    expect(service.signUp).not.toHaveBeenCalled();
+    await user.clear(email);
+    await user.type(email, 'new@gmail.com');
+    await user.clear(confirmation);
+    await user.type(confirmation, 'synthetic-register-value');
+    await user.click(submit);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Không thể kết nối.',
+    );
+    expect(submit).toBeEnabled();
   });
 
-  it('exchanges the recovery code once and gives only the recovery form', async () => {
+  it('exchanges recovery once, rejects repeat submissions and retries only sign-out', async () => {
     const { service, account, emit } = fixtures('student');
+    service.signOut.mockRejectedValueOnce(new AppError('NETWORK'));
     service.exchange.mockImplementationOnce(async () => {
       await Promise.resolve();
       emit('PASSWORD_RECOVERY', account);
-      return account;
+      return { user: account, recovery: true };
     });
     mount(
       '/auth/callback?code=synthetic-code&sb_flow_id=synthetic-flow',
@@ -363,6 +607,214 @@ describe('Phase 05 account flow', () => {
       'synthetic-flow',
     );
     expect(service.getProfile).not.toHaveBeenCalled();
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByLabelText('Mật khẩu mới', { exact: true }),
+      'new-synthetic-password',
+    );
+    await user.type(
+      screen.getByLabelText('Xác nhận mật khẩu mới'),
+      'new-synthetic-password',
+    );
+    const form = screen
+      .getByRole('button', { name: 'Đổi mật khẩu' })
+      .closest('form');
+    if (!form) throw new Error('Expected the password reset form');
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await user.click(
+      await screen.findByRole('button', { name: 'Thử kết thúc phiên lại' }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
+    ).toBeVisible();
+    expect(service.updatePassword).toHaveBeenCalledExactlyOnceWith(
+      'new-synthetic-password',
+    );
+    expect(service.signOut.mock.calls).toEqual([['global'], ['global']]);
+  });
+
+  it('masks the recipient and enforces a resend cooldown without exposing account state', async () => {
+    const { service } = fixtures();
+    vi.spyOn(Date, 'now').mockReturnValueOnce(Date.now() - 61_000);
+    rememberSignupEmail('student@gmail.com');
+    mount('/auth/check-email', service);
+    const resend = screen.getByRole('button', { name: 'Gửi lại thư xác nhận' });
+    fireEvent.click(resend);
+    fireEvent.click(resend);
+    expect(
+      await screen.findByText(
+        'Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được liên kết mới.',
+      ),
+    ).toBeVisible();
+    expect(service.resendSignupEmail).toHaveBeenCalledExactlyOnceWith(
+      'student@gmail.com',
+    );
+    expect(screen.getByText('s***@gmail.com')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Gửi lại sau/ })).toBeDisabled();
+  });
+
+  it('shows confirmed signup and ignores a supplied external redirect', async () => {
+    const { service } = fixtures();
+    mount(
+      '/auth/callback?code=signup-test-code&next=https://example.test',
+      service,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Đã xác nhận email' }),
+    ).toBeVisible();
+    expect(service.exchange).toHaveBeenCalledExactlyOnceWith(
+      'signup-test-code',
+      undefined,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Đến trang đăng nhập' }),
+    ).toHaveAttribute('href', '/login');
+  });
+
+  it.each(['already confirmed', 'still pending'] as const)(
+    'validates and scrubs a new callback on the same route when the previous one is %s',
+    async (previousAttempt) => {
+      const { service, account } = fixtures();
+      const firstExchange =
+        pending<Awaited<ReturnType<AuthService['exchange']>>>();
+      if (previousAttempt === 'still pending') {
+        service.exchange.mockReturnValueOnce(firstExchange.promise);
+      }
+      const user = userEvent.setup();
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+      });
+      const originalUrl = window.location.href;
+      const originalState = window.history.state;
+      window.history.replaceState(
+        null,
+        '',
+        '/auth/callback?code=first-callback-code',
+      );
+      const view = render(
+        <StrictMode>
+          <BrowserRouter>
+            <QueryClientProvider client={queryClient}>
+              <AuthProvider service={service}>
+                <AppRoutes />
+                <Link to="/auth/callback?code=second-callback-code#code=other-code">
+                  Mở callback không hợp lệ
+                </Link>
+                <Link to="/auth/callback?code=third-callback-code">
+                  Mở callback mới
+                </Link>
+              </AuthProvider>
+            </QueryClientProvider>
+          </BrowserRouter>
+        </StrictMode>,
+      );
+      try {
+        await waitFor(() =>
+          expect(service.exchange).toHaveBeenCalledExactlyOnceWith(
+            'first-callback-code',
+            undefined,
+          ),
+        );
+        if (previousAttempt === 'already confirmed') {
+          expect(
+            await screen.findByRole('heading', { name: 'Đã xác nhận email' }),
+          ).toBeVisible();
+        }
+        fireEvent.click(
+          screen.getByRole('link', { name: 'Mở callback không hợp lệ' }),
+        );
+        expect(
+          await screen.findByRole('heading', { name: 'Liên kết chưa hợp lệ' }),
+        ).toBeVisible();
+        expect(window.location.search).toBe('');
+        expect(window.location.hash).toBe('');
+        expect(service.exchange).toHaveBeenCalledExactlyOnceWith(
+          'first-callback-code',
+          undefined,
+        );
+        if (previousAttempt === 'still pending') {
+          await act(async () =>
+            firstExchange.resolve({ user: account, recovery: false }),
+          );
+          expect(
+            screen.getByRole('heading', { name: 'Liên kết chưa hợp lệ' }),
+          ).toBeVisible();
+        }
+        fireEvent.click(screen.getByRole('link', { name: 'Mở callback mới' }));
+        expect(
+          await screen.findByRole('heading', { name: 'Đã xác nhận email' }),
+        ).toBeVisible();
+        expect(window.location.search).toBe('');
+        expect(service.exchange.mock.calls).toEqual([
+          ['first-callback-code', undefined],
+          ['third-callback-code', undefined],
+        ]);
+        await waitFor(() =>
+          expect(
+            screen.getByText(/Địa chỉ email đã được xác nhận/),
+          ).toHaveFocus(),
+        );
+        screen.getByRole('link', { name: 'Chuyển đến nội dung' }).focus();
+        await user.keyboard('{Enter}');
+        expect(screen.getByRole('main')).toHaveFocus();
+        expect(window.location.hash).toBe('');
+        expect(
+          screen.getByRole('heading', { name: 'Đã xác nhận email' }),
+        ).toBeVisible();
+      } finally {
+        view.unmount();
+        window.history.replaceState(originalState, '', originalUrl);
+      }
+    },
+  );
+
+  it('waits for a usable connection and exchanges the saved PKCE code once on retry', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      const { service } = fixtures();
+      mount('/auth/callback?code=signup-test-code', service);
+      expect(
+        screen.getByRole('heading', { name: 'Chưa có kết nối' }),
+      ).toBeVisible();
+      const retry = screen.getByRole('button', { name: 'Thử lại' });
+      fireEvent.click(retry);
+      expect(service.exchange).not.toHaveBeenCalled();
+      online.mockReturnValue(true);
+      fireEvent.click(retry);
+      expect(
+        await screen.findByRole('heading', { name: 'Đã xác nhận email' }),
+      ).toBeVisible();
+      expect(service.exchange).toHaveBeenCalledExactlyOnceWith(
+        'signup-test-code',
+        undefined,
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText(/Địa chỉ email đã được xác nhận/),
+        ).toHaveFocus(),
+      );
+    } finally {
+      online.mockRestore();
+    }
+  });
+
+  it.each([
+    '/auth/callback',
+    '/auth/callback?code=signup-test-code&code=another-code',
+    '/auth/callback?code=signup-test-code&access_token=placeholder',
+    '/auth/callback?code=signup-test-code#refresh_token=placeholder',
+    '/auth/callback?code=signup-test-code#code=another-code',
+    '/auth/callback?code=signup-test-code#sb_flow_id=another-flow',
+    '/auth/callback?type=recovery&token_hash=placeholder',
+    '/auth/callback?error_code=otp_expired',
+  ])('does not exchange invalid PKCE input at %s', (path) => {
+    const { service } = fixtures();
+    mount(path, service);
+    expect(
+      screen.getByRole('heading', { name: 'Liên kết chưa hợp lệ' }),
+    ).toBeVisible();
+    expect(service.exchange).not.toHaveBeenCalled();
   });
 
   it('explains missing Auth configuration on a direct callback URL', () => {

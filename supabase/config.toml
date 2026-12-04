@@ -19,6 +19,29 @@ minimum_password_length = 8
 
 [auth.email]
 enable_confirmations = true
+max_frequency = "60s"
+
+[auth.email.template.confirmation]
+subject = "Xác nhận tài khoản LearnHub"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Đặt lại mật khẩu LearnHub"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.sms]
+enabled = false
+enable_confirmations = true
+
+# Gmail SMTP reads two server-only variables from the root .env.
+[auth.email.smtp]
+enabled = true
+host = "smtp.gmail.com"
+port = 587
+user = "env(LEARNHUB_GMAIL_SMTP_USER)"
+pass = "env(LEARNHUB_GMAIL_SMTP_APP_PASSWORD)"
+admin_email = "env(LEARNHUB_GMAIL_SMTP_USER)"
+sender_name = "LearnHub"
 
 [storage]
 enabled = true

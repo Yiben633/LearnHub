@@ -1,5 +1,16 @@
 # LearnHub · Định tuyến
 
+## V2 U06 · Phiên và quyền
+
+- Route Student, Instructor và Admin kiểm tra đúng role trước khi mở layout. `/profile` dùng layout theo profile server. `/learn/:courseId/:lessonId` và `/quiz/:quizId` giữ URL cũ cùng guard Student và kiểm tra ghi danh phía server.
+- `/403` có nút về dashboard của role đã xác minh. `/404` và đường dẫn chưa khai báo hiện trang không tìm thấy. `/account-blocked` hiển thị tài khoản bị khóa và cho đăng xuất. Khi chưa đăng nhập, chỉ giữ đích nội bộ hợp lệ cho role sau đăng nhập.
+
+## V2 U02 · Bố cục và đường dẫn tương thích
+
+- `/register` chuyển đến `/register/student`. Hai form Student và Instructor gửi intent cố định. `/login` dùng chung và liên kết đến cả hai trang. `/auth/check-email` hiển thị địa chỉ đã che và cho gửi lại. Callback và recovery dùng AuthLayout. `/dev/portals/:role` chỉ dùng xem trước, gồm biến thể `blocked`.
+- Các URL học, soạn bài và quản trị cũ vẫn dùng được. Instructor có `/instructor/courses?view=lessons|quizzes|learners`, khóa được chọn dẫn đến tab tương ứng hoặc danh sách học viên. Editor nhận `?tab=curriculum|quiz`. Instructor và Admin có `?view=stats` trên dashboard. Admin dùng `/admin/users?role=instructor` để lọc giảng viên.
+- Hồ sơ hiển thị trong StudentLayout, InstructorLayout hoặc AdminLayout theo role từ profile server. Route guards và RLS kiểm tra quyền như V1. [Đặc tả UI](UI_SPEC.md#v2-u02--các-khu-vực-learnhub)
+
 Quyền và ưu tiên đến từ [SRS](SRS.md). Mỗi nhóm dùng layout lồng nhau. Điều hướng theo vai trò đọc profile đã xác minh. Trang và menu dùng tiếng Việt, URL dùng tên tiếng Anh.
 
 ## Công khai · PublicLayout
@@ -36,7 +47,7 @@ Phase 05 cung cấp Auth và hồ sơ. Phase 06 kết nối catalog và ghi danh
 ## Admin · DashboardLayout
 
 - `/admin/dashboard` — Số liệu hiện hành và biểu đồ đơn giản. ADM-04.
-- `/admin/users` — Tìm theo tên, lọc vai trò và phân trang qua `q`, `role`, `page`. Cấp hoặc thu hồi quyền Instructor có xác nhận. ADM-01.
+- `/admin/users` — Tìm theo tên, lọc vai trò và phân trang qua `q`, `role`, `page`. `?role=instructor` mở danh sách giảng viên. Admin xác nhận khóa hoặc mở khóa tài khoản ngoài Admin. ADM-01.
 - `/admin/courses` — Danh sách duyệt, mặc định chờ duyệt, có `status` và `page`. ADM-02.
 - `/admin/courses/:courseId` — Xem nội dung gửi duyệt và lịch sử, quyết định theo vòng duyệt và lưu trữ khóa đã xuất bản. ADM-02.
 - `/admin/categories` — Danh mục có tham số `page`. Tạo, sửa và xóa có xác nhận, báo khi trùng tên hoặc khi danh mục đang được dùng. ADM-03.

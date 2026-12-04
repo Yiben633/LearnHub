@@ -2,7 +2,8 @@
 
 ## Chuẩn bị trước giờ demo
 
-- Chạy Supabase local và seed dữ liệu theo README. Dùng ba tài khoản hư cấu trong ba hồ sơ trình duyệt hoặc cửa sổ tách phiên. Tắt trình quản lý mật khẩu khỏi vùng chia sẻ màn hình.
+- Chạy Supabase V2 local cách ly với Mailpit. Trước khi chạy fixture, đặt `[auth.email.smtp].enabled = false` trong bản sao config của stack thử và giữ xác nhận email bật. Kiểm tra thư thử trong Mailpit trước khi bật Student/Instructor signup cho buổi demo. Dùng ba tài khoản hư cấu trong ba hồ sơ trình duyệt hoặc cửa sổ tách phiên. Tắt trình quản lý mật khẩu khỏi vùng chia sẻ màn hình. Với V2, tránh seed nhiều Admin dành cho V1. [Runbook local](AUTH_V2.md#chạy-kiểm-thử-u03-local)
+- Dùng form Học viên và Giảng viên với địa chỉ tổng hợp, xác nhận qua Mailpit. Bootstrap một Admin tổng hợp theo đúng UUID đã xác minh trong stack cách ly. Mật khẩu demo sinh riêng, giữ trong tiến trình thử hoặc vault local, không trình chiếu. Kịch bản Chrome local trong README có thể tự chạy luồng ba vai trò bằng fixture sau khi chuẩn bị Admin của stack.
 - Chuẩn bị một bản nháp thuộc Instructor có danh mục, một mục, hai bài văn bản và quiz một câu có hai lựa chọn. Giữ ở trạng thái nháp. Dùng tên dễ tìm và giữ sẵn trang tổng quan ở hai vai trò còn lại.
 - Xác nhận ba phiên đăng nhập hoạt động, cổng Vite cố định và tiêu đề bản nháp chưa xuất hiện ở catalog. Mở trước báo cáo kiểm thử, không hiển thị trang cài đặt Supabase, biến môi trường, công cụ lưu trữ token hoặc email riêng.
 

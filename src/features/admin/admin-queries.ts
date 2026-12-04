@@ -17,7 +17,7 @@ import { useAdminNotice } from './admin-notice';
 
 export function useAdminId() {
   const { state } = useAuth();
-  if (state.status !== 'ready' || state.profile.role !== 'admin')
+  if (state.status !== 'authenticated' || state.profile.role !== 'admin')
     throw new Error('Admin route guard is missing');
   return state.user.id;
 }

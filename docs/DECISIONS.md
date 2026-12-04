@@ -1,5 +1,65 @@
 # LearnHub technical decisions
 
+## U09 · Release and recovery
+
+The Docker SPA fallback excludes the `/assets` and `/icons` namespace roots as well as missing files. Requests to those roots return 404 with or without a trailing slash. Release demos run against an isolated Auth configuration with Mailpit and confirmation enabled.
+
+Plan a forward migration with an explicit V1 compatibility checkpoint. Preserve Auth UUIDs and learning records, keep the U07 role mutation revoked, and keep Instructor signup closed until the V2 frontend and email checks pass. Pair database snapshots or PITR with separate Storage object backups. Rehearse restore in isolation before exposing production and prefer rolling back to a compatible frontend artifact or applying a reviewed forward SQL repair. Browser config stays public and environment-specific. Hosted readiness depends on the owner checklist. [Release runbook](DEPLOYMENT.md)
+
+## U08 · Verification and callback inputs
+
+Require PKCE exchange inputs in the query and reject competing code or flow parameters in the fragment. Continue using Vitest/RTL and the existing Chrome CDP workflow against isolated Supabase and Mailpit. Keep Lighthouse navigation metrics separate from field INP and use production builds with real local public RPCs. Keep the existing lazy route boundaries and image loading policy without adding memoization for an unmeasured render cost. [U08 evidence](UPGRADE_V2_TEST_REPORT.md#u08--qa-giao-diện-bảo-mật-và-hiệu-năng)
+
+Scope callback validation and feedback to the router history entry. A new entry on the same pathname creates a fresh attempt. Removing sensitive parameters with `replaceState` preserves the entry key, so URL cleanup does not start another exchange. The skip link moves focus directly to main without adding a history entry when the target is present. [U08 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u08)
+
+## U07 · Portal account operations
+
+Keep the U02 layouts, the U06 route guards and account-scoped query keys, and the existing server rules for ownership, course transitions, progress and quiz grading. Move routine access suspension to the audited account-status RPC and revoke the older role mutation from API clients. Keep role and content when a non-Admin account is blocked. Apply Instructor sorting before pagination and keep the old list signature for the existing dashboard and clients. Rollback can restore a compatible frontend while preserving the RPC denial and all stored role, course and learning data.
+
+Keep Admin account actions focusable while their confirmation dialog closes and the status RPC is pending. Mark those actions with `aria-disabled` and cancel activation until the request settles. This lets the dialog return focus to the invoking row without reopening or submitting another request. [U07 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u07)
+
+## U06 · Session and profile boundaries
+
+Verify the current account with Supabase Auth and match the protected profile to its UUID before mounting a portal. Keep role and status in server results and scope private query data to the account. Serialize credential operations against logout and discard profile results from an earlier access state. Persist only the SDK session in the current tab and use a separate SDK broadcast channel per document. [Auth contract](AUTH_V2.md#u06--phiên-đăng-nhập-và-quyền)
+
+On a persisted `pageshow`, clear private queries and require a fresh profile result before the portal mounts again. Give that lookup a new query key under the same account prefix and reject profile updates started before the restore. A restored page may lose in-memory form edits. [U06 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u06)
+
+## U05 · Email delivery and PKCE
+
+Keep the SDK PKCE flow and use `ConfirmationURL` in both email templates. A signup callback retains its verified session and offers the common login route, which waits for the protected server profile. Recovery uses the SDK's recovery result, revokes refresh sessions after updating the password and retries sign-out separately if it fails. The signup tab keeps a short-lived recipient record for resend and renders a masked address. [Email runbook](EMAIL_SETUP.md)
+
+Reject callbacks that mix PKCE codes with implicit tokens or token-hash parameters. Treat password update as one in-flight action and keep the follow-up session revocation independently retryable. Apply auth cache and referrer headers with or without a trailing slash. [U05 audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u05)
+
+## U04 · Registration form and Auth storage
+
+Share the registration fields across the fixed Student and Instructor routes. The U04 Auth trigger applies the Gmail boundary to new identities including legacy clients without intent. Keep legacy accounts eligible to sign in regardless of email domain. Instructor organization and specialty are optional self-reported Auth metadata. Keep SDK PKCE and persist session data within the current tab so authentication credentials are absent from localStorage. [U04 contract](AUTH_V2.md#u04--hai-luồng-đăng-ký)
+
+Move focus to the confirmation status when the registration form is replaced within the same route. Router-managed focus handles pathname changes. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u04)
+
+## U03 · Account authority
+
+Keep existing Auth UUIDs and use `profiles.role` and `profiles.account_status` as the sole role and status source. RLS and authorized RPCs read current database state for confirmed, active identities. A block or role revocation affects new API calls made with an existing JWT. Preserve V1 ownership and account data during backfill.
+
+The public Auth trigger consumes Student or Instructor intent at account creation. Operations configure the reserved email from `ADMIN_EMAIL` and authorize a specific UUID before trusted creation. Only a verified identity can be provisioned as the singleton Admin. The migration stops on multiple legacy Admins so an operator can review ownership and audit history before reconciling identities. U07 revokes API execution of the V1 Instructor role mutation. [Operational runbook](AUTH_V2.md)
+
+Check Auth soft deletion alongside confirmation and ban status. An authenticated database request must lose access when the identity has `deleted_at` even if the verification timestamp and existing access token are still present. Keep this enforcement in the database and protect the singleton Admin from soft deletion. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u03)
+
+## U02 · Portals and development previews
+
+Keep `DashboardLayout` as the primitive for navigation and focus. Student has horizontal desktop navigation. Instructor and Admin use separate static menus and sidebars. AccountLayout chooses the portal from the server profile, and existing route guards and RLS remain the authorization boundaries. Instructor authoring links use the owned course editor and preserve its stable URL. Instructor signup and blocked-account previews have no provisioning path in U02. [UI specification](UI_SPEC.md#v2-u02--các-khu-vực-learnhub)
+
+The router now owns focus on pathname changes across layouts. Each layout retains its main landmark. Query-only changes such as search, pagination and editor tabs keep the user's current focus. The mobile drawer still handles its own focus restoration. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u02)
+
+## Local Gmail SMTP audit
+
+Track delivery to the test mailbox and browser PKCE confirmation as independent acceptance checks. Supabase Auth keeps confirmation mandatory when Gmail SMTP is enabled. SMTP credentials remain in the ignored local server environment and browser configuration selects the inbox shortcut. [Local verification](EMAIL_SETUP.md#03-12-2026--gmail-smtp-local)
+
+## U01 · V2 planning decisions
+
+- Keep the V1 stack and identifiers. Use versioned forward database changes and maintain the V1 single-Student signup provision until U03/U04 release the server-controlled dual signup.
+- Plan one protected role and account status per Auth UUID. Runtime authorization reads the database. A trusted operator verifies the reserved Admin identity before assigning the UUID. Preserve grants, ownership, review and quiz rules. [Auth design](AUTH_V2.md) · [Role checks](ROLE_PERMISSIONS.md)
+- Reuse independent LearnHub design tokens, primitives and components. Fe_skill supplies evidence for general UI patterns. Preserve original implementation and assets. [Fe_skill audit](FE_SKILL_AUDIT.md)
+
 This register records the initial architecture and the Phase 01 product defaults. Items marked pending approval are the working assumptions in [SRS.md](SRS.md). Update the affected acceptance criteria when a decision changes.
 
 ## D01 Feature ownership and state boundaries · Adopted for planning

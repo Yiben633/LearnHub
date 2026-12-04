@@ -108,7 +108,7 @@ export function CourseDetailPage() {
           { label: course.title },
         ]}
       />
-      <header className="rounded-3xl border border-border bg-gradient-to-br from-accent/85 to-background p-6 sm:p-10">
+      <header className="learning-banner p-6 sm:p-10">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="primary">{levelLabels[course.level]}</Badge>
           <span className="min-w-0 text-sm font-medium wrap-anywhere text-muted-foreground">
@@ -130,7 +130,7 @@ export function CourseDetailPage() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,22rem)]">
         <aside
           aria-label="Ghi danh và thông tin khóa học"
-          className="overflow-hidden rounded-2xl border border-border bg-background lg:col-start-2 lg:row-start-1"
+          className="lms-panel overflow-hidden lg:sticky lg:top-5 lg:col-start-2 lg:row-start-1"
         >
           <CourseCover imageUrl={image} eager />
           <div className="grid gap-5 p-5">
@@ -148,7 +148,7 @@ export function CourseDetailPage() {
         <div className="grid min-w-0 gap-6 lg:col-start-1 lg:row-start-1">
           <section
             aria-labelledby="course-about"
-            className="rounded-2xl border border-border bg-background p-5 sm:p-7"
+            className="lms-panel p-5 sm:p-7"
           >
             <h2
               id="course-about"
@@ -162,7 +162,7 @@ export function CourseDetailPage() {
           </section>
           <section
             aria-labelledby="course-curriculum"
-            className="grid gap-4 rounded-2xl border border-border bg-background p-5 sm:p-7"
+            className="lms-panel grid gap-4 p-5 sm:p-7"
           >
             <div>
               <h2

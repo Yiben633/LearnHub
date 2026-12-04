@@ -1,9 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { validateEnvironment } from '@/config/environment';
+import '@/features/auth/pages/auth-pages';
+import '@/features/auth/pages/instructor-registration';
+import '@/features/auth/pages/registration-page';
 
 import { App } from './app';
 import { AppErrorBoundary } from './app-error-boundary';
@@ -21,11 +24,15 @@ describe('application shell', () => {
     ['/', 'Học cùng LearnHub'],
     ['/login', 'Đăng nhập'],
     ['/register', 'Đăng ký'],
+    ['/register/student', 'Đăng ký'],
+    ['/register/instructor', 'Đăng ký giảng viên'],
+    ['/register/admin', 'Không tìm thấy trang'],
     ['/courses', 'Khóa học'],
     ['/403', 'Bạn không có quyền truy cập'],
     ['/unknown', 'Không tìm thấy trang'],
   ])('renders %s inside the public layout', async (path, title) => {
-    renderApp(path);
+    await act(async () => renderApp(path));
+    await act(async () => vi.dynamicImportSettled());
 
     expect(
       await screen.findByRole(
@@ -34,10 +41,24 @@ describe('application shell', () => {
         { timeout: 3000 },
       ),
     ).toBeInTheDocument();
-    expect(document.title).toBe(title);
+    await waitFor(() => expect(document.title).toBe(title));
     expect(
       screen.getByRole('navigation', { name: 'Điều hướng chính' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows the separate instructor form and cross-link to student registration', async () => {
+    renderApp('/register/instructor');
+    expect(
+      await screen.findByRole('heading', { name: 'Đăng ký giảng viên' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Chuyên môn (không bắt buộc)')).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Bạn là học viên? Đăng ký học viên' }),
+    ).toHaveAttribute('href', '/register/student');
+    expect(
+      screen.queryByRole('button', { name: 'Tạo tài khoản học viên' }),
+    ).not.toBeInTheDocument();
   });
 
   it('moves focus to the catalog content when the home action is activated by keyboard', async () => {
@@ -56,6 +77,25 @@ describe('application shell', () => {
     );
     expect(screen.getByRole('main')).toHaveFocus();
     expect(document.title).toBe('Khóa học');
+  });
+
+  it('moves focus to the new landmark when navigating between Public and Auth', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+
+    screen.getByRole('link', { name: 'Đăng nhập' }).focus();
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveFocus();
+
+    screen.getByRole('link', { name: 'Khóa học' }).focus();
+    await user.keyboard('{Enter}');
+    expect(
+      screen.getByRole('heading', { name: 'Khóa học' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 
   it('shows the production configuration error before rendering routes', () => {

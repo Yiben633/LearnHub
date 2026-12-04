@@ -88,7 +88,7 @@ function QuizForm({ account, quiz }: { account: string; quiz: LearningQuiz }) {
 
   return (
     <article className="grid max-w-4xl gap-5">
-      <header className="grid gap-2 rounded-xl border border-border bg-accent/45 p-4 sm:p-6">
+      <header className="learning-banner grid gap-2 p-4 sm:p-6">
         <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
           {quiz.title}
         </h1>
@@ -109,7 +109,7 @@ function QuizForm({ account, quiz }: { account: string; quiz: LearningQuiz }) {
         />
       ) : (
         <>
-          <div className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:p-6">
+          <div className="lms-panel grid gap-3 p-4 sm:p-6">
             <p role="status" className="text-sm font-medium">
               Đã trả lời {answered}/{count} câu
             </p>
@@ -134,7 +134,7 @@ function QuizForm({ account, quiz }: { account: string; quiz: LearningQuiz }) {
               ))}
             </nav>
           </div>
-          <section className="grid gap-4 rounded-xl border border-border bg-background p-4 sm:p-6">
+          <section className="lms-panel grid gap-4 p-4 sm:p-6">
             <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
               Câu {current + 1}/{count}
             </h2>

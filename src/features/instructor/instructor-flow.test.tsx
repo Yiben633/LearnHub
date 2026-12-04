@@ -10,6 +10,8 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '@/app/app';
+import './course-editor-page';
+import './instructor-pages';
 import type { AuthService } from '@/features/auth/services/auth-service';
 import {
   createAuthoringService,
@@ -22,7 +24,11 @@ import {
   lessonFormSchema,
   quizEditorSchema,
 } from './authoring-schemas';
-import { createCoursePath, editCoursePath } from './instructor-paths';
+import {
+  createCoursePath,
+  editCoursePath,
+  instructorCoursesPath,
+} from './instructor-paths';
 
 vi.mock(
   import('@/features/courses/services/authoring-service'),
@@ -97,6 +103,7 @@ function mount(path: string) {
     },
     signIn: vi.fn(),
     signUp: vi.fn(),
+    resendSignupEmail: vi.fn(),
     signOut: vi.fn(),
     exchange: vi.fn(),
     sendRecovery: vi.fn(),
@@ -126,6 +133,52 @@ beforeEach(() => {
 });
 
 describe('instructor portal', () => {
+  it('sorts filtered owned courses from page one and preserves the workspace', async () => {
+    api.listCourses.mockResolvedValue({
+      items: [],
+      page: 2,
+      pageSize: 12,
+      total: 24,
+    });
+    mount(instructorCoursesPath + '?view=lessons&q=React&status=draft&page=2');
+    expect(
+      await screen.findByRole('heading', { name: 'Bài giảng' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.listCourses).toHaveBeenCalledWith({
+        query: 'React',
+        status: 'draft',
+        sort: 'newest',
+        page: 2,
+      }),
+    );
+    fireEvent.change(screen.getByLabelText('Sắp xếp'), {
+      target: { value: 'oldest' },
+    });
+    await waitFor(() =>
+      expect(api.listCourses).toHaveBeenLastCalledWith({
+        query: 'React',
+        status: 'draft',
+        sort: 'oldest',
+        page: 1,
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Xóa bộ lọc' }),
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Bài giảng' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(api.listCourses).toHaveBeenLastCalledWith({
+        query: undefined,
+        status: undefined,
+        sort: 'newest',
+        page: 1,
+      }),
+    );
+  });
+
   it('validates a draft before using the server result to open its editor', async () => {
     let finish!: (course: OwnedCourse) => void;
     api.createCourse.mockReturnValue(
@@ -133,12 +186,11 @@ describe('instructor portal', () => {
         finish = resolve;
       }),
     );
-    mount(createCoursePath);
-    const create = await screen.findByRole(
-      'button',
-      { name: 'Tạo bản nháp' },
-      { timeout: 3000 },
-    );
+    await act(async () => {
+      mount(createCoursePath);
+      await vi.dynamicImportSettled();
+    });
+    const create = await screen.findByRole('button', { name: 'Tạo bản nháp' });
     fireEvent.click(create);
     expect(await screen.findByText('Nhập tiêu đề.')).toBeInTheDocument();
     expect(api.createCourse).not.toHaveBeenCalled();
@@ -154,17 +206,14 @@ describe('instructor portal', () => {
     expect(api.createCourse).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText('Tiêu đề khóa học')).toBeDisabled();
     await act(async () => finish(draft));
+    await act(async () => vi.dynamicImportSettled());
     expect(
-      await screen.findByRole(
-        'heading',
-        { name: draft.title },
-        { timeout: 3000 },
-      ),
+      await screen.findByRole('heading', { name: draft.title }),
     ).toBeInTheDocument();
     expect(api.createCourse).toHaveBeenCalledWith(
       expect.objectContaining({ title: draft.title }),
     );
-  }, 10_000);
+  });
 
   it('uses an ownership denial to hide editing and quiz key requests', async () => {
     api.getCourse.mockRejectedValue(new AppError('NOT_FOUND'));

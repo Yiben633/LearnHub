@@ -26,11 +26,11 @@ export function DataTable<T>({
       role="region"
       aria-label={`Vùng cuộn bảng ${caption}`}
       tabIndex={0}
-      className="focus-ring min-w-0 overflow-x-auto rounded-xl border border-border bg-background"
+      className="lms-panel focus-ring min-w-0 overflow-x-auto"
     >
       <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-muted/70 text-muted-foreground">
+        <thead className="bg-accent/65 text-foreground">
           <tr>
             {columns.map((column) => (
               <th
@@ -45,7 +45,10 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={getRowKey(row)} className="border-t border-border">
+            <tr
+              key={getRowKey(row)}
+              className="border-t border-border hover:bg-muted/40 focus-within:bg-muted/40"
+            >
               {columns.map((column) => (
                 <td key={column.id} className="px-4 py-3">
                   {column.cell(row)}

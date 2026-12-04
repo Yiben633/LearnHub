@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 
-import { useAuth } from './auth-context';
+import { AccountLayout } from './account-layout';
+import { isAuthPending, useAuth } from './auth-context';
 import {
   AuthPending,
   AuthUnavailable,
@@ -11,7 +12,7 @@ import type { UserRole } from './services/profile-service';
 export function ProtectedRoute() {
   const { state, recoveryEnabled } = useAuth();
   const location = useLocation();
-  if (state.status === 'loading')
+  if (isAuthPending(state))
     return (
       <main>
         <AuthPending />
@@ -36,7 +37,9 @@ export function ProtectedRoute() {
         replace
       />
     );
-  if (state.status === 'anonymous') {
+  if (state.status === 'blocked')
+    return <Navigate to="/account-blocked" replace />;
+  if (state.status === 'anonymous' || state.status === 'unverified') {
     return (
       <Navigate
         to="/login"
@@ -45,16 +48,16 @@ export function ProtectedRoute() {
       />
     );
   }
-  return state.status === 'ready' ? (
+  return state.status === 'authenticated' ? (
     <Outlet key={`${state.user.id}:${state.profile.role}`} />
   ) : null;
 }
 
 export function RoleGuard({ role }: { role: UserRole }) {
   const { state } = useAuth();
-  if (state.status !== 'ready') return null;
+  if (state.status !== 'authenticated') return null;
   return state.profile.role === role ? (
-    <Outlet />
+    <AccountLayout />
   ) : (
     <Navigate to="/403" replace />
   );

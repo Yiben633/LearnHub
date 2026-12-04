@@ -26,11 +26,15 @@ export default defineConfig(async ({ command, isPreview, mode }) => {
       __LEARNHUB_AUTH_RECOVERY_ENABLED__: JSON.stringify(
         env.VITE_AUTH_RECOVERY_ENABLED === 'true',
       ),
+      __LEARNHUB_AUTH_GMAIL_INBOX_ENABLED__: JSON.stringify(
+        env.VITE_AUTH_EMAIL_INBOX === 'gmail',
+      ),
     },
     test: {
       environment: 'jsdom',
       pool: 'threads',
-      maxWorkers: 2,
+      maxWorkers: 1,
+      testTimeout: 20_000,
       setupFiles: ['./src/test/setup.ts'],
     },
   };

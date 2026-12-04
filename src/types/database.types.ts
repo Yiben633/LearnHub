@@ -339,6 +339,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          account_status: Database['public']['Enums']['account_status'];
           avatar_url: string | null;
           created_at: string;
           full_name: string;
@@ -348,6 +349,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          account_status?: Database['public']['Enums']['account_status'];
           avatar_url?: string | null;
           created_at?: string;
           full_name: string;
@@ -356,6 +358,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          account_status?: Database['public']['Enums']['account_status'];
           avatar_url?: string | null;
           created_at?: string;
           full_name?: string;
@@ -614,6 +617,7 @@ export type Database = {
           p_page?: number;
           p_page_size?: number;
           p_q?: string;
+          p_sort?: string;
           p_status?: Database['public']['Enums']['course_status'];
         };
         Returns: Json;
@@ -688,6 +692,13 @@ export type Database = {
         Args: { p_course_id: string; p_section_id?: string; p_title: string };
         Returns: Json;
       };
+      set_account_status: {
+        Args: {
+          p_status: Database['public']['Enums']['account_status'];
+          p_user_id: string;
+        };
+        Returns: Json;
+      };
       set_instructor_access: {
         Args: { p_enabled: boolean; p_user_id: string };
         Returns: Json;
@@ -707,6 +718,7 @@ export type Database = {
       update_my_profile: { Args: { p_display_name: string }; Returns: Json };
     };
     Enums: {
+      account_status: 'active' | 'blocked';
       app_role: 'student' | 'instructor' | 'admin';
       course_level: 'beginner' | 'intermediate' | 'advanced';
       course_status:
@@ -838,6 +850,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_status: ['active', 'blocked'],
       app_role: ['student', 'instructor', 'admin'],
       course_level: ['beginner', 'intermediate', 'advanced'],
       course_status: [

@@ -1,30 +1,37 @@
-import type { LucideIcon } from 'lucide-react';
-import { NavLink } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 import { cn } from '@/lib/utils';
 
-export interface SidebarItem {
-  label: string;
-  to: string;
-  icon: LucideIcon;
-}
+import { getSidebarItem, type SidebarItem } from './sidebar-items';
+
+export type { SidebarItem } from './sidebar-items';
 
 interface SidebarProps {
   items: readonly SidebarItem[];
   label: string;
   onNavigate?: (target: string) => void;
+  horizontal?: boolean;
 }
 
-export function Sidebar({ items, label, onNavigate }: SidebarProps) {
+export function Sidebar({
+  items,
+  label,
+  onNavigate,
+  horizontal,
+}: SidebarProps) {
+  const { pathname, search } = useLocation();
+  const active = getSidebarItem(items, pathname, search);
   const itemClass =
-    'focus-ring flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-primary';
+    'focus-ring flex min-h-11 items-center gap-3 rounded-xl border border-transparent px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:border-primary/15 aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-primary motion-reduce:transition-none';
 
   return (
     <nav aria-label={label} className="min-w-0">
-      <p className="mb-2 px-3 text-xs font-semibold tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <ul className="grid gap-1">
+      {!horizontal && (
+        <p className="mb-3 px-3 text-xs font-semibold tracking-wide text-muted-foreground">
+          {label}
+        </p>
+      )}
+      <ul className={horizontal ? 'flex flex-wrap gap-1' : 'grid gap-1'}>
         {items.map(({ label, to, icon: Icon }) => (
           <li key={to}>
             {to.startsWith('#') ? (
@@ -37,15 +44,15 @@ export function Sidebar({ items, label, onNavigate }: SidebarProps) {
                 {label}
               </a>
             ) : (
-              <NavLink
+              <Link
                 to={to}
-                end
+                aria-current={to === active?.to ? 'page' : undefined}
                 onClick={() => onNavigate?.(to)}
                 className={itemClass}
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
                 {label}
-              </NavLink>
+              </Link>
             )}
           </li>
         ))}

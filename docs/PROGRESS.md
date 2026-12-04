@@ -1,5 +1,120 @@
 # LearnHub progress
 
+## 2026-12-04 · Audit sau U09
+
+- **FAIL trước sửa, PASS sau sửa.** HTTP smoke trên Docker tái hiện `/assets` không trả 404. Nginx trả 404 cho prefix tĩnh trần, cả dạng có slash cuối, sau bản sửa. SPA, header Auth, log và danh sách precache vẫn đạt.
+- **PASS · Audit tài liệu.** Cập nhật runbook để dùng Mailpit cách ly cho dữ liệu tổng hợp và ghi rõ khi nào có thể mở cờ Instructor để thử staging. **BLOCKED.** Chờ restore bản sao DB/Storage, xác minh Auth hosted và duyệt phát hành. [Báo cáo audit](UPGRADE_V2_TEST_REPORT.md#audit-sau-u09)
+- **FAIL trước sửa, PASS sau sửa · Hồi quy.** Hai lượt đầu Vitest đạt 143/144. Đồng bộ bước tải route trong test alias `/register` và test Instructor mở editor. Sau sửa, 20/20 ca tập trung và 144/144 ca toàn suite đạt. Lint, format, typecheck và build thoát 0. Chrome E2E ba vai trò đạt, course editor vừa ở 320/375/768/1440 px. [Kết quả thực tế](UPGRADE_V2_TEST_REPORT.md#audit-sau-u09)
+
+## 2026-12-04 · U09 release handoff
+
+- **PASS · Chuẩn bị bàn giao.** Cập nhật README, hướng dẫn contributor, kế hoạch, quyết định, runbook, demo, Auth, email, quyền và traceability. Docker nhận thêm tùy chọn giao diện Gmail công khai để khớp Vite. Prompt V2 tham chiếu cấu hình riêng `ADMIN_EMAIL` để giữ địa chỉ thật ngoài tài liệu bàn giao. [Runbook](DEPLOYMENT.md) · [Báo cáo và lệnh kiểm tra](UPGRADE_V2_TEST_REPORT.md#u09--sẵn-sàng-phát-hành)
+- **PASS · Diễn tập local.** Ba vai trò và dữ liệu học V1 được giữ sau ba migration V2 trong stack cách ly. Chrome chạy luồng Instructor tạo/gửi duyệt, Admin duyệt, Student ghi danh, lưu tiến độ và nhận kết quả quiz trên stack đã nâng cấp. Archive đọc được. Docker smoke và kiểm tra tĩnh Vercel/CI đạt. **NOT RUN.** Restore thử từ bản sao được phê duyệt, smoke hosted và workflow GitHub Actions của U09.
+- **PASS (0) · Quality gates.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd run build` và `npm.cmd test -- --maxWorkers=1 --reporter=dot` đều thoát 0. Vitest đạt 144/144 ca trong 19 file. Cảnh báo chunk lớn của Vite còn xuất hiện.
+- **BLOCKED · Phát hành hosted.** Chờ owner duyệt môi trường và đối chiếu ledger DB, backup/restore và Storage, callback/SMTP thật, provision Admin theo đúng UUID, MFA nếu dùng và acceptance staging. [Checklist owner](DEPLOYMENT.md#checklist-owner-trước-phát-hành)
+
+## 2026-12-04 · U08 audit
+
+Fixed stale confirmation feedback when navigating to a new callback on the same pathname. Each router history entry validates and scrubs its parameters independently. The skip link moves focus without restarting the attempt. Chrome and Mailpit verified the fix, F5, Admin access denial and responsive behavior. Clean-database authorization, production PWA and the secret scan passed. Lint, formatting, typecheck, build and all 143 tests passed. Rechecked the four saved Lighthouse reports and widths of all 29 U08 screenshots. Hosted SMTP remains blocked. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u08) · [Traceability](REQUIREMENTS_TRACEABILITY.md#v2-u08)
+
+The callback follow-up passed both targeted cases, including a delayed successful response from the previous entry arriving while the new invalid callback's error is visible. Lint, formatting, typecheck, build and all 144 tests passed. [Follow-up evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u08)
+
+## 2026-12-04 · U08 QA and performance
+
+Hardened PKCE callback parsing and added two Vitest regressions. The project checks and all 142 tests passed. Chrome and isolated Supabase verified both signup roles, confirmation replay rejection, responsive layouts, the three-role workflow, authorization and production PWA cache behavior. Saved 29 screenshots and traced the applicable Fe_skill rules to the new evidence. Lighthouse reported 1.66 s median Home LCP in mobile lab. Staging SMTP remains blocked and field INP remains unmeasured. [U08 test evidence](UPGRADE_V2_TEST_REPORT.md#u08--qa-giao-diện-bảo-mật-và-hiệu-năng) · [Fe_skill comparison](FE_SKILL_AUDIT.md#đối-chiếu-u08)
+
+## 2026-12-04 · U07 audit
+
+Fixed lost keyboard focus after confirming an account block or unblock. The invoking row action remains focusable and rejects activation while the request is pending. Chrome verified the delayed RPC, responsive layouts and the three-role end-to-end workflow. Reapplied migrations on an isolated clean database and reran account authority tests. Lint, formatting, typecheck, build and 140/140 Vitest tests passed. Hosted verification remains blocked. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u07) · [Traceability](REQUIREMENTS_TRACEABILITY.md#v2-u07)
+
+The follow-up passed five focused Admin runs of 9/9 tests and a full run of 140/140 tests. Both account actions now have delayed-response coverage for focus and repeated activation, and the Admin route tests share the same mount synchronization. [Follow-up results](UPGRADE_V2_TEST_REPORT.md#audit-sau-u07)
+
+## 2026-12-03 · U07 portal workflows
+
+Integrated account status into the Admin and Instructor-filtered user lists. Admin blocks or unblocks non-Admin accounts through the audited RPC. The U07 migration revokes client execution of the V1 role-change RPC. The Instructor course list sorts server-side before pagination and keeps the selected workspace when clearing filters. Chrome and isolated Supabase verified the workflow from authoring to moderation, catalog, enrollment, completion, graded quiz and Instructor reports. Clean local migration and API checks passed, along with lint, formatting, typecheck, build and 140 Vitest tests. Hosted verification remains pending. [Evidence](UPGRADE_V2_TEST_REPORT.md#u07--ba-portal-và-dữ-liệu) · [Traceability](REQUIREMENTS_TRACEABILITY.md#v2-u07)
+
+## 2026-12-03 · U06 audit
+
+Cleared account-private cache on a persisted browser history restore and kept the portal behind the authorization screen until a fresh profile response arrived. Chrome with isolated Supabase verified the simulated restore after a server block, all three portals, tab logout and viewport widths from 375 to 1440 CSS px. Lint, formatting, typecheck, build and all 138 Vitest tests passed. Hosted Vercel smoke remains blocked. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u06) · [Traceability](REQUIREMENTS_TRACEABILITY.md#v2-u06)
+
+## 2026-12-03 · U06 authentication and session isolation
+
+Separated session initialization, profile verification, blocked, unverified and expired states. Added account-scoped authorization refresh, stale request fences and logout isolation. Existing URLs now select the portal only after the role guard. Verified role transitions and independent tabs with Chrome on the isolated Supabase stack. All 138 Vitest tests passed. [Auth contract](AUTH_V2.md#u06--phiên-đăng-nhập-và-quyền) · [Test evidence](UPGRADE_V2_TEST_REPORT.md#u06--phiên-và-điều-hướng-theo-quyền)
+
+## 2026-12-03 · U05 audit
+
+Hardened the PKCE callback against mixed credential inputs and moved keyboard focus to its result. Guarded repeated password-reset submissions and tested retrying global sign-out without writing the password twice. Chrome and Mailpit verified the email flow and responsive states. Nginx verified callback cache and referrer headers, including trailing-slash routes. All 125 Vitest tests passed. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u05)
+
+## 2026-12-03 · U05 email verification and recovery
+
+Added Vietnamese confirmation and recovery templates, a masked check-email route with resend cooldown, and a PKCE callback that scrubs sensitive URL parameters. Chrome and Mailpit verified signup resend, callback replay rejection, password recovery and login with the new password. Local SDK tests verified Instructor mail, missing verifier and expiration. Hosted SMTP, live origin and Gmail delivery still need an authorized environment. [Evidence](UPGRADE_V2_TEST_REPORT.md#u05--xác-nhận-email-và-khôi-phục) · [Setup](EMAIL_SETUP.md)
+
+## 2026-12-03 · U04 audit
+
+Moved keyboard focus to the check-email message when it replaces the registration form. Added a regression test for the transition and an SDK test for an unexpected signup session. Reviewed the signup allowlist, duplicate response, tab-scoped session persistence and private-cache rules. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u04)
+
+## 2026-12-03 · U04 registration
+
+Implemented separate Student and Instructor signup routes, shared validation and check-email UX, public login with legacy email support, and tab-scoped Supabase Auth storage. The U04 Gmail migration and both Auth signup intents passed with Mailpit. Chrome verified all three forms and the Instructor PKCE callback, including a same-tab reload. Hosted configuration and Gmail SMTP delivery remain pending. [Test evidence](UPGRADE_V2_TEST_REPORT.md#u04--đăng-ký-và-đăng-nhập)
+
+## 2026-12-03 · U03 audit
+
+Hardened the role helpers and Admin guard for Auth soft deletion. The local authority suite passed on a new isolated stack, including the retained-token check. Chrome verified public login and Student-signup reflow at five widths, input labels and keyboard skip-link focus. Synchronized the shell regression test with the page title effect after lazy auth content resolves. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u03)
+
+## 2026-12-03 · U03 account authority
+
+Added a forward migration for the protected profile role and account status, verified identity checks, one-time signup intent, and trusted Admin provisioning. The isolated upgrade preserved seeded V1 profiles, course and enrollment. The preflight stopped on a separate fixture with multiple Admins. The local authority suite passed Auth, RLS, quiz grading and Storage checks. Frontend checks passed with 106/106 tests. Deployment, real Admin provisioning and live RLS remain pending. [Test evidence](UPGRADE_V2_TEST_REPORT.md#u03--nguồn-quyền-và-đăng-ký) · [Setup and rollback](AUTH_V2.md)
+
+## 2026-12-03 · U02 audit
+
+Reproduced a keyboard focus loss when crossing Public and Auth layouts. Moved pathname-driven main landmark focus into the router and kept query-only filter and tab changes outside that behavior. Chrome verified cross-layout focus, five-width reflow, drawer keyboard behavior and reduced motion. Vitest passed 106/106 after synchronizing the Admin guard test. Lint, format, typecheck, build, local API/RLS and the three-role Chrome workflow passed. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u02)
+
+## 2026-12-03 · U02 design and portals
+
+Added separate Public/Auth/Student/Instructor/Admin presentation using shared navigation, form and feedback primitives. Role layouts use the verified profile. Instructor task links reuse owned course and quiz routes. Chrome verified responsive layouts, drawer keyboard focus, reduced motion and local role flows. Vitest passed 105/105 after restoring the Student profile CTA. Instructor registration and blocked-account previews have no backend access. [Verification](UPGRADE_V2_TEST_REPORT.md#u02--design-system-và-ba-portal) · [Screenshots](ui-v2/README.md)
+
+## 2026-12-03 · Local Gmail SMTP audit
+
+The user confirmed receipt of the test message in Gmail. The running Auth container retained mandatory email confirmation. Local API/RLS and browser E2E passed, along with Login and Register reflow at 375/768/1440 CSS px. Vitest passed all 103 tests after synchronizing the Admin regression test. Browser PKCE traversal of a Gmail link remains untested. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-kích-hoạt-gmail-smtp-local)
+
+## 2026-12-03 · Local Gmail SMTP activation
+
+Normalized the 16-character app password in the ignored local environment, enabled Gmail SMTP and restarted Supabase without a database reset. The Auth container used `smtp.gmail.com:587`, health returned HTTP 200, and a new signup for an alias of the configured sender returned confirmation pending with no session. The user verified receipt during the subsequent audit. The local UI shortcut now targets Gmail. [Email setup](EMAIL_SETUP.md)
+
+## 2026-12-03 · U01 verification fixes
+
+Stabilized route test setup by preloading the real lazy screens and synchronizing affected renders with React `act`. The full Vitest suite passed 103/103. Lint, repository Prettier, typecheck and build passed. Gmail SMTP sender format passed, but the local app password was one character short. [Evidence](UPGRADE_V2_TEST_REPORT.md#sửa-lỗi-sau-audit)
+
+## 2026-12-03 · Audit after V2 U01
+
+Verified the documentation-only diff and Fe_skill evidence. Clarified the current V1 signup contract and required server authorization checks during rollback. Lint, typecheck, build, local DB/RLS and Chrome passed. The editor reflow check covered 320/375/768/1440 CSS px. Vitest passed 87/103, and repository format check still flags the supplied V2 brief. Gmail delivery remains blocked. [Audit evidence](UPGRADE_V2_TEST_REPORT.md#audit-sau-u01)
+
+## 2026-12-03 · V2 U01 baseline
+
+Follow-up confirmed the Fe_skill clone and added an explicit UI traceability matrix. Baseline rerun passed lint, typecheck and build. Vitest reported 93 passed and 10 failed. Repository formatting still flags the supplied V2 brief. [Rerun evidence](UPGRADE_V2_TEST_REPORT.md#phạm-vi-lần-đối-chiếu-u01)
+
+Audited the current V1 working tree and pinned Fe_skill to commit `3540e15924d7c653101ae8d4e47df546a7615491`. Completed source evidence, route and screen inventory, auth/authorization and email design, migration and rollback plan. Runtime files were preserved. [Roadmap](UPGRADE_V2_PLAN.md) · [Design audit](FE_SKILL_AUDIT.md)
+
+Baseline lint, typecheck and build passed. Formatting flagged the existing V2 brief. Vitest reported 98 passed and 5 failed. Local V1 database lint, RLS/API and three-role Chrome E2E passed. Real Gmail delivery remains blocked. [Evidence and exact commands](UPGRADE_V2_TEST_REPORT.md)
+
+## 2026-12-03 · Signup confirmation recipient
+
+The signup service passes the submitted address to Supabase Auth. The confirmation screen now shows that same address. The configured SMTP account determines the sender. Live Gmail delivery remains **BLOCKED** because the local SMTP values still fail the format check.
+
+Lint, format check, typecheck, build and the focused recipient test passed. `npm.cmd test -- --maxWorkers=2 --testTimeout=15000` finished with 100 passed and three failed route and session assertions.
+
+## 2026-12-02 · Gmail confirmation setup
+
+**PASS · Gmail shortcut.** The focused login regression checks the Gmail link when an unconfirmed account signs in and the Gmail shortcut is enabled. Login and registration share the same inbox component.
+
+**Checks.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck` and `npm.cmd run build` passed. The production build reported a chunk size warning. `npm.cmd test -- --maxWorkers=1 --testTimeout=15000` exited 1 with 93 passed and 10 failed in the account and admin suites. The focused Gmail regression passed separately.
+
+**BLOCKED · Live Gmail delivery.** The local Gmail SMTP template is ready. The supplied sender and app password did not pass the local format check, so activation and delivery verification are pending. The development default still uses Mailpit. [Gmail setup](../README.md#gửi-thư-xác-nhận-qua-gmail)
+
+## 2026-12-02 · Local email-confirmation follow-up
+
+**PASS · AUTH-01 signup confirmation.** Chrome created a synthetic Student through the local signup form. The attempted login before confirmation showed the confirmation message and the local Mailpit shortcut. Following the email link in the signup browser completed PKCE and opened the Student dashboard. The development app shows the shortcut when using local Supabase.
+
 ## 2026-12-01 · Phase 12 release audit and handoff
 
 Audited the 11 Must stories, each declared route and role boundary, migrations and RPCs, private answer keys and media, logout cache, validation, API states, responsive layout, and keyboard evidence. The branch still has no tracked baseline. No critical product defect was reproduced in the verified scope. The phase changes documentation and browser evidence, with no application feature changes.

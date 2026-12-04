@@ -7,6 +7,7 @@ COPY . .
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_PUBLISHABLE_KEY
 ARG VITE_AUTH_RECOVERY_ENABLED=false
+ARG VITE_AUTH_EMAIL_INBOX=
 RUN node --input-type=module -e '\
   const url = URL.parse(process.env.VITE_SUPABASE_URL || ""); \
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || ""; \

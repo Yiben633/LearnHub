@@ -31,10 +31,12 @@ export function CourseCover({
         />
       ) : (
         <div
-          className="grid size-full place-items-center bg-gradient-to-br from-accent to-primary/15"
+          className="course-cover-placeholder grid size-full place-items-center"
           data-slot="course-cover-fallback"
         >
-          <BookOpen className="size-12 text-primary" aria-hidden="true" />
+          <span className="grid size-19 place-items-center rounded-2xl border border-white/70 bg-white/75 text-primary shadow-sm shadow-indigo-950/10">
+            <BookOpen className="size-9" aria-hidden="true" />
+          </span>
         </div>
       )}
     </div>

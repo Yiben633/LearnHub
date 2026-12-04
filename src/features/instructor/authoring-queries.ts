@@ -13,7 +13,7 @@ import {
 
 export function useInstructorId() {
   const { state } = useAuth();
-  if (state.status !== 'ready' || state.profile.role !== 'instructor')
+  if (state.status !== 'authenticated' || state.profile.role !== 'instructor')
     throw new Error('Instructor route guard is missing');
   return state.user.id;
 }

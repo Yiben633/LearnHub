@@ -6,6 +6,7 @@ import {
   type BreadcrumbItem,
 } from '@/components/common/breadcrumb';
 import { Button } from '@/components/ui/button';
+import { SiteBrand } from '@/components/common/site-brand';
 import {
   Dialog,
   DialogContent,
@@ -21,6 +22,7 @@ interface TopbarProps {
   items: readonly SidebarItem[];
   navigationLabel: string;
   actions?: ReactNode;
+  showBrand?: boolean;
 }
 
 export function Topbar({
@@ -28,6 +30,7 @@ export function Topbar({
   items,
   navigationLabel,
   actions,
+  showBrand,
 }: TopbarProps) {
   const [open, setOpen] = useState(false);
   const destination = useRef<string | null>(null);
@@ -43,7 +46,7 @@ export function Topbar({
   }, []);
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border bg-background px-4 py-2.5 sm:px-6 lg:px-8">
+    <header className="flex min-h-16 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border bg-background/95 px-4 py-2.5 sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-2">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -90,7 +93,7 @@ export function Topbar({
             />
           </DialogContent>
         </Dialog>
-        <Breadcrumb items={breadcrumbs} />
+        {showBrand ? <SiteBrand /> : <Breadcrumb items={breadcrumbs} />}
       </div>
       {actions}
     </header>

@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 
 import { PageIntro } from '@/components/common/page-intro';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 import { useAuth } from './auth-context';
 
@@ -11,8 +12,27 @@ export function AuthPending() {
       <PageIntro
         title="Đang xác thực"
         description="LearnHub đang kiểm tra phiên và quyền truy cập."
-      />
+      >
+        <Skeleton className="h-10 w-full max-w-sm" />
+      </PageIntro>
     </div>
+  );
+}
+
+export function UnverifiedAccount() {
+  const { signOut } = useAuth();
+  return (
+    <PageIntro
+      title="Cần xác nhận email"
+      description="Mở thư xác nhận của LearnHub trước khi vào khu vực tài khoản."
+    >
+      <Button asChild variant="outline">
+        <Link to="/auth/check-email">Kiểm tra email</Link>
+      </Button>
+      <Button variant="ghost" onClick={() => void signOut().catch(() => {})}>
+        Đổi tài khoản
+      </Button>
+    </PageIntro>
   );
 }
 

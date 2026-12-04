@@ -23,7 +23,10 @@ import {
   instructorDate,
 } from '@/features/instructor/authoring-presentation';
 import { CourseStatusBadge } from '@/features/instructor/authoring-ui';
-import { createAdminService } from '@/features/users/services/admin-service';
+import {
+  createAdminService,
+  type AccountStatus,
+} from '@/features/users/services/admin-service';
 import { AppError } from '@/services/app-error';
 
 import { useAdminPage } from './admin-page-state';
@@ -43,6 +46,7 @@ export function AdminUsersPage() {
     .slice(0, 100)
     .join('');
   const role = roleSchema.safeParse(params.get('role')).data;
+  const instructorsOnly = role === 'instructor';
   const users = useQuery(
     adminQueries.users(account, {
       query: term.trim() || undefined,
@@ -50,19 +54,13 @@ export function AdminUsersPage() {
       page,
     }),
   );
-  const grant = useAdminMutation(
+  const updateStatus = useAdminMutation(
     account,
     'users',
-    (id: string) => createAdminService().setInstructorAccess(id, true),
-    'Đã cấp quyền giảng viên.',
+    ({ id, status }: { id: string; status: AccountStatus }) =>
+      createAdminService().setAccountStatus(id, status),
+    'Đã cập nhật trạng thái tài khoản.',
   );
-  const revoke = useAdminMutation(
-    account,
-    'users',
-    (id: string) => createAdminService().setInstructorAccess(id, false),
-    'Đã thu hồi quyền giảng viên.',
-  );
-  const busy = grant.isPending || revoke.isPending;
   const columns: DataTableColumn<UserRow>[] = [
     {
       id: 'name',
@@ -86,44 +84,54 @@ export function AdminUsersPage() {
       cell: (user) => instructorDate.format(new Date(user.createdAt)),
     },
     {
+      id: 'status',
+      header: 'Trạng thái',
+      cell: (user) => (
+        <Badge tone={user.accountStatus === 'blocked' ? 'warning' : 'neutral'}>
+          {user.accountStatus === 'blocked' ? 'Bị khóa' : 'Hoạt động'}
+        </Badge>
+      ),
+    },
+    {
       id: 'actions',
-      header: 'Quyền giảng viên',
+      header: 'Thao tác',
       cell: (user) => {
         if (user.role === 'admin' || user.id === account)
           return (
             <span className="text-sm text-muted-foreground">Được bảo vệ</span>
           );
-        const enabling = user.role === 'student';
-        const label = enabling
-          ? 'Cấp quyền giảng viên'
-          : 'Thu hồi quyền giảng viên';
+        const blocking = user.accountStatus === 'active';
+        const label = blocking ? 'Khóa tài khoản' : 'Mở khóa tài khoản';
         return (
           <ConfirmDialog
             trigger={
               <Button
                 variant="outline"
-                disabled={busy}
+                className="aria-disabled:opacity-50"
+                aria-disabled={updateStatus.isPending}
                 aria-label={`${label}: ${user.displayName}`}
+                onClick={(event) => {
+                  // The dialog returns focus to this trigger while the RPC runs.
+                  if (updateStatus.isPending) event.preventDefault();
+                }}
               >
                 {label}
               </Button>
             }
             title={label}
             description={
-              enabling
-                ? `Cho phép ${user.displayName} truy cập khu vực giảng viên.`
-                : `Chuyển ${user.displayName} về vai trò học viên. Khóa học đã soạn được giữ lại.`
+              blocking
+                ? `${user.displayName} sẽ mất quyền truy cập các chức năng cần đăng nhập.`
+                : `${user.displayName} sẽ truy cập lại theo vai trò hiện tại.`
             }
-            confirmLabel="Xác nhận đổi quyền"
-            onConfirm={() => {
-              if (enabling) {
-                revoke.reset();
-                grant.mutate(user.id);
-              } else {
-                grant.reset();
-                revoke.mutate(user.id);
-              }
-            }}
+            confirmLabel={label}
+            destructive={blocking}
+            onConfirm={() =>
+              updateStatus.mutate({
+                id: user.id,
+                status: blocking ? 'blocked' : 'active',
+              })
+            }
           />
         );
       },
@@ -132,7 +140,7 @@ export function AdminUsersPage() {
   return (
     <div className="grid gap-5">
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold">
-        Quản lý người dùng
+        {instructorsOnly ? 'Danh sách giảng viên' : 'Quản lý người dùng'}
       </h1>
       <div className="grid gap-3 rounded-xl border border-border bg-background p-4 sm:grid-cols-2">
         <SearchInput
@@ -159,9 +167,9 @@ export function AdminUsersPage() {
           )}
         </Field>
       </div>
-      {(grant.error || revoke.error) && (
+      {updateStatus.error && (
         <p role="alert" className="text-sm text-danger">
-          {(grant.error || revoke.error)?.message}
+          {updateStatus.error.message}
         </p>
       )}
       {users.isPending ? (
@@ -171,7 +179,9 @@ export function AdminUsersPage() {
       ) : (
         <>
           <DataTable
-            caption="Người dùng LearnHub"
+            caption={
+              instructorsOnly ? 'Giảng viên LearnHub' : 'Người dùng LearnHub'
+            }
             columns={columns}
             rows={users.data.items}
             getRowKey={(item) => item.id}
