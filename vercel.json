@@ -4,6 +4,7 @@
   "outputDirectory": "dist",
   "git": {
     "deploymentEnabled": {
+      "main": false,
       "learnhub-v2": false
     }
   },
