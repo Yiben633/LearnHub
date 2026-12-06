@@ -602,4 +602,9 @@ Changed `src/features/auth/auth-provider.tsx`, `src/features/auth/pages/auth-cal
 
 ## Phase log format
 
+## 2026-12-06 - Public registration flag
+
+- **PASS - Server configuration.** The trusted `private.configure_registration` call enabled `instructor_signup_enabled` using the existing reserved Admin setting without exposing the mailbox or changing Admin authority. A read-only query confirmed `instructor_signup_enabled=true`, terms enforcement remains enabled, and exactly one active Admin remains.
+- **NEXT CHECK.** Refresh the deployed registration page and retry `/register/instructor`. A new signup should use a real test Gmail approved for verification; do not reuse the reserved Admin mailbox. Admin registration remains request/pending approval and does not grant Admin immediately.
+
 Record the phase and date, completed work, items in progress, blockers, changed files, and decisions. Include exact verification commands, relevant environment conditions, and `PASS`, `FAIL`, `NOT RUN`, or `BLOCKED` outcomes with reasons. Link concrete evidence by requirement ID and count acceptance scenarios only after they have been defined and executed.
