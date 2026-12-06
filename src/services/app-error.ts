@@ -3,7 +3,17 @@ const messages = {
   VALIDATION: 'Dữ liệu gửi đi chưa hợp lệ.',
   UNAUTHENTICATED: 'Vui lòng đăng nhập để tiếp tục.',
   EMAIL_UNVERIFIED: 'Vui lòng xác nhận email trước khi tiếp tục.',
+  RECOVERY_CODE_INVALID:
+    'Mã sai, đã dùng hoặc hết hạn. Hãy kiểm tra mã hoặc yêu cầu mã mới.',
+  RECOVERY_PASSWORD_REJECTED:
+    'Mật khẩu mới cần khác mật khẩu hiện tại và đáp ứng chính sách. Hãy yêu cầu mã mới để thử lại.',
+  SIGNUP_LINK_INVALID: 'Liên kết đã hết hạn, đã được sử dụng hoặc chưa hợp lệ.',
+  SIGNUP_WRONG_EMAIL: 'Gmail đã nhập khác với địa chỉ nhận thư xác nhận.',
+  SIGNUP_SESSION_EXISTS: 'Hãy đăng xuất tài khoản hiện tại trước khi xác nhận.',
+  PROFILE_INVALID_ROLE: 'Tài khoản chưa có vai trò được LearnHub hỗ trợ.',
   ACCOUNT_BLOCKED: 'Tài khoản của bạn đang bị khóa.',
+  ADMIN_REQUEST_PENDING: 'Yêu cầu quản trị viên đang chờ duyệt.',
+  ADMIN_REQUEST_REJECTED: 'Yêu cầu quản trị viên đã bị từ chối.',
   PROFILE_MISSING:
     'Tài khoản chưa có hồ sơ LearnHub. Hãy liên hệ quản trị viên.',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',

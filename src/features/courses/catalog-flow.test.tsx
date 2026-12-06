@@ -89,11 +89,18 @@ function authService(role?: 'student' | 'instructor'): AuthService {
     signUp: vi.fn(),
     resendSignupEmail: vi.fn(),
     signOut: vi.fn(),
+    sendProfileRecovery: vi.fn(),
+    changePasswordWithRecoveryCode: vi.fn(),
     exchange: vi.fn(),
+    confirmSignup: vi.fn(),
     sendRecovery: vi.fn(),
     updatePassword: vi.fn(),
     getProfile: vi.fn().mockResolvedValue(profile),
     updateDisplayName: vi.fn(),
+    readPrivateProfile: vi.fn(),
+    savePrivateProfile: vi.fn(),
+    signProfileMedia: vi.fn(),
+    saveProfileMedia: vi.fn(),
   };
 }
 

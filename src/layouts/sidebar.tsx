@@ -32,7 +32,7 @@ export function Sidebar({
         </p>
       )}
       <ul className={horizontal ? 'flex flex-wrap gap-1' : 'grid gap-1'}>
-        {items.map(({ label, to, icon: Icon }) => (
+        {items.map(({ label, to, icon: Icon, visual }) => (
           <li key={to}>
             {to.startsWith('#') ? (
               <a
@@ -40,7 +40,9 @@ export function Sidebar({
                 onClick={() => onNavigate?.(to)}
                 className={cn(itemClass, 'text-foreground')}
               >
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {visual ?? (
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                )}
                 {label}
               </a>
             ) : (
@@ -50,7 +52,9 @@ export function Sidebar({
                 onClick={() => onNavigate?.(to)}
                 className={itemClass}
               >
-                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                {visual ?? (
+                  <Icon aria-hidden="true" className="size-4 shrink-0" />
+                )}
                 {label}
               </Link>
             )}

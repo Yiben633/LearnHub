@@ -16,6 +16,7 @@ interface DashboardLayoutProps {
   breadcrumbs: readonly BreadcrumbItem[];
   actions?: ReactNode;
   navigationAction?: ReactNode;
+  background?: ReactNode;
   portal?: 'student' | 'instructor' | 'admin';
   children: ReactNode;
 }
@@ -26,6 +27,7 @@ export function DashboardLayout({
   breadcrumbs,
   actions,
   navigationAction,
+  background,
   portal,
   children,
 }: DashboardLayoutProps) {
@@ -36,13 +38,15 @@ export function DashboardLayout({
       data-portal={portal}
       className={cn(
         'min-h-dvh bg-canvas',
+        background && 'authenticated-portal isolate',
         !student &&
           'lg:grid lg:grid-cols-[var(--portal-rail,15rem)_minmax(0,1fr)]',
       )}
     >
+      {background}
       <SkipLink />
       {!student && (
-        <aside className="portal-rail hidden border-r border-border bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto">
+        <aside className="portal-rail z-10 hidden border-r border-border bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto">
           <div className="mx-4 border-b border-border px-2 py-4">
             <SiteBrand />
           </div>
@@ -52,7 +56,7 @@ export function DashboardLayout({
           </div>
         </aside>
       )}
-      <div className="relative isolate min-w-0">
+      <div className={cn('relative isolate min-w-0', background && 'z-10')}>
         {!portal && <PageBackdrop key={pathname} quiet />}
         <Topbar
           items={items}
@@ -60,6 +64,7 @@ export function DashboardLayout({
           breadcrumbs={breadcrumbs}
           actions={actions}
           showBrand={student}
+          opaque={Boolean(background)}
         />
         {student && (
           <div className="hidden border-b border-border bg-background lg:block">

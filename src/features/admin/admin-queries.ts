@@ -57,7 +57,7 @@ export const adminQueries = {
 
 export function useAdminMutation<Input, Result>(
   account: string,
-  feature: 'users' | 'categories' | 'reviews',
+  feature: 'users' | 'categories' | 'reviews' | 'registration-requests',
   mutationFn: (input: Input) => Promise<Result>,
   success: string,
   reviewId?: string,
@@ -81,7 +81,10 @@ export function useAdminMutation<Input, Result>(
               }),
             ]
           : []),
-        ...(feature === 'users'
+        ...(feature === 'registration-requests'
+          ? [client.invalidateQueries({ queryKey: [...scope, 'users'] })]
+          : []),
+        ...(feature === 'users' || feature === 'registration-requests'
           ? []
           : [client.invalidateQueries({ queryKey: catalogKeys.all })]),
       ]);

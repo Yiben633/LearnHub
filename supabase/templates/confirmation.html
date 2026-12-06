@@ -28,12 +28,11 @@
       </p>
       <h1 style="font-size: 24px">Xác nhận tài khoản LearnHub</h1>
       <p>
-        Để hoàn tất đăng ký, hãy mở liên kết xác nhận trong tab LearnHub đã dùng
-        để đăng ký.
+        Để hoàn tất đăng ký, hãy mở trang xác nhận và nhập Gmail nhận thư này.
       </p>
       <p>
         <a
-          href="{{ .ConfirmationURL }}"
+          href="{{ .SiteURL }}/auth/confirm#token_hash={{ .TokenHash }}&amp;type=signup"
           style="
             display: inline-block;
             padding: 12px 18px;
@@ -47,8 +46,8 @@
         >
       </p>
       <p>
-        Nếu hộp thư mở liên kết ở tab mới, hãy sao chép địa chỉ liên kết và mở
-        trong tab LearnHub ban đầu.
+        Bạn có thể dùng tab hoặc thiết bị khác. Nếu đang mở một tài khoản
+        LearnHub, hãy dùng cửa sổ riêng tư để xác nhận.
       </p>
       <p>Nếu bạn không yêu cầu tạo tài khoản, hãy bỏ qua thư này.</p>
     </main>

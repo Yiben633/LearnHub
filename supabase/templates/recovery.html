@@ -27,6 +27,10 @@
         LearnHub
       </p>
       <h1 style="font-size: 24px">Đặt lại mật khẩu LearnHub</h1>
+      {{ if eq .RedirectTo (printf "%s/reset-password" .SiteURL) }}
+      <p>Mã khôi phục LearnHub: <strong>{{ .Token }}</strong></p>
+      <p>Nhập mã trong hộp thoại đổi mật khẩu. Giữ mã cho riêng bạn.</p>
+      {{ else }}
       <p>Mở liên kết trong tab LearnHub đã dùng để yêu cầu đổi mật khẩu.</p>
       <p>
         <a
@@ -47,6 +51,7 @@
         Nếu hộp thư mở liên kết ở tab mới, hãy sao chép địa chỉ liên kết và mở
         trong tab LearnHub ban đầu.
       </p>
+      {{ end }}
       <p>Nếu bạn không yêu cầu đổi mật khẩu, hãy bỏ qua thư này.</p>
     </main>
   </body>

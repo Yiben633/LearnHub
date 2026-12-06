@@ -1,9 +1,11 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 export interface SidebarItem {
   label: string;
   to: string;
   icon: LucideIcon;
+  visual?: ReactNode;
 }
 
 export function getSidebarItem(

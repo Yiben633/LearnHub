@@ -18,6 +18,7 @@
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
   --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
   --color-danger-surface: var(--danger-surface);
   --radius-md: var(--radius-control);
   --radius-xl: var(--radius-panel);
@@ -47,6 +48,7 @@
     --warning: #834009;
     --warning-surface: #fff3dc;
     --danger: #a51d35;
+    --danger-foreground: #ffffff;
     --danger-surface: #fff0f2;
     --radius-control: 0.5rem;
     --radius-panel: 1rem;
@@ -55,9 +57,41 @@
     --portal-rail: 15rem;
     --portal-surface: var(--background);
     --student-welcome: #eeedff;
+    --learning-glow: #d9d3ff;
+    --learning-start: #eeecff;
     --instructor-rail: #f8f7fd;
     --admin-rail: #f1f3f9;
     --motion-decorative: 4.8s;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:has(.authenticated-portal) {
+      color-scheme: dark;
+      --background: #171e30;
+      --foreground: #f0f1ff;
+      --primary: #b7b4ff;
+      --primary-foreground: #15152d;
+      --accent: #313354;
+      --muted-foreground: #bac1d9;
+      --border: #45516c;
+      --ring: #bdbeff;
+      --canvas: #101728;
+      --muted: #20283e;
+      --input: #8592af;
+      --success: #98e8cc;
+      --success-surface: #193a38;
+      --warning: #ffd394;
+      --warning-surface: #49341d;
+      --danger: #ffb1c0;
+      --danger-foreground: #39111f;
+      --danger-surface: #492639;
+      --panel-shadow: 0 10px 28px #00000023;
+      --student-welcome: #262a4a;
+      --learning-glow: #343966;
+      --learning-start: var(--student-welcome);
+      --instructor-rail: #162934;
+      --admin-rail: #182235;
+    }
   }
 
   body {
@@ -88,7 +122,6 @@
 
   [data-portal='admin'] {
     --portal-rail: 14rem;
-    --portal-surface: #ffffff;
   }
 
   [data-portal='instructor'] .portal-rail {
@@ -122,8 +155,12 @@
     border: 1px solid var(--border);
     border-radius: 1.5rem;
     background:
-      radial-gradient(ellipse at 94% 0%, #d9d3ff 0%, transparent 52%),
-      linear-gradient(115deg, #eeecff, #fff 64%);
+      radial-gradient(
+        ellipse at 94% 0%,
+        var(--learning-glow) 0%,
+        transparent 52%
+      ),
+      linear-gradient(115deg, var(--learning-start), var(--background) 64%);
   }
 
   .account-entry > section {

@@ -1,6 +1,7 @@
+import type { PropsWithChildren } from 'react';
 import { Outlet } from 'react-router';
 
-import { PublicFrame } from './public-frame';
+import { PublicFrame } from './public-frame.tsx';
 
 const authLinks = [
   { to: '/courses', label: 'Khóa học' },
@@ -9,8 +10,16 @@ const authLinks = [
 
 export function AuthLayout() {
   return (
-    <PublicFrame links={authLinks} account>
+    <AuthFrame>
       <Outlet />
+    </AuthFrame>
+  );
+}
+
+export function AuthFrame({ children }: PropsWithChildren) {
+  return (
+    <PublicFrame links={authLinks} account>
+      {children}
     </PublicFrame>
   );
 }

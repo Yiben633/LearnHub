@@ -3,8 +3,11 @@ import { Link, useLocation } from 'react-router';
 
 import { PageIntro } from '@/components/common/page-intro';
 import { Button } from '@/components/ui/button';
+import { Field } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 import { useAuth } from '../auth-context';
+import { gmail } from '../schemas';
 import {
   emailCooldownMs,
   maskSignupEmail,
@@ -43,15 +46,15 @@ export function CheckEmailPage() {
     return () => window.clearTimeout(timer);
   }, [remaining, now]);
 
-  async function resend() {
-    if (!request || remaining || inFlight.current) return;
+  async function resend(email: string) {
+    if (state.status === 'unavailable' || remaining || inFlight.current) return;
     inFlight.current = true;
     setPending(true);
     setFeedback(undefined);
-    setRequest(rememberSignupEmail(request.email));
+    setRequest(rememberSignupEmail(email));
     setNow(Date.now());
     try {
-      await resendSignupEmail(request.email);
+      await resendSignupEmail(email);
       setFeedback({
         error: false,
         message: 'Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được liên kết mới.',
@@ -75,10 +78,10 @@ export function CheckEmailPage() {
               <bdi className="font-medium">
                 {maskSignupEmail(request.email)}
               </bdi>
-              . Sao chép liên kết trong thư và mở ở tab LearnHub đã đăng ký.
+              . Mở thư mới nhất và xác nhận bằng Gmail đã đăng ký.
             </>
           ) : (
-            'Hãy quay lại trang đăng ký nếu bạn cần yêu cầu liên kết xác nhận.'
+            'Nhập Gmail đã đăng ký để yêu cầu liên kết xác nhận mới.'
           )}
         </span>
       }
@@ -96,7 +99,7 @@ export function CheckEmailPage() {
             disabled={
               state.status === 'unavailable' || pending || remaining > 0
             }
-            onClick={() => void resend()}
+            onClick={() => void resend(request.email)}
           >
             {pending
               ? 'Đang gửi…'
@@ -105,14 +108,43 @@ export function CheckEmailPage() {
                 : 'Gửi lại thư xác nhận'}
           </Button>
         ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link to="/register/student">Đăng ký học viên</Link>
+          <form
+            className="grid gap-3"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              const input = new FormData(event.currentTarget).get('email');
+              const parsed = gmail.safeParse(input);
+              if (!parsed.success) {
+                setFeedback({
+                  error: true,
+                  message: 'Nhập địa chỉ @gmail.com đã đăng ký.',
+                });
+                return;
+              }
+              void resend(parsed.data);
+            }}
+          >
+            <Field label="Gmail đã đăng ký">
+              {(props) => (
+                <Input
+                  {...props}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  required
+                />
+              )}
+            </Field>
+            <Button
+              type="submit"
+              variant="outline"
+              className="justify-self-start"
+              disabled={state.status === 'unavailable'}
+            >
+              Gửi lại thư xác nhận
             </Button>
-            <Button asChild variant="outline">
-              <Link to="/register/instructor">Đăng ký giảng viên</Link>
-            </Button>
-          </div>
+          </form>
         )}
         {feedback && (
           <p
@@ -127,6 +159,11 @@ export function CheckEmailPage() {
           </p>
         )}
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/register" onClick={() => rememberSignupEmail(null)}>
+              Dùng Gmail khác hoặc bắt đầu lại
+            </Link>
+          </Button>
           <Button asChild>
             <Link to="/login" state={location.state}>
               Đến trang đăng nhập

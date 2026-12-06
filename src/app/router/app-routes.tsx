@@ -6,8 +6,10 @@ import { AccountLayout } from '@/features/auth/account-layout';
 import { useAuth } from '@/features/auth/auth-context';
 import { ProtectedRoute, RoleGuard } from '@/features/auth/auth-guards';
 import { BlockedAccountPage } from '@/features/auth/blocked-account';
+import { LegacyProfileRedirect } from '@/features/auth/pages/profile-page';
 import { AuthCallbackPage } from '@/features/auth/pages/auth-callback-page';
 import { CheckEmailPage } from '@/features/auth/pages/check-email-page';
+import { LoginPage } from '@/features/auth/pages/auth-pages';
 import { CourseDetailPage } from '@/features/courses/pages/course-detail-page';
 import { CoursesPage } from '@/features/courses/pages/courses-page';
 import { HomePage } from '@/features/courses/pages/home-page';
@@ -23,10 +25,10 @@ const DevUiKit = __LEARNHUB_UI_KIT_ENABLED__
 const DevPortalPreview = __LEARNHUB_UI_KIT_ENABLED__
   ? lazy(() => import('@/features/dev-ui/portal-preview'))
   : null;
-const LoginPage = lazy(() =>
-  import('@/features/auth/pages/auth-pages').then((pages) => ({
-    default: pages.LoginPage,
-  })),
+const ConfirmSignupPage = lazy(() =>
+  import('@/features/auth/pages/confirm-signup-page').then(
+    ({ ConfirmSignupPage }) => ({ default: ConfirmSignupPage }),
+  ),
 );
 const RegisterPage = lazy(() =>
   import('@/features/auth/pages/registration-page').then((pages) => ({
@@ -37,6 +39,28 @@ const InstructorRegistration = lazy(() =>
   import('@/features/auth/pages/instructor-registration').then((pages) => ({
     default: pages.InstructorRegistration,
   })),
+);
+const RegistrationOptionsPage = lazy(() =>
+  import('@/features/auth/pages/registration-options-page').then(
+    ({ RegistrationOptionsPage }) => ({ default: RegistrationOptionsPage }),
+  ),
+);
+const AdminRegistrationPage = lazy(() =>
+  import('@/features/auth/pages/registration-page').then(
+    ({ AdminRegistrationPage }) => ({ default: AdminRegistrationPage }),
+  ),
+);
+const PendingApprovalPage = lazy(() =>
+  import('@/features/auth/pages/pending-approval-page').then(
+    ({ PendingApprovalPage }) => ({ default: PendingApprovalPage }),
+  ),
+);
+const AdminRegistrationRequestsPage = lazy(() =>
+  import('@/features/admin/admin-registration-requests-page').then(
+    ({ AdminRegistrationRequestsPage }) => ({
+      default: AdminRegistrationRequestsPage,
+    }),
+  ),
 );
 const ForgotPasswordPage = lazy(() =>
   import('@/features/auth/pages/password-recovery-pages').then((pages) => ({
@@ -49,7 +73,7 @@ const ResetPasswordPage = lazy(() =>
   })),
 );
 const ProfilePage = lazy(() =>
-  import('@/features/auth/pages/profile-page').then((pages) => ({
+  import('@/features/profile/profile-page').then((pages) => ({
     default: pages.ProfilePage,
   })),
 );
@@ -129,11 +153,6 @@ const AdminReview = lazy(() =>
   })),
 );
 
-function RegisterRedirect() {
-  const { state } = useLocation();
-  return <Navigate to="/register/student" replace state={state} />;
-}
-
 export function AppRoutes() {
   const { recoveryEnabled } = useAuth();
   const { pathname } = useLocation();
@@ -189,6 +208,7 @@ export function AppRoutes() {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
       <Route element={<AuthLayout />}>
+        <Route path="login" element={<LoginPage />} />
         <Route
           element={
             <Suspense fallback={<p role="status">Đang tải biểu mẫu…</p>}>
@@ -196,12 +216,16 @@ export function AppRoutes() {
             </Suspense>
           }
         >
-          <Route path="login" element={<LoginPage />} />
-          <Route path="register" element={<RegisterRedirect />} />
+          <Route path="register" element={<RegistrationOptionsPage />} />
           <Route path="register/student" element={<RegisterPage />} />
           <Route
             path="register/instructor"
             element={<InstructorRegistration />}
+          />
+          <Route path="register/admin" element={<AdminRegistrationPage />} />
+          <Route
+            path="auth/pending-approval"
+            element={<PendingApprovalPage />}
           />
           {recoveryEnabled && (
             <Route path="forgot-password" element={<ForgotPasswordPage />} />
@@ -211,105 +235,113 @@ export function AppRoutes() {
           )}
         </Route>
         <Route path="auth/callback" element={<AuthCallbackPage />} />
+        <Route path="auth/confirm" element={<ConfirmSignupPage />} />
         <Route path="auth/check-email" element={<CheckEmailPage />} />
         <Route path="account-blocked" element={<BlockedAccountPage />} />
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route element={<AccountLayout />}>
-          <Route
-            path="profile"
-            element={
-              <Suspense fallback={<p role="status">Đang tải hồ sơ…</p>}>
-                <ProfilePage />
-              </Suspense>
-            }
-          />
-        </Route>
-        <Route element={<RoleGuard role="student" />}>
-          <Route path="student">
-            <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="profile" element={<LegacyProfileRedirect />} />
+          <Route element={<RoleGuard role="student" />}>
+            <Route path="student">
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route
+                path="profile"
+                element={
+                  <Suspense fallback={<p role="status">Đang tải hồ sơ…</p>}>
+                    <ProfilePage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="dashboard"
+                element={
+                  <Suspense fallback={<p role="status">Đang tải tổng quan…</p>}>
+                    <StudentDashboard />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="my-courses"
+                element={
+                  <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
+                    <MyCourses />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="results"
+                element={
+                  <Suspense fallback={<p role="status">Đang tải kết quả…</p>}>
+                    <StudentResults />
+                  </Suspense>
+                }
+              />
+            </Route>
             <Route
-              path="dashboard"
+              path="learn/:courseId/:lessonId"
               element={
-                <Suspense fallback={<p role="status">Đang tải tổng quan…</p>}>
-                  <StudentDashboard />
+                <Suspense fallback={<p role="status">Đang tải bài học…</p>}>
+                  <LessonPage />
                 </Suspense>
               }
             />
             <Route
-              path="my-courses"
+              path="quiz/:quizId"
               element={
-                <Suspense fallback={<p role="status">Đang tải khóa học…</p>}>
-                  <MyCourses />
-                </Suspense>
-              }
-            />
-            <Route
-              path="results"
-              element={
-                <Suspense fallback={<p role="status">Đang tải kết quả…</p>}>
-                  <StudentResults />
+                <Suspense fallback={<p role="status">Đang tải quiz…</p>}>
+                  <QuizPage />
                 </Suspense>
               }
             />
           </Route>
-          <Route
-            path="learn/:courseId/:lessonId"
-            element={
-              <Suspense fallback={<p role="status">Đang tải bài học…</p>}>
-                <LessonPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="quiz/:quizId"
-            element={
-              <Suspense fallback={<p role="status">Đang tải quiz…</p>}>
-                <QuizPage />
-              </Suspense>
-            }
-          />
-        </Route>
-        <Route element={<RoleGuard role="instructor" />}>
-          <Route
-            path="instructor"
-            element={
-              <Suspense
-                fallback={<p role="status">Đang tải khu vực giảng viên…</p>}
-              >
-                <Outlet />
-              </Suspense>
-            }
-          >
-            <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard" element={<InstructorDashboard />} />
-            <Route path="courses" element={<InstructorCourses />} />
-            <Route path="courses/create" element={<CreateCourse />} />
+          <Route element={<RoleGuard role="instructor" />}>
             <Route
-              path="courses/new"
-              element={<Navigate to={createCoursePath} replace />}
-            />
-            <Route path="courses/:id/edit" element={<CourseEditor />} />
-            <Route path="courses/:id/students" element={<CourseStudents />} />
+              path="instructor"
+              element={
+                <Suspense
+                  fallback={<p role="status">Đang tải khu vực giảng viên…</p>}
+                >
+                  <Outlet />
+                </Suspense>
+              }
+            >
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="dashboard" element={<InstructorDashboard />} />
+              <Route path="courses" element={<InstructorCourses />} />
+              <Route path="courses/create" element={<CreateCourse />} />
+              <Route
+                path="courses/new"
+                element={<Navigate to={createCoursePath} replace />}
+              />
+              <Route path="courses/:id/edit" element={<CourseEditor />} />
+              <Route path="courses/:id/students" element={<CourseStudents />} />
+            </Route>
           </Route>
-        </Route>
-        <Route element={<RoleGuard role="admin" />}>
-          <Route
-            path="admin"
-            element={
-              <Suspense
-                fallback={<p role="status">Đang tải khu vực quản trị…</p>}
-              >
-                <AdminShell />
-              </Suspense>
-            }
-          >
-            <Route index element={<Navigate to="dashboard" replace />} />
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="users" element={<AdminUsers />} />
-            <Route path="courses" element={<AdminCourses />} />
-            <Route path="courses/:id" element={<AdminReview />} />
-            <Route path="categories" element={<AdminCategories />} />
+          <Route element={<RoleGuard role="admin" />}>
+            <Route
+              path="admin"
+              element={
+                <Suspense
+                  fallback={<p role="status">Đang tải khu vực quản trị…</p>}
+                >
+                  <AdminShell />
+                </Suspense>
+              }
+            >
+              <Route index element={<Navigate to="dashboard" replace />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route
+                path="registration-requests"
+                element={<AdminRegistrationRequestsPage />}
+              />
+              <Route path="courses" element={<AdminCourses />} />
+              <Route path="courses/:id" element={<AdminReview />} />
+              <Route path="categories" element={<AdminCategories />} />
+            </Route>
           </Route>
         </Route>
       </Route>

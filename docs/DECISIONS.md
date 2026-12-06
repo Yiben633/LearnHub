@@ -1,5 +1,35 @@
 # LearnHub technical decisions
 
+## V3 U15 · Xác minh nội dung avatar
+
+Giao diện nhận JPEG, PNG và WebP, chuẩn hóa vùng cắt thành JPEG 320×320. Bucket giữ private. Edge Function xác minh Auth, giới hạn JPEG 1 MiB và mã hóa lại pixel. Client cập nhật hồ sơ/header/sidebar sau phản hồi thành công, phía Storage bảo vệ object còn tham chiếu khi dọn. [Ranh giới avatar](V3_PROFILE_SCHEMA.md#u15--thao-tác-avatar)
+
+## V3 U14 · Hồ sơ riêng tư theo vai trò
+
+Giữ UUID, Auth email, vai trò và trạng thái từ nguồn hiện có; thêm bảng theo vai trò với RPC chỉ thao tác bản ghi của người gọi. Dữ liệu signup tự khai giữ tại Auth và chưa được backfill. Catalog dùng projection tên giảng viên theo khóa đã xuất bản; kết quả riêng tư chỉ xuất hiện trong RPC hồ sơ hợp lệ. Người dùng xóa giá trị tùy chọn bằng cách để trống và lưu. [Schema hồ sơ](V3_PROFILE_SCHEMA.md#u14--schema-và-ranh-giới-đã-triển-khai)
+
+Ảnh dùng bucket private và đường dẫn bất biến theo UUID. RPC thay đường dẫn sau khi upload thành công; Storage chặn xóa đường dẫn đang được sử dụng. Trang Admin chỉ có ảnh đại diện, email đã xác minh và bảo mật. Cổng đổi mật khẩu hiện dùng recovery Supabase PKCE, mở sau khi đăng xuất và tùy cờ recovery. [Luồng Auth](V3_AUTH_FLOW.md)
+
+## V3 U13 · Nền dùng chung cho portal
+
+Một `AccountLayout` bọc các route được bảo vệ để hồ sơ, bài học, quiz và dashboard giữ cùng lớp nền khi điều hướng. Guard của từng vai trò vẫn kiểm tra profile từ server. Nền CSS dùng một node và pseudo-element với z-index không âm, chuyển động `transform` và không nhận pointer. Bảng, form và điều khiển giữ bề mặt đục. [Kế hoạch V3](V3_PLAN.md#nguồn-fe_skill-đã-đối-chiếu)
+
+Thiết bị nhỏ, con trỏ thô và chế độ giảm chuyển động dùng nền tĩnh. Cài đặt chỉ lưu `on/off` theo tài khoản trong trình duyệt. Khi tab ẩn, sự kiện visibility tạm dừng CSS mà không đưa animation vào vòng render React. Portal theo theme hệ thống, còn giao diện công khai giữ theme hiện hành. [Báo cáo U13](V3_TEST_REPORT.md#u13--nền-động-cho-portal)
+
+## V3 U12 · Link xác nhận chủ động
+
+Signup dùng token-hash trong URL fragment và xác nhận chủ động. Sau khi người dùng nhập lại Gmail, client Supabase cô lập xác minh token và kiểm tra email từ `getUser` trước khi chuyển phiên thật vào tab hiện tại. Điều này cho phép dùng tab khác và giảm rủi ro scanner tiêu thụ link. PKCE giữ riêng cho recovery và link cũ. Khi rollback template cần giữ frontend xử lý token-hash đến hết TTL của link đã phát hành. [Luồng Auth](V3_AUTH_FLOW.md#u12--callback-và-định-tuyến)
+
+## V3 U11 · Yêu cầu quyền quản trị
+
+UUID đã xác minh được duy trì trong Auth. Yêu cầu Admin nằm trong bảng private và chỉ tạo `profiles.role=admin` sau quyết định do PostgreSQL ghi cùng audit. Migration thay index giới hạn một Admin bằng UUID Admin gốc được đối chiếu với Gmail đã xác minh và bản ghi bootstrap. Chính sách V2 chống sửa danh tính hay khóa Admin tiếp tục áp dụng. Hệ thống duyệt kiểm tra quyền từ DB và phiên AAL2 còn hiệu lực hoặc phiên đăng nhập trong 15 phút gần nhất. [Luồng Auth](V3_AUTH_FLOW.md)
+
+Điều khoản được lưu theo UUID và phiên bản cho đăng ký mới. Khi phát hành, đóng signup trong lúc chuyển từ form V2 sang V3 và chỉ mở khi kiểm tra hoàn tất. Student và Instructor cũ giữ UUID, vai trò và phiên đăng nhập hiện có. [Kiểm thử](V3_TEST_REPORT.md#u11--đăng-ký-và-duyệt-admin)
+
+## V3 U10 · Compatibility and proof of authority
+
+Keep Auth UUIDs, current profile role/status and legacy routes. Plan additive profile and avatar changes and a protected Admin request with no portal access before approval. Resolve the V2 single-Admin index only after a proven root UUID can retain its own invariant. Verify native Auth nonce behavior in both recent and older sessions before promising OTP enforcement. [V3 plan](V3_PLAN.md) · [Security](V3_SECURITY.md)
+
 ## U09 · Release and recovery
 
 The Docker SPA fallback excludes the `/assets` and `/icons` namespace roots as well as missing files. Requests to those roots return 404 with or without a trailing slash. Release demos run against an isolated Auth configuration with Mailpit and confirmation enabled.
@@ -175,6 +205,20 @@ Generate a standard Service Worker from Vite's output and a fixed set of public 
 Keep the current worker active while tabs still use it. The replacement installs its own static cache, waits for the preceding clients to close, then removes older LearnHub static caches. Registration follows the browser load event on a configured secure production build, preserving the existing first-paint path. Docker uses public build arguments and serves the artifact as an unprivileged Nginx user. Vercel checks static routes before the SPA fallback. CI uses the same npm quality scripts as local development and contains no deployment job.
 
 The Phase 11 audit treats inaccessible Cache Storage as a cache miss on reads. Static assets can still load from the network, and an offline navigation has a public HTTP 503 fallback when the cached document is unavailable.
+
+## V3 U16 · Khôi phục mật khẩu gốc từ hồ sơ
+
+Chọn `verifyOtp(type: 'recovery')` vì thử trực tiếp ở Supabase local cho thấy nonce sai vẫn được chấp nhận với phiên mới khi mật khẩu hiện tại đúng. Hộp thoại dùng mã do Auth gửi, kiểm tra UUID/email và quyền còn hiệu lực, yêu cầu AAL2 cho Admin và dùng client recovery tạm trong bộ nhớ. Thu hồi refresh sessions từ phiên recovery trước khi đóng portal. Giữ xác nhận đăng ký và PKCE recovery link tương thích V2. Cờ build mặc định tắt để rollout và rollback độc lập với dữ liệu. [Luồng Auth](V3_AUTH_FLOW.md#u16--bảo-mật-mật-khẩu)
+
+## V3 U17 · Cùng kịch bản QA cho V2 và V3
+
+Tái sử dụng Chrome CDP cho luồng khóa học liên vai trò. Script nhận cổng riêng và tạo fixture chấp nhận điều khoản V3. Chạy các probe Auth, hồ sơ và avatar trên Supabase/Mailpit biệt lập. Docker và Vercel truyền cùng các biến build của OTP hồ sơ. Bằng chứng local phục vụ kiểm tra regression, còn việc phát hành cần quyết định của owner dựa trên SMTP, quyền và khôi phục dữ liệu ở staging. [Ma trận U17](V3_TEST_REPORT.md#u17--tích-hợp-và-sẵn-sàng-phát-hành)
+
+Giới hạn ngoại lệ Auth ban ở Admin được duyệt khi UUID root đã được xác định. Auth Admin API tiếp tục dành cho người vận hành tin cậy. Guard của root và điều kiện xác minh danh tính cho mọi Admin được giữ. [Migration](../supabase/migrations/20261206000100_allow_trusted_ban_for_delegated_admin.sql)
+
+### Khung đăng nhập dựng sẵn tại build
+
+Dùng cùng khung Auth, tiêu đề và mô tả cho HTML tĩnh và React. Trang giữ các node đó qua hydration và đổi phần biểu mẫu sau khi SDK kiểm tra phiên. HTML công khai chỉ có trạng thái đang tải, còn trường nhập, xác thực và điều hướng theo role thuộc luồng Auth hiện có. Route đăng nhập tham gia bundle khởi động để lần render đầu khớp với HTML. [Số đo login](PERFORMANCE_REPORT.md#u17--đo-lại-lcp-sau-khi-sửa-trang-đăng-nhập)
 
 ## D20 Final review evidence · Adopted in Phase 12
 

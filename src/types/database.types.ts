@@ -341,6 +341,8 @@ export type Database = {
         Row: {
           account_status: Database['public']['Enums']['account_status'];
           avatar_url: string | null;
+          avatar_path: string | null;
+          cover_path: string | null;
           created_at: string;
           full_name: string;
           id: string;
@@ -351,6 +353,8 @@ export type Database = {
         Insert: {
           account_status?: Database['public']['Enums']['account_status'];
           avatar_url?: string | null;
+          avatar_path?: string | null;
+          cover_path?: string | null;
           created_at?: string;
           full_name: string;
           id: string;
@@ -360,6 +364,8 @@ export type Database = {
         Update: {
           account_status?: Database['public']['Enums']['account_status'];
           avatar_url?: string | null;
+          avatar_path?: string | null;
+          cover_path?: string | null;
           created_at?: string;
           full_name?: string;
           id?: string;
@@ -542,6 +548,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      decide_admin_registration: {
+        Args: { p_user_id: string; p_decision: string };
+        Returns: Json;
+      };
       delete_category: { Args: { p_category_id: string }; Returns: Json };
       delete_course_quiz: { Args: { p_course_id: string }; Returns: Json };
       delete_draft_course: { Args: { p_course_id: string }; Returns: Json };
@@ -575,6 +585,26 @@ export type Database = {
       };
       get_my_enrollment: { Args: { p_course_id: string }; Returns: Json };
       get_my_profile: { Args: Record<PropertyKey, never>; Returns: Json };
+      commit_verified_avatar: {
+        Args: { p_actor: string; p_path: string };
+        Returns: Json;
+      };
+      get_my_profile_details: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      save_my_profile_details: {
+        Args: {
+          p_role: Database['public']['Enums']['app_role'];
+          p_display_name: string;
+          p_details: Json;
+        };
+        Returns: Json;
+      };
+      set_my_profile_media: {
+        Args: { p_kind: string; p_path?: string };
+        Returns: Json;
+      };
       get_my_result: { Args: { p_attempt_id: string }; Returns: Json };
       get_owned_course: { Args: { p_course_id: string }; Returns: Json };
       get_public_course: { Args: { p_course_id: string }; Returns: Json };
@@ -652,6 +682,10 @@ export type Database = {
           p_q?: string;
           p_role?: Database['public']['Enums']['app_role'];
         };
+        Returns: Json;
+      };
+      list_admin_registration_requests: {
+        Args: { p_page?: number; p_page_size?: number };
         Returns: Json;
       };
       reorder_lessons: {

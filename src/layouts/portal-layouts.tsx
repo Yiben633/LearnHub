@@ -22,14 +22,18 @@ import {
 import { DashboardLayout } from './dashboard-layout';
 import { getSidebarItem, type SidebarItem } from './sidebar-items';
 
-const profile = { label: 'Hồ sơ', to: '/profile', icon: UserRound };
+const profile = (role: 'student' | 'instructor' | 'admin') => ({
+  label: 'Hồ sơ',
+  to: `/${role}/profile`,
+  icon: UserRound,
+});
 const portalItems = {
   student: [
     { label: 'Tổng quan', to: '/student/dashboard', icon: LayoutDashboard },
     { label: 'Khóa học của tôi', to: '/student/my-courses', icon: BookOpen },
     { label: 'Kết quả quiz', to: '/student/results', icon: ClipboardCheck },
     { label: 'Danh mục khóa học', to: '/courses', icon: Folder },
-    profile,
+    profile('student'),
   ],
   instructor: [
     { label: 'Tổng quan', to: '/instructor/dashboard', icon: LayoutDashboard },
@@ -54,11 +58,16 @@ const portalItems = {
       to: '/instructor/dashboard?view=stats',
       icon: BarChart3,
     },
-    profile,
+    profile('instructor'),
   ],
   admin: [
     { label: 'Tổng quan', to: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Người dùng', to: '/admin/users', icon: UsersRound },
+    {
+      label: 'Yêu cầu quản trị',
+      to: '/admin/registration-requests',
+      icon: UserRound,
+    },
     {
       label: 'Giảng viên',
       to: '/admin/users?role=instructor',
@@ -67,7 +76,7 @@ const portalItems = {
     { label: 'Khóa học chờ duyệt', to: '/admin/courses', icon: ClipboardCheck },
     { label: 'Danh mục', to: '/admin/categories', icon: Folder },
     { label: 'Thống kê', to: '/admin/dashboard?view=stats', icon: BarChart3 },
-    profile,
+    profile('admin'),
   ],
 } satisfies Record<string, readonly SidebarItem[]>;
 
@@ -79,16 +88,26 @@ const portalNames = {
 
 interface PortalProps {
   actions?: ReactNode;
+  background?: ReactNode;
+  profileIcon?: ReactNode;
   children: ReactNode;
 }
 
 function PortalLayout({
   role,
   actions,
+  background,
+  profileIcon,
   children,
 }: PortalProps & { role: keyof typeof portalItems }) {
   const { pathname, search } = useLocation();
-  const items = portalItems[role];
+  const items = profileIcon
+    ? portalItems[role].map((item) =>
+        item.to === `/${role}/profile`
+          ? { ...item, visual: profileIcon }
+          : item,
+      )
+    : portalItems[role];
   const current =
     getSidebarItem(items, pathname, search) ??
     items.find(({ to }) => pathname.startsWith(to.split('?')[0] + '/'));
@@ -100,6 +119,7 @@ function PortalLayout({
       navigationLabel={portalNames[role]}
       breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: title }]}
       actions={actions}
+      background={background}
       navigationAction={
         role === 'instructor' && (
           <Button asChild className="w-full">

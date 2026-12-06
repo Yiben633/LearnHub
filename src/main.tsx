@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 
 import { App } from '@/app/app';
@@ -25,9 +25,12 @@ const app = (
   </StrictMode>
 );
 
-const application = createRoot(root);
-if (root.hasAttribute('data-home-first-paint')) {
+if (root.hasAttribute('data-login-first-paint')) {
+  delete root.dataset.loginFirstPaint;
+  hydrateRoot(root, app);
+} else if (root.hasAttribute('data-home-first-paint')) {
   const active = document.activeElement;
+  const application = createRoot(root);
   flushSync(() => application.render(app));
   delete root.dataset.homeFirstPaint;
   if (active && active !== document.body && !active.isConnected) {
@@ -41,7 +44,7 @@ if (root.hasAttribute('data-home-first-paint')) {
     target?.focus({ preventScroll: true });
   }
 } else {
-  application.render(app);
+  createRoot(root).render(app);
 }
 
 if (import.meta.env.PROD && __LEARNHUB_SUPABASE_CONFIG__) {

@@ -18,6 +18,8 @@
     "seed:local": "node supabase/scripts/local-demo.js",
     "test:backend:local": "node supabase/scripts/local-demo.js --verify",
     "test:authority:local": "node supabase/scripts/account-authority-local.mjs",
+    "test:password:local": "node supabase/scripts/password-authority-local.mjs",
+    "test:e2e:local": "node supabase/scripts/local-browser-e2e.mjs",
     "lint:staged": "lint-staged",
     "prepare": "husky"
   },

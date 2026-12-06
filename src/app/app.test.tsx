@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { validateEnvironment } from '@/config/environment';
 import '@/features/auth/pages/auth-pages';
 import '@/features/auth/pages/instructor-registration';
+import '@/features/auth/pages/registration-options-page';
 import '@/features/auth/pages/registration-page';
 
 import { App } from './app';
@@ -23,10 +24,10 @@ describe('application shell', () => {
   it.each([
     ['/', 'Học cùng LearnHub'],
     ['/login', 'Đăng nhập'],
-    ['/register', 'Đăng ký'],
+    ['/register', 'Đăng ký LearnHub'],
     ['/register/student', 'Đăng ký'],
     ['/register/instructor', 'Đăng ký giảng viên'],
-    ['/register/admin', 'Không tìm thấy trang'],
+    ['/register/admin', 'Đăng ký quản trị viên'],
     ['/courses', 'Khóa học'],
     ['/403', 'Bạn không có quyền truy cập'],
     ['/unknown', 'Không tìm thấy trang'],
@@ -59,6 +60,21 @@ describe('application shell', () => {
     expect(
       screen.queryByRole('button', { name: 'Tạo tài khoản học viên' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('links to all three application forms from the public registration page', async () => {
+    renderApp('/register');
+    const links = [
+      ['Đăng ký học viên', '/register/student'],
+      ['Đăng ký giảng viên', '/register/instructor'],
+      ['Đăng ký quản trị viên', '/register/admin'],
+    ];
+    for (const [name, path] of links) {
+      expect(await screen.findByRole('link', { name })).toHaveAttribute(
+        'href',
+        path,
+      );
+    }
   });
 
   it('moves focus to the catalog content when the home action is activated by keyboard', async () => {

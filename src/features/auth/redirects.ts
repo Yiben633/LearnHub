@@ -36,6 +36,7 @@ export function intendedDestination(state: unknown, role: UserRole) {
 
   const path = next.split(/[?#]/, 1)[0];
   return path === '/profile' ||
+    path === `/${role}/profile` ||
     path === `/${role}` ||
     path === fallback ||
     (role === 'student' && isStudentLearningPath(path)) ||

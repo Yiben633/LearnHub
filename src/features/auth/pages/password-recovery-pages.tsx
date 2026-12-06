@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
 import { PageIntro } from '@/components/common/page-intro';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { formErrorMessage } from './form-error';
 
 export function ForgotPasswordPage() {
   const { state, sendRecovery } = useAuth();
+  const location = useLocation();
   const [sent, setSent] = useState(false);
   const {
     register,
@@ -28,6 +29,26 @@ export function ForgotPasswordPage() {
   });
   if (state.status === 'recovering')
     return <Navigate to="/reset-password" replace />;
+  if (location.state?.finishProfilePasswordChange === true) {
+    if (state.status === 'anonymous')
+      return (
+        <Navigate
+          to="/login"
+          replace
+          state={{
+            passwordReset: true,
+            sessionsRevocationUnconfirmed:
+              location.state.sessionsRevoked !== true,
+          }}
+        />
+      );
+    return <RecoverySignOut passwordChanged ready={!isAuthPending(state)} />;
+  }
+  if (
+    location.state?.signOutForRecovery === true &&
+    state.status !== 'anonymous'
+  )
+    return <RecoverySignOut ready={!isAuthPending(state)} />;
   if (sent)
     return (
       <PageIntro
@@ -90,6 +111,58 @@ export function ForgotPasswordPage() {
           {isSubmitting ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
         </Button>
       </form>
+    </PageIntro>
+  );
+}
+
+function RecoverySignOut({
+  ready,
+  passwordChanged = false,
+}: {
+  ready: boolean;
+  passwordChanged?: boolean;
+}) {
+  const { signOut } = useAuth();
+  const task = useRef<Promise<void>>(null);
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    task.current ??= signOut('local');
+    void task.current.catch((failure: unknown) => {
+      if (active) setError(formErrorMessage(failure));
+    });
+    return () => {
+      active = false;
+    };
+  }, [ready, signOut, attempt]);
+
+  if (!error) return <AuthPending />;
+  return (
+    <PageIntro
+      title={
+        passwordChanged
+          ? 'Đã đổi mật khẩu. Chưa thể đóng phiên hiện tại'
+          : 'Chưa thể đăng xuất'
+      }
+      description={<span role="alert">{error}</span>}
+    >
+      <Button
+        onClick={() => {
+          task.current = null;
+          setError(undefined);
+          setAttempt((current) => current + 1);
+        }}
+      >
+        Thử đăng xuất lại
+      </Button>
+      {!passwordChanged && (
+        <Button variant="outline" asChild>
+          <Link to="/profile">Về hồ sơ</Link>
+        </Button>
+      )}
     </PageIntro>
   );
 }

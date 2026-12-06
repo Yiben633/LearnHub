@@ -102,6 +102,10 @@ describe('production Service Worker boundaries', () => {
         '/storage/v1/object/sign/lesson-media/video.mp4?token=example',
       ),
       fetchEvent('https://supabase.invalid/functions/v1/grade-quiz'),
+      fetchEvent('/functions/v1/profile-avatar', { method: 'POST' }),
+      fetchEvent(
+        '/storage/v1/object/sign/avatars/owner/avatar/example.jpg?token=example',
+      ),
       fetchEvent('/quiz/attempt-1'),
       fetchEvent(asset + '?token=example'),
       fetchEvent(asset, { method: 'POST' }),

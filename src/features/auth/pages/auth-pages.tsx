@@ -1,24 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 
-import { PageIntro } from '@/components/common/page-intro';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
 import { isAuthPending, useAuth } from '../auth-context';
-import {
-  AuthPending,
-  ProfileUnavailable,
-  UnverifiedAccount,
-} from '../auth-feedback';
+import { ProfileUnavailable, UnverifiedAccount } from '../auth-feedback';
 import { intendedDestination } from '../redirects';
 import { loginSchema } from '../schemas';
 import { AuthFormError } from '../services/auth-service';
 import { ConfirmationInbox } from './confirmation-inbox';
 import { formErrorMessage } from './form-error';
+import { LoginIntro, LoginLinks, LoginPlaceholder } from './login-intro';
 import { PasswordInput } from './password-input';
 
 export function LoginPage() {
@@ -41,9 +37,17 @@ export function LoginPage() {
         replace
       />
     );
-  if (isAuthPending(auth.state) && !isSubmitting) return <AuthPending />;
+  if (isAuthPending(auth.state) && !isSubmitting)
+    return (
+      <LoginIntro>
+        <LoginPlaceholder recoveryEnabled={auth.recoveryEnabled} />
+      </LoginIntro>
+    );
   if (auth.state.status === 'blocked')
     return <Navigate to="/account-blocked" replace />;
+  if (auth.state.status === 'forbidden') return <Navigate to="/403" replace />;
+  if (auth.state.status === 'pendingApproval')
+    return <Navigate to="/auth/pending-approval" replace />;
   if (auth.state.status === 'unverified') return <UnverifiedAccount />;
   if (auth.state.status === 'error')
     return <ProfileUnavailable message={auth.state.message} />;
@@ -58,10 +62,7 @@ export function LoginPage() {
   const passwordReset = location.state?.passwordReset === true;
 
   return (
-    <PageIntro
-      title="Đăng nhập"
-      description="Dùng email và mật khẩu để truy cập tài khoản LearnHub."
-    >
+    <LoginIntro>
       <form
         className="grid w-full gap-5"
         noValidate
@@ -83,6 +84,13 @@ export function LoginPage() {
             Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.
           </p>
         )}
+        {passwordReset &&
+          location.state?.sessionsRevocationUnconfirmed === true && (
+            <p role="alert" className="text-sm text-danger">
+              Chưa xác nhận được việc thu hồi các phiên khác. Nếu cần, hãy liên
+              hệ hỗ trợ.
+            </p>
+          )}
         <Field label="Email" error={errors.email?.message}>
           {(props) => (
             <Input
@@ -128,30 +136,11 @@ export function LoginPage() {
         <Button type="submit" disabled={unavailable || isSubmitting}>
           {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </Button>
-        <div className="flex flex-wrap justify-between gap-2 text-sm">
-          <Link
-            className="focus-ring rounded-sm text-primary underline underline-offset-4"
-            to="/register/student"
-            state={location.state}
-          >
-            Đăng ký học viên
-          </Link>
-          <Link
-            className="focus-ring rounded-sm text-primary underline underline-offset-4"
-            to="/register/instructor"
-          >
-            Đăng ký giảng viên
-          </Link>
-          {auth.recoveryEnabled && (
-            <Link
-              className="focus-ring rounded-sm text-primary underline underline-offset-4"
-              to="/forgot-password"
-            >
-              Quên mật khẩu?
-            </Link>
-          )}
-        </div>
+        <LoginLinks
+          recoveryEnabled={auth.recoveryEnabled}
+          state={location.state}
+        />
       </form>
-    </PageIntro>
+    </LoginIntro>
   );
 }

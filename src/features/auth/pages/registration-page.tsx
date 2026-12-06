@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { isAuthPending, useAuth } from '../auth-context';
 import { AuthPending, ProfileUnavailable } from '../auth-feedback';
 import { intendedDestination } from '../redirects';
-import { registerSchema, type RegistrationIntent } from '../schemas';
+import { registrationFormSchema, type RegistrationIntent } from '../schemas';
 import { AuthFormError } from '../services/auth-service';
 import { rememberSignupEmail } from '../signup-email';
 import { formErrorMessage } from './form-error';
@@ -19,6 +19,46 @@ import { PasswordInput } from './password-input';
 
 const linkClass =
   'focus-ring w-fit rounded-sm text-sm text-primary underline underline-offset-4';
+
+const registrationCopy = {
+  student: {
+    title: 'Đăng ký',
+    description: 'Tạo tài khoản học viên để bắt đầu học trên LearnHub.',
+    submit: 'Tạo tài khoản học viên',
+  },
+  instructor: {
+    title: 'Đăng ký giảng viên',
+    description:
+      'Tạo tài khoản giảng viên để soạn bài và gửi khóa học để duyệt.',
+    submit: 'Tạo tài khoản giảng viên',
+  },
+  admin: {
+    title: 'Đăng ký quản trị viên',
+    description: 'Xác nhận Gmail và chờ quản trị viên xem xét yêu cầu của bạn.',
+    submit: 'Gửi yêu cầu quản trị viên',
+  },
+} satisfies Record<
+  RegistrationIntent,
+  { title: string; description: string; submit: string }
+>;
+
+const registrationFields = {
+  student: [
+    { name: 'school', label: 'Trường học' },
+    { name: 'studentCode', label: 'Mã học viên' },
+    { name: 'studyLevel', label: 'Trình độ' },
+  ],
+  instructor: [
+    {
+      name: 'organization',
+      label: 'Đơn vị công tác',
+      autoComplete: 'organization',
+    },
+    { name: 'specialty', label: 'Chuyên môn' },
+    { name: 'bio', label: 'Giới thiệu ngắn' },
+  ],
+  admin: [],
+} as const;
 
 export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
   const auth = useAuth();
@@ -33,15 +73,17 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
     reset,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(registrationFormSchema(intent)),
     defaultValues: {
       email: '',
       displayName: '',
       password: '',
       confirmPassword: '',
+      acceptedTerms: false,
     },
   });
   const instructor = intent === 'instructor';
+  const copy = registrationCopy[intent];
   const unavailable = auth.state.status === 'unavailable';
 
   if (submitted)
@@ -56,6 +98,8 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
   if (isAuthPending(auth.state) && !isSubmitting) return <AuthPending />;
   if (auth.state.status === 'blocked')
     return <Navigate to="/account-blocked" replace />;
+  if (auth.state.status === 'pendingApproval')
+    return <Navigate to="/auth/pending-approval" replace />;
   if (auth.state.status === 'unverified')
     return <Navigate to="/login" replace />;
   if (auth.state.status === 'error')
@@ -69,14 +113,7 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
     );
 
   return (
-    <PageIntro
-      title={instructor ? 'Đăng ký giảng viên' : 'Đăng ký'}
-      description={
-        instructor
-          ? 'Tạo tài khoản giảng viên để soạn bài và gửi khóa học để duyệt.'
-          : 'Tạo tài khoản học viên để bắt đầu học trên LearnHub.'
-      }
-    >
+    <PageIntro title={copy.title} description={copy.description}>
       <form
         className="grid w-full gap-5"
         noValidate
@@ -94,9 +131,16 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
                 email: values.email,
                 displayName: values.displayName,
                 password: values.password,
+                acceptedTerms: values.acceptedTerms,
+                ...(intent === 'student' && {
+                  school: values.school,
+                  studentCode: values.studentCode,
+                  studyLevel: values.studyLevel,
+                }),
                 ...(instructor && {
                   organization: values.organization,
                   specialty: values.specialty,
+                  bio: values.bio,
                 }),
               });
               reset();
@@ -116,16 +160,18 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
           });
         }}
       >
-        <Field label="Họ và tên" error={errors.displayName?.message}>
-          {(props) => (
-            <Input
-              {...props}
-              {...register('displayName')}
-              autoComplete="name"
-              required
-            />
-          )}
-        </Field>
+        {intent !== 'admin' && (
+          <Field label="Họ và tên" error={errors.displayName?.message}>
+            {(props) => (
+              <Input
+                {...props}
+                {...register('displayName')}
+                autoComplete="name"
+                required
+              />
+            )}
+          </Field>
+        )}
         <Field label="Gmail" error={errors.email?.message}>
           {(props) => (
             <Input
@@ -166,28 +212,52 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
             />
           )}
         </Field>
-        {instructor && (
-          <>
-            <Field
-              label="Đơn vị công tác (không bắt buộc)"
-              error={errors.organization?.message}
+        {registrationFields[intent].map((field) => (
+          <Field
+            key={field.name}
+            label={`${field.label} (không bắt buộc)`}
+            error={errors[field.name]?.message}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                {...register(field.name)}
+                autoComplete={
+                  'autoComplete' in field ? field.autoComplete : undefined
+                }
+              />
+            )}
+          </Field>
+        ))}
+        <div className="grid gap-2 text-sm">
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="focus-ring mt-1 size-4 shrink-0 accent-primary"
+              {...register('acceptedTerms')}
+              aria-invalid={Boolean(errors.acceptedTerms)}
+              aria-describedby={
+                errors.acceptedTerms
+                  ? 'registration-terms registration-terms-error'
+                  : 'registration-terms'
+              }
+            />
+            Tôi đồng ý điều khoản đăng ký LearnHub.
+          </label>
+          <p id="registration-terms" className="text-muted-foreground">
+            Dùng Gmail của bạn, giữ riêng mật khẩu và dùng tài khoản theo quyền
+            được cấp. Yêu cầu quản trị cần được duyệt riêng.
+          </p>
+          {errors.acceptedTerms && (
+            <p
+              id="registration-terms-error"
+              role="alert"
+              className="text-danger"
             >
-              {(props) => (
-                <Input
-                  {...props}
-                  {...register('organization')}
-                  autoComplete="organization"
-                />
-              )}
-            </Field>
-            <Field
-              label="Chuyên môn (không bắt buộc)"
-              error={errors.specialty?.message}
-            >
-              {(props) => <Input {...props} {...register('specialty')} />}
-            </Field>
-          </>
-        )}
+              {errors.acceptedTerms.message}
+            </p>
+          )}
+        </div>
         {unavailable && (
           <p role="alert" className="text-sm text-danger">
             Chưa cấu hình kết nối Supabase.
@@ -199,24 +269,26 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
           </p>
         )}
         <Button type="submit" disabled={unavailable || isSubmitting}>
-          {isSubmitting
-            ? 'Đang gửi…'
-            : instructor
-              ? 'Tạo tài khoản giảng viên'
-              : 'Tạo tài khoản học viên'}
+          {isSubmitting ? 'Đang gửi…' : copy.submit}
         </Button>
         <Link className={linkClass} to="/login" state={location.state}>
           Đã có tài khoản? Đăng nhập
         </Link>
-        <Link
-          className={linkClass}
-          to={instructor ? '/register/student' : '/register/instructor'}
-          state={location.state}
-        >
-          {instructor
-            ? 'Bạn là học viên? Đăng ký học viên'
-            : 'Bạn là giảng viên? Đăng ký giảng viên'}
-        </Link>
+        {intent === 'admin' ? (
+          <Link className={linkClass} to="/register" state={location.state}>
+            Xem các cách đăng ký
+          </Link>
+        ) : (
+          <Link
+            className={linkClass}
+            to={instructor ? '/register/student' : '/register/instructor'}
+            state={location.state}
+          >
+            {instructor
+              ? 'Bạn là học viên? Đăng ký học viên'
+              : 'Bạn là giảng viên? Đăng ký giảng viên'}
+          </Link>
+        )}
       </form>
     </PageIntro>
   );
@@ -224,4 +296,8 @@ export function RegistrationPage({ intent }: { intent: RegistrationIntent }) {
 
 export function RegisterPage() {
   return <RegistrationPage intent="student" />;
+}
+
+export function AdminRegistrationPage() {
+  return <RegistrationPage intent="admin" />;
 }

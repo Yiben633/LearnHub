@@ -8,6 +8,7 @@ import { AppError } from '@/services/app-error';
 import { useAuth } from '../auth-context';
 import { AuthPending, AuthUnavailable } from '../auth-feedback';
 import { AuthFormError } from '../services/auth-service';
+import { ConfirmedAccountDestination } from './confirmed-account-destination';
 
 const incompatibleParams = [
   'error',
@@ -94,6 +95,13 @@ function AuthCallbackAttempt({
       (error: unknown) => {
         if (!active) return;
         if (error instanceof AuthFormError) setMessage(error.message);
+        else if (
+          error instanceof AppError &&
+          error.code === 'SIGNUP_SESSION_EXISTS'
+        )
+          setMessage(
+            'Hãy đăng xuất tài khoản hiện tại trước khi mở lại liên kết gốc.',
+          );
         else if (error instanceof AppError && error.retryable)
           setMessage(
             'Kết nối bị gián đoạn. Hãy kiểm tra mạng và yêu cầu liên kết mới.',
@@ -108,22 +116,7 @@ function AuthCallbackAttempt({
 
   if (unavailable) return <AuthUnavailable />;
   if (result === 'pending') return <AuthPending />;
-  if (result === 'signup')
-    return (
-      <PageIntro
-        title="Đã xác nhận email"
-        description={
-          <span ref={feedback} tabIndex={-1}>
-            Địa chỉ email đã được xác nhận. Chọn tiếp tục để mở trang đăng nhập
-            LearnHub.
-          </span>
-        }
-      >
-        <Button asChild>
-          <Link to="/login">Đến trang đăng nhập</Link>
-        </Button>
-      </PageIntro>
-    );
+  if (result === 'signup') return <ConfirmedAccountDestination />;
   if (result === 'recovery' || (!callback && state.status === 'recovering')) {
     if (recoveryEnabled) return <Navigate to="/reset-password" replace />;
     return (

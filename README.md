@@ -32,7 +32,7 @@ Khởi động lại Vite sau khi sửa env. Khi tạo bản production, đặt 
 
 ### Xác nhận email và đặt lại mật khẩu
 
-- Khi Supabase local dùng Mailpit, thư xác nhận đến `http://127.0.0.1:54324`. Khi bật Gmail SMTP, thư gửi đến địa chỉ người học nhập. Sao chép liên kết từ thư và mở ở tab đã đăng ký, giữ nguyên origin của ứng dụng, chẳng hạn `http://127.0.0.1:5173` hoặc `http://localhost:5173`. Cấu hình local bật xác nhận email và yêu cầu mật khẩu mới dài tối thiểu 8 ký tự.
+- Khi Supabase local dùng Mailpit, thư xác nhận đến `http://127.0.0.1:54324`. Khi bật Gmail SMTP, thư gửi đến địa chỉ người học nhập. Mở link đăng ký mới, nhập Gmail nhận thư rồi bấm xác nhận để LearnHub mở portal. Có thể dùng tab khác. Nếu tab đang có phiên, dùng cửa sổ riêng tư hoặc đăng xuất trước khi mở lại link gốc. Cấu hình local giữ xác nhận email và mật khẩu tối thiểu 8 ký tự. [Thiết lập email V3](docs/EMAIL_SETUP.md#u12--mẫu-thư-đăng-ký-v3)
 - Với Supabase hosted, cấu hình Site URL, thêm chính xác URL của ứng dụng kèm `/auth/callback` vào Redirect URLs, rồi xác minh gửi thư. Giữ mẫu thư dùng liên kết xác nhận do Supabase cấp.
 - Sau khi cấu hình email, đặt `VITE_AUTH_RECOVERY_ENABLED=true` và khởi động lại Vite hoặc build lại. Với PKCE, mở liên kết email ở tab và origin đã gửi yêu cầu. [Supabase Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
 
@@ -111,6 +111,25 @@ npm run preview
 - `src/config` chứa kiểm tra cấu hình; `src/test` thiết lập môi trường kiểm thử.
 - `src/services` và `supabase/migrations` chứa lớp transport, schema, RLS và RPC. TanStack Query giữ dữ liệu server theo phiên, Zustand giữ trạng thái UI, còn React Hook Form và Zod kiểm tra input.
 - `build` và `public` chứa công cụ tạo production HTML, Service Worker, manifest và trang ngoại tuyến. `labs/axios-rest` là bài lab riêng. `/dev/ui-kit` chỉ có trong Vite dev.
+
+## Đổi mật khẩu trong hồ sơ U16
+
+Supabase Auth gửi và xác minh mã. Cấu hình local trong [config.toml](supabase/config.toml) dùng OTP email 6 chữ số, thời hạn 600 giây, gửi lại sau tối thiểu 60 giây, Secure password change và yêu cầu mật khẩu hiện tại ở API cập nhật trực tiếp.
+
+1. Trên Supabase **được phép kiểm thử**, bật Email provider và Confirm email. Đặt Site URL chính xác, không có dấu gạch chéo cuối. Allowlist URL tuyệt đối `/auth/callback` và `/reset-password` của cùng origin. Production dùng HTTPS.
+2. Cấu hình Custom SMTP với người gửi đã xác minh và giới hạn gửi của provider. Dán template [Reset Password](supabase/templates/recovery.html) và [Reauthentication](supabase/templates/reauthentication.html) vào đúng mục Email Templates. Giữ nguyên [Confirm Signup](supabase/templates/confirmation.html). Kiểm tra chính sách mật khẩu, thông báo đổi mật khẩu và MFA trong Auth. Admin cần phiên `aal2` cho thao tác đổi trong hồ sơ.
+3. Xác minh cả hai nhánh bằng Mailpit hoặc Gmail thử nghiệm được phép. Kiểm tra ảnh hưởng của TTL chung tới xác nhận đăng ký, lời mời và đổi email. Cho build staging đặt `VITE_AUTH_RECOVERY_ENABLED`, `VITE_AUTH_PROFILE_CODE_ENABLED` và `VITE_AUTH_EMAIL_OTP_LENGTH` theo cấu hình đã thử. OTP chỉ được bật khi hai cờ cùng bật và độ dài hợp lệ từ 6 đến 10.
+4. Khi được duyệt phát hành, dùng artifact build cho đúng origin và cấu hình đã đối chiếu. Khi hoàn tác, tắt `VITE_AUTH_PROFILE_CODE_ENABLED` rồi build lại. Giữ URL callback của bản trước và khôi phục template Recovery chỉ dùng link nếu cần. U16 không có migration dữ liệu.
+
+Để chạy `node supabase/scripts/password-authority-local.mjs`, dùng bản sao cấu hình CLI với project ID biệt lập bắt đầu bằng `learnhub-u16-`, cổng loopback riêng, đủ migrations/templates và Custom SMTP tắt để Mailpit giữ mọi thư. Chạy `supabase --workdir <THƯ_MỤC_LOCAL> start`, rồi dùng `supabase --workdir <THƯ_MỤC_LOCAL> status -o json` trong môi trường tin cậy để điền `LEARNHUB_U16_URL`, `LEARNHUB_U16_SITE`, `LEARNHUB_U16_MAILBOX`, `LEARNHUB_U16_DB_CONTAINER`, `LEARNHUB_U16_PUBLISHABLE_KEY` và `LEARNHUB_U16_SECRET_KEY`. Secret của stack chỉ phục vụ tạo/xóa tài khoản thử, giữ ngoài các biến `VITE_*`.
+
+[Thiết lập email](docs/EMAIL_SETUP.md) · [Luồng xác thực](docs/V3_AUTH_FLOW.md#u16--bảo-mật-mật-khẩu) · [Báo cáo kiểm thử](docs/V3_TEST_REPORT.md)
+
+## Kiểm thử tích hợp V3
+
+Chạy `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test` và `npm run build`. Dùng `npm run test:password:local` để kiểm tra OTP và `npm run test:e2e:local` để thử luồng LMS trên Chrome. Browser runner dùng `LEARNHUB_LOCAL_SUPABASE_URL`, `LEARNHUB_LOCAL_SUPABASE_PUBLISHABLE_KEY`, `LEARNHUB_LOCAL_SUPABASE_SECRET_KEY` và `LEARNHUB_LOCAL_ADMIN_EMAIL` của stack test. Có thể đặt `LEARNHUB_CHROME`, `LEARNHUB_E2E_PORT` và `LEARNHUB_AXE` để chọn Chrome, cổng hoặc axe. Giữ mail catcher local và tắt SMTP gửi ra ngoài khi chạy fixture.
+
+Thứ tự migration, cấu hình SMTP, Edge Function, kiểm tra trên Vercel và hoàn tác nằm trong [runbook V3](docs/DEPLOYMENT.md#phát-hành-v3-u17). [Ma trận U17](docs/V3_TEST_REPORT.md#u17--tích-hợp-và-sẵn-sàng-phát-hành)
 
 ## Xử lý sự cố
 

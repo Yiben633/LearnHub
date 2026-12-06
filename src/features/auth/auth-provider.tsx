@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { Toast, ToastProvider, ToastViewport } from '@/components/ui/toast';
+import { personalProfileKey } from '@/features/profile/private-profile-service';
 import { AppError, toAppError } from '@/services/app-error';
 
 import { AuthContext, type AuthState } from './auth-context';
@@ -24,6 +25,10 @@ import { profileKeys, type Profile } from './services/profile-service';
 import { rememberSignupEmail } from './signup-email';
 
 const recoveryKey = 'learnhub:password-recovery';
+
+function differentAccount(current: Identity | null, confirmed: Identity) {
+  return Boolean(current && current.id !== confirmed.id);
+}
 
 function recoveryAccount(id?: string | null) {
   try {
@@ -85,6 +90,7 @@ export function AuthProvider({
     recovery: boolean;
   } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmingSignup, setConfirmingSignup] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [notice, setNotice] = useState<{ text: string; tone?: 'error' } | null>(
     null,
@@ -187,7 +193,7 @@ export function AuthProvider({
 
   const profileQuery = useQuery({
     queryKey: profileKey,
-    enabled: Boolean(api && currentId && !signingOut),
+    enabled: Boolean(api && currentId && !signingOut && !confirmingSignup),
     retry: false,
     staleTime: 30_000,
     refetchOnWindowFocus: 'always',
@@ -234,11 +240,12 @@ export function AuthProvider({
     (code: string, flowId?: string) =>
       runCredentials(async (version): Promise<'signup' | 'recovery'> => {
         if (!api) throw new AppError('CONFIGURATION');
+        if (active.current) throw new AppError('SIGNUP_SESSION_EXISTS');
         const { user, recovery } = await api.exchange(code, flowId);
         if (
           version !== credentialVersion.current ||
           logoutPending.current ||
-          (active.current && active.current.id !== user.id)
+          differentAccount(active.current, user)
         )
           throw new AppError('CONFLICT');
         if (!recovery) {
@@ -248,6 +255,28 @@ export function AuthProvider({
         }
         acceptSession(user, recovery);
         return recovery ? 'recovery' : 'signup';
+      }),
+    [api, acceptSession, runCredentials],
+  );
+
+  const confirmSignup = useCallback(
+    (tokenHash: string, email: string, signal: AbortSignal) =>
+      runCredentials(async (version) => {
+        if (!api) throw new AppError('CONFIGURATION');
+        if (active.current) throw new AppError('SIGNUP_SESSION_EXISTS');
+        setConfirmingSignup(true);
+        try {
+          const user = await api.confirmSignup(tokenHash, email, signal);
+          if (
+            version !== credentialVersion.current ||
+            logoutPending.current ||
+            differentAccount(active.current, user)
+          )
+            throw new AppError('CONFLICT');
+          acceptSession(user);
+        } finally {
+          setConfirmingSignup(false);
+        }
       }),
     [api, acceptSession, runCredentials],
   );
@@ -304,6 +333,7 @@ export function AuthProvider({
   let state: AuthState;
   if (!api) state = { status: 'unavailable' };
   else if (!session || signingOut) state = { status: 'initializing' };
+  else if (confirmingSignup) state = { status: 'confirmingSignup' };
   else if (session.recovery) state = { status: 'recovering' };
   else if (!session.user) state = { status: 'anonymous' };
   else if (profileQuery.isPending) state = { status: 'loadingProfile' };
@@ -314,6 +344,19 @@ export function AuthProvider({
       state = { status: 'unverified' };
     else if (profileError?.code === 'ACCOUNT_BLOCKED')
       state = { status: 'blocked' };
+    else if (profileError?.code === 'PROFILE_INVALID_ROLE')
+      state = { status: 'forbidden' };
+    else if (
+      profileError?.code === 'ADMIN_REQUEST_PENDING' ||
+      profileError?.code === 'ADMIN_REQUEST_REJECTED'
+    )
+      state = {
+        status: 'pendingApproval',
+        decision:
+          profileError.code === 'ADMIN_REQUEST_PENDING'
+            ? 'pending'
+            : 'rejected',
+      };
     else
       state = {
         status: 'error',
@@ -326,12 +369,45 @@ export function AuthProvider({
       profile: profileQuery.data,
     };
 
+  async function authorizeProfileRecovery(signal: AbortSignal) {
+    if (state.status !== 'authenticated' || !state.user.email)
+      throw new AppError('FORBIDDEN');
+    const expectedRole = state.profile.role;
+    const expected = {
+      id: state.user.id,
+      email: state.user.email.toLowerCase(),
+      ...(expectedRole === 'admin' && { requireMfa: true }),
+    };
+    const version = accessVersion.current;
+    const api = requireService();
+    async function confirmOwner() {
+      signal.throwIfAborted();
+      if (
+        version !== accessVersion.current ||
+        logoutPending.current ||
+        active.current?.id !== expected.id
+      )
+        throw new AppError('FORBIDDEN');
+      const current = await api.getProfile(signal, expected.id);
+      signal.throwIfAborted();
+      if (
+        version !== accessVersion.current ||
+        current.id !== expected.id ||
+        current.role !== expectedRole
+      )
+        throw new AppError('FORBIDDEN');
+    }
+    await confirmOwner();
+    return { expected, api, confirmOwner };
+  }
+
   return (
     <AuthContext.Provider
       value={{
         state,
         recoveryEnabled,
         exchange,
+        confirmSignup,
         signOut,
         signIn: (input) =>
           runCredentials(async (version) => {
@@ -350,21 +426,94 @@ export function AuthProvider({
         signUp: (input) => requireService().signUp(input),
         resendSignupEmail: (email) => requireService().resendSignupEmail(email),
         sendRecovery: (email) => requireService().sendRecovery(email),
+        sendProfileRecovery: async (signal) => {
+          const { api, expected } = await authorizeProfileRecovery(signal);
+          await api.sendProfileRecovery(expected);
+        },
+        changePasswordWithRecoveryCode: (token, password, signal) =>
+          runCredentials(async () => {
+            const { api, expected, confirmOwner } =
+              await authorizeProfileRecovery(signal);
+            return api.changePasswordWithRecoveryCode(
+              expected,
+              token,
+              password,
+              confirmOwner,
+            );
+          }),
         resetPassword: async (password) => {
           if (!session?.recovery) throw new AppError('FORBIDDEN');
           await requireService().updatePassword(password);
         },
-        updateProfile: async (name) => {
-          const account = currentId;
-          if (!account) throw new AppError('UNAUTHENTICATED');
+        readPrivateProfile: async (signal) => {
+          if (state.status !== 'authenticated')
+            throw new AppError('UNAUTHENTICATED');
           const version = accessVersion.current;
-          const savedProfile = await requireService().updateDisplayName(name);
-          if (version !== accessVersion.current)
+          const details = await requireService().readPrivateProfile(signal);
+          signal.throwIfAborted();
+          if (
+            version !== accessVersion.current ||
+            details.id !== state.user.id ||
+            details.role !== state.profile.role
+          )
+            throw new AppError('FORBIDDEN');
+          return details;
+        },
+        savePrivateProfile: async (values) => {
+          const account = currentId;
+          if (!account || state.status !== 'authenticated')
+            throw new AppError('UNAUTHENTICATED');
+          const expectedRole = state.profile.role;
+          if (expectedRole === 'admin') throw new AppError('FORBIDDEN');
+          const version = accessVersion.current;
+          const savedProfile = await requireService().savePrivateProfile(
+            expectedRole,
+            values,
+          );
+          if (
+            version !== accessVersion.current ||
+            savedProfile.role !== expectedRole
+          )
             throw new AppError('FORBIDDEN');
           const profile = applyProfile(savedProfile, account);
           client.setQueryData(profileKey, profile);
+          void client.invalidateQueries({
+            queryKey: personalProfileKey(account, expectedRole),
+          });
           setNotice({ text: 'Đã lưu hồ sơ.' });
           return profile;
+        },
+        signProfileMedia: async (path) => {
+          if (
+            state.status !== 'authenticated' ||
+            !path.startsWith(`${state.user.id}/`)
+          )
+            throw new AppError('FORBIDDEN');
+          const version = accessVersion.current;
+          const url = await requireService().signProfileMedia(path);
+          if (version !== accessVersion.current)
+            throw new AppError('FORBIDDEN');
+          return url;
+        },
+        saveProfileMedia: async (kind, file) => {
+          if (state.status !== 'authenticated')
+            throw new AppError('UNAUTHENTICATED');
+          const version = accessVersion.current;
+          const avatarPath = await requireService().saveProfileMedia(
+            state.user.id,
+            kind,
+            file,
+          );
+          if (version !== accessVersion.current)
+            throw new AppError('FORBIDDEN');
+          if (avatarPath !== undefined) {
+            client.setQueryData<Profile>(profileKey, (profile) =>
+              profile ? { ...profile, avatarPath, avatarUrl: null } : profile,
+            );
+          }
+          await client.invalidateQueries({
+            queryKey: personalProfileKey(state.user.id, state.profile.role),
+          });
         },
         retryProfile: () => {
           void profileQuery.refetch();

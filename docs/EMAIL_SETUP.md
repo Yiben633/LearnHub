@@ -1,10 +1,16 @@
-# LearnHub V2 · Thư xác nhận và khôi phục
+# LearnHub · Thư xác nhận và khôi phục
+
+## U12 · Mẫu thư đăng ký V3
+
+Giữ **Confirm email** bật. Đặt **Site URL** của Supabase theo đúng origin HTTPS của LearnHub ở từng môi trường. Dùng các URL tuyệt đối `/auth/confirm` và `/auth/callback` trên origin được duyệt, hoặc localhost trong dev. Mẫu Confirm signup lấy origin từ `{{ .SiteURL }}` và đặt token sau dấu `#`. Callback cũ và recovery tiếp tục dùng PKCE. Chỉ đổi mẫu thư sau khi frontend mới đã qua smoke test. [Mẫu signup](../supabase/templates/confirmation.html) · [Kế hoạch hoàn tác](V3_AUTH_FLOW.md#u12--callback-và-định-tuyến)
+
+Custom SMTP gửi từ sender đã xác minh đến Gmail mà người dùng nhập. Tắt click tracking vì nhà gửi có thể viết lại URL. Chỉ ghi thời gian, mã trạng thái đã làm sạch và kết quả nhận thư. Trong lần U12, gửi thư Gmail thật trên hosted **NOT RUN**. [Mẫu thư Supabase](https://supabase.com/docs/guides/auth/auth-email-templates)
 
 ## U09 · Trạng thái dùng cho phát hành
 
 Owner cần xác nhận sender/domain đã verified, custom SMTP được lưu trong Supabase Auth, Confirm email bật và origin/callback chính xác trên staging. Ghi bằng chứng Student và Instructor nhận thư ở Gmail được phép và bấm xác nhận PKCE từ cùng tab. Kiểm tra recovery nếu bật ở build. Dùng thời điểm và kết quả đã che thông tin thay cho địa chỉ hoặc URL xác nhận. **BLOCKED** cho tới khi có project, domain, sender và hộp thư thử được phê duyệt. Gmail SMTP local và Mailpit là bằng chứng local. [Checklist phát hành](DEPLOYMENT.md#checklist-owner-trước-phát-hành)
 
-## Thiết lập U05
+## Thiết lập U05 · Tham chiếu cho luồng PKCE cũ
 
 LearnHub dùng Supabase JS 2.119.2 với PKCE và `{{ .ConfirmationURL }}`. Supabase gửi thư cho Gmail mà Student hoặc Instructor nhập. **Sender** là địa chỉ đã được xác minh của LearnHub. **Recipient** là email được nhập trong form. [Supabase JS](https://supabase.com/docs/reference/javascript/auth-signup) · [PKCE và flow ID](https://supabase.com/docs/guides/auth/sessions/pkce-flow)
 

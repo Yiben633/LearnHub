@@ -1,0 +1,96 @@
+.authenticated-background {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  --ambient-light: light-dark(#818cf8, #818cf8);
+  --ambient-fill: light-dark(#bfdbfe, #1e3a8a);
+  --ambient-detail: color-mix(in srgb, var(--ambient-light) 33%, transparent);
+  background:
+    radial-gradient(
+      ellipse at 10% 8%,
+      color-mix(in srgb, var(--ambient-fill) 42%, transparent),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 96% 90%,
+      color-mix(in srgb, var(--ambient-light) 14%, transparent),
+      transparent 55%
+    ),
+    var(--canvas);
+}
+
+[data-portal='instructor'] > .authenticated-background {
+  --ambient-light: light-dark(#14b8a6, #34d399);
+  --ambient-fill: light-dark(#a7f3d0, #064e3b);
+}
+
+[data-portal='admin'] > .authenticated-background {
+  --ambient-light: light-dark(#3b82f6, #60a5fa);
+  --ambient-fill: light-dark(#cbd5e1, #1e3a5f);
+  --ambient-detail: color-mix(in srgb, var(--ambient-light) 11%, transparent);
+}
+
+.authenticated-background::before {
+  position: absolute;
+  inset: -4%;
+  content: '';
+  background: radial-gradient(
+    ellipse at 76% 14%,
+    color-mix(in srgb, var(--ambient-light) 17%, transparent),
+    transparent 48%
+  );
+}
+
+[data-portal='student'] > .authenticated-background::after,
+[data-portal='admin'] > .authenticated-background::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  mask-image: linear-gradient(125deg, #000 0%, transparent 58%);
+}
+
+[data-portal='student'] > .authenticated-background::after {
+  background: radial-gradient(
+      circle at center,
+      var(--ambient-detail) 1px,
+      transparent 1.5px
+    )
+    0 0 / 4rem 4rem;
+}
+
+[data-portal='admin'] > .authenticated-background::after {
+  background:
+    linear-gradient(var(--ambient-detail) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ambient-detail) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+}
+
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .authenticated-background[data-animated='true']::before,
+  [data-portal='student']
+    > .authenticated-background[data-animated='true']::after {
+    animation: portal-ambient-drift 32s ease-in-out infinite alternate;
+  }
+
+  [data-portal='student']
+    > .authenticated-background[data-animated='true']::after {
+    animation-duration: 48s;
+    animation-direction: alternate-reverse;
+  }
+
+  .authenticated-background[data-paused]::before,
+  [data-portal='student'] > .authenticated-background[data-paused]::after {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes portal-ambient-drift {
+  from {
+    transform: translate3d(-1%, 0, 0);
+  }
+  to {
+    transform: translate3d(2%, 2%, 0);
+  }
+}

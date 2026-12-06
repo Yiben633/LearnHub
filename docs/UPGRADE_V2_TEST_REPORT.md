@@ -1,5 +1,29 @@
 # LearnHub V2 · Báo cáo kiểm thử
 
+## Mở đăng ký Học viên production
+
+- **PASS · Kiểm tra và áp dụng cấu hình.** Truy vấn PostgreSQL chỉ đọc xác nhận reservation có tồn tại, email của identity dự trữ đã được Supabase xác nhận và `instructor_signup_enabled=false`. Preview chỉ có thay đổi `auth.enable_signup`. Sau khi áp dụng, config diff xác nhận không còn lệch ở cờ signup, Confirm email, Site URL và callback HTTPS. Không cấp quyền Admin hay gửi thêm thư thử.
+- **NOT RUN · Signup Học viên đầu-cuối.** Chưa tạo tài khoản thử mới hoặc xác minh thư PKCE từ luồng Học viên. Quyền mở signup cho Giảng viên vẫn được theo dõi riêng.
+
+## Thiết lập Auth production
+
+- **PASS · Cấu hình vận hành.** STARTTLS với Gmail SMTP xác thực thành công. Lượt thử sửa template trước khi có SMTP bị Supabase từ chối với `entitlement_required`. Sau khi push riêng custom SMTP, CLI áp Site URL đúng domain, callback HTTPS và template xác nhận/recovery. Callback HTTP 200 có `no-store` và `no-referrer`. `disable_signup=true` trong Auth settings.
+- **PASS · Phát sinh thư xác nhận.** Reserved Admin được lưu qua private RPC. Auth Admin API tạo identity đúng UUID đã cho phép ở trạng thái chưa xác minh. Một yêu cầu gửi xác nhận thành công và DB ghi `confirmation_sent_at`. **BLOCKED · Hộp thư và quyền Admin.** Chờ chủ Gmail xác nhận để kiểm tra `email_confirmed_at` và chạy bootstrap. Chưa chứng minh hoàn thành PKCE, bật đăng ký Student/Instructor hoặc kiểm thử recovery hosted.
+
+## V2 trên Vercel production
+
+- **PASS · Build và promote.** `vercel deploy --prod --skip-domain` build mã từ Git archive của `16a4443` trên project `bin-b827/learn_hub`. Đã xác minh hai biến Production công khai, HTTP 200 và header callback trên artifact staging trước khi `vercel promote` deployment `dpl_GU3TU1bwN6YiXERawSFg5kGQuwoK`. Deployment trước đó `dpl_EXmMcwWQmqhYp5ux2SGtDV2uFVBA` vẫn có trong lịch sử Vercel.
+- **PASS · Smoke HTTP trên domain hiện có.** `learnhub-omega.vercel.app` trả HTTP 200 tại `/`, `/courses`, `/register/instructor` và `/auth/callback`. Bundle chứa hai mục đăng ký V2 và đúng origin Supabase. Callback có `Cache-Control: no-store` và `Referrer-Policy: no-referrer`. Đường dẫn tệp tĩnh và API thiếu trả HTTP 404.
+- **PASS · Chrome trên domain production.** Catalog hiển thị trạng thái trống và menu V2. Trang `/register/instructor` hiển thị heading “Đăng ký giảng viên” trong lượt kiểm tra lại. Assertion ban đầu yêu cầu menu công khai trên trang Auth nên hết thời gian. Lượt sau kiểm tra riêng heading khớp AuthLayout.
+- **NOT RUN · Auth hosted.** Đợt promote không mở signup và không provision Admin. Gmail SMTP/PKCE, recovery, media có URL ký và E2E ba vai trò chưa được xác minh trên hosted.
+
+## Triển khai schema Supabase hosted
+
+- **PASS (0) · 05-12-2026.** `supabase migration list --remote` xác nhận ledger trống. `supabase db query ... --read-only` xác nhận 0 Auth users, bảng public và object Storage. `supabase db push --dry-run --remote` liệt kê 11 migration theo thứ tự repo. Gate CI của mã `16a4443` đạt.
+- **PASS · Mốc trước migration.** `supabase db schema declarative generate --schema public --remote=... --output-dir ...` xuất được schema public vào thư mục tạm. **FAIL · `supabase db dump`.** Docker daemon không khả dụng. Mốc declarative chưa được restore và không phải backup toàn bộ Supabase. Project mới chưa có dữ liệu Auth hoặc Storage để bảo toàn.
+- **PASS (0) · Áp migration và smoke.** Config diff xác nhận chỉnh đúng một cờ `auth.enable_signup=false`. `supabase db push --remote=... --yes` áp 11 migration. Truy vấn kiểm tra cho thấy 11 version, 13 bảng bật RLS, 0 khóa published và 0 Admin. Anonymous có quyền gọi catalog, không có quyền đọc private quiz keys và authenticated không còn quyền gọi RPC đổi role cũ. Request publishable key tới hai RPC catalog trả HTTP 200 với 0 mục. Auth settings trả `disable_signup=true`.
+- **NOT RUN · Phần hosted còn lại.** Bootstrap Admin, Gmail SMTP/PKCE, media có URL ký và smoke browser ba role cần cấu hình và dữ liệu được duyệt. Chưa tạo deployment Vercel. [Điều kiện phát hành](DEPLOYMENT.md#checklist-owner-trước-phát-hành)
+
 ## Audit sau U09
 
 - **FAIL trước sửa (1) · Routing Docker.** Mở `/assets` trên image U09 cũ làm HTTP smoke dừng ở điều kiện mong đợi 404. Nginx dùng mẫu chỉ bắt `/assets/` và chuyển đường dẫn gốc cho SPA fallback. [Nginx](../docker/nginx.conf)

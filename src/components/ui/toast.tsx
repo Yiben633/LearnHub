@@ -1,7 +1,7 @@
 import * as ToastPrimitive from '@radix-ui/react-toast';
 import { CheckCircle2, CircleAlert, X } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
+import { Button } from './button.tsx';
 
 export const ToastProvider = ToastPrimitive.Provider;
 

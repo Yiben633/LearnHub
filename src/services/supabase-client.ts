@@ -61,3 +61,17 @@ export function getSupabaseClient(): SupabaseClient<Database> {
   });
   return client;
 }
+
+export function createSignupVerificationClient(): SupabaseClient<Database> {
+  const config = __LEARNHUB_SUPABASE_CONFIG__;
+  if (!config) throw new AppError('CONFIGURATION');
+
+  return createClient<Database>(config.url, config.publishableKey, {
+    auth: {
+      storageKey: `learnhub-verify-${crypto.randomUUID()}`,
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

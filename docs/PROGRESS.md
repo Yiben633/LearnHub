@@ -1,5 +1,95 @@
 # LearnHub progress
 
+## 2026-12-06 · U17 đo lại LCP của trang đăng nhập
+
+- **PASS local.** LCP trung vị giảm từ 3.569 xuống 937 ms. Cả ba lượt Lighthouse mobile sau sửa đều dưới 2,5 s, CLS 0. Chrome kiểm tra khung hiện trước JavaScript, giữ node mô tả và focus qua hydration, form báo lỗi hợp lệ và deep link catalog vẫn mở.
+- **PASS · Kiểm tra repo.** Lint, format check, typecheck, build, `git diff --check` và Vitest đều thoát mã 0. Vitest đạt 172/172 ca trong 20 file.
+- TBT trung vị tăng từ 850 lên 1.067 ms và bundle khởi động tăng 16,80 kB gzip. LCP hosted và INP thực địa chưa đo. [Số đo trước/sau](PERFORMANCE_REPORT.md#u17--đo-lại-lcp-sau-khi-sửa-trang-đăng-nhập)
+
+## 2026-12-06 · V3 U17 tích hợp và bàn giao
+
+- **PASS · Local.** Chuỗi 16 migrations, Mailpit, xác nhận đa tab, role Admin, OTP native, hồ sơ, avatar và Chrome E2E từ soạn khóa đến kết quả quiz. Vitest 169/169 trong 20 file. Nginx phục vụ production artifact, có header đúng cho callback và Service Worker trả trang offline khi dừng server.
+- **FAIL trước sửa → PASS local · Khóa Admin được duyệt.** Guard cũ trả lỗi ngay cả khi người vận hành cần khóa một Admin được duyệt. Migration tiến tới cho phép thao tác Auth ban ở tài khoản đó và giữ bảo vệ root. JWT đã cấp của Admin bị khóa mất quyền RPC. [Migration](../supabase/migrations/20261206000100_allow_trusted_ban_for_delegated_admin.sql)
+- **FAIL · Mốc tham khảo LCP 2,5 s trên login lab.** Hai mẫu V3 đạt 3,789 và 3,252 s, CLS 0. Field INP chưa đo. Build vẫn cảnh báo main chunk lớn. [Báo cáo hiệu năng](PERFORMANCE_REPORT.md#v3-u17--lighthouse-cho-trang-đăng-nhập)
+- Đưa hai biến OTP hồ sơ vào Docker build, mở rộng Chrome runner hiện có cho fixture V3, cấu hình cổng và các kiểm tra viewport, màu, modal. Runbook nêu rõ trình tự migrations, Edge Function, Auth templates, Vercel và hoàn tác.
+- **BLOCKED · Phát hành hosted.** Cần staging, sender/inbox thật được phép, MFA và bản sao DB/Storage đã restore để xét duyệt. [Ma trận và lệnh thực tế](V3_TEST_REPORT.md#u17--tích-hợp-và-sẵn-sàng-phát-hành) · [Runbook](DEPLOYMENT.md#phát-hành-v3-u17)
+
+## 2026-12-06 · V3 U16 bảo mật mật khẩu và hồi quy
+
+- Hộp thoại hồ sơ dùng Recovery OTP do Supabase Auth tạo và xác minh. Giữ link xác nhận tài khoản và Recovery PKCE trước đó. Không có migration dữ liệu. Cờ OTP hồ sơ mặc định tắt đến khi cấu hình môi trường đích được nghiệm thu. [Luồng Auth](V3_AUTH_FLOW.md#u16--bảo-mật-mật-khẩu)
+- **PASS · Supabase local và Mailpit.** Đã đo nonce và OTP 6 chữ số, gọi trực tiếp API phiên mới/cũ, xác minh mật khẩu hiện tại, rate limit, mã hết hạn và dùng lại, thu hồi refresh sessions và tương thích với ba loại đăng ký. [Báo cáo](V3_TEST_REPORT.md#u16--đổi-mật-khẩu-và-hồi-quy)
+- **PASS · Chrome local.** Học viên dùng mã Mailpit để đổi mật khẩu, đóng phiên và đăng nhập lại. Hộp thoại vừa khung tại 360, 390, 768 và 1440 px. [Báo cáo](V3_TEST_REPORT.md#u16--đổi-mật-khẩu-và-hồi-quy)
+- **PASS · Repo.** Lint, format, typecheck, build và Vitest 169/169. Build có cảnh báo chunk trên 500 kB.
+- **NOT RUN · Hosted và hiệu năng.** Chưa gửi SMTP ra ngoài, đổi cấu hình hosted, thử MFA với Admin trên hosting, hoặc đo trước/sau. Tích hợp và ma trận U17 đầy đủ vẫn đang chờ xác minh. [Báo cáo](V3_TEST_REPORT.md#u16--đổi-mật-khẩu-và-hồi-quy)
+
+## 2026-12-06 · V3 U15 chỉnh sửa avatar
+
+- Giao diện chọn JPEG/PNG/WebP, xem trước và cắt vuông bằng bàn phím. Lưu qua Edge Function kiểm tra ảnh thật, ảnh mới cập nhật ở hồ sơ, header và sidebar. Xóa ảnh đưa hồ sơ trở lại chữ cái đầu. [Thiết kế](V3_PROFILE_SCHEMA.md#u15--thao-tác-avatar)
+- **PASS · Supabase local.** Migration U15 và Edge Function thử thành công cho ba vai trò, xác minh metadata, MIME giả, URL hết hạn, quyền truy cập chéo và thay/xóa ảnh an toàn. [Báo cáo U15](V3_TEST_REPORT.md#u15--tải-lên-và-chỉnh-sửa-avatar)
+- **PASS · Chrome local.** PNG, WebP, JPEG, bàn phím, hủy trước khi lưu, giữ ảnh khi upload lỗi, thử lại, đồng bộ và tải lại trên ba portal. [Báo cáo U15](V3_TEST_REPORT.md#u15--tải-lên-và-chỉnh-sửa-avatar)
+- **PASS · Repo.** Lint, format, typecheck, build và 168/168 test. Migration và Edge Function được xác minh local. Triển khai hosted chưa chạy.
+
+## 2026-12-05 · V3 U14 hồ sơ theo vai trò
+
+- Thêm `/student/profile`, `/instructor/profile`, `/admin/profile`; `/profile` thay lịch sử bằng route theo role đã xác minh. Student và Instructor có nhóm trường riêng, sửa/lưu/hủy, cảnh báo thay đổi chưa lưu và số liệu thật chỉ đọc. Admin có ảnh đại diện, email Auth chỉ đọc và cổng recovery khi đã bật. [Schema hồ sơ](V3_PROFILE_SCHEMA.md#u14--schema-và-ranh-giới-đã-triển-khai)
+- **PASS · Migration và API local.** Hai migration U14 áp dụng vào Supabase Docker. Kiểm thử chéo chủ sở hữu, role tampering, lưu và xóa trường, số liệu thực, projection công khai, ảnh riêng và quyền Admin. Sinh kiểu TS từ schema public local và đối chiếu các chữ ký mới. [Báo cáo U14](V3_TEST_REPORT.md#u14--hồ-sơ-theo-vai-trò)
+- **PASS · Chrome local.** Student lưu, tải lại, hủy chỉnh sửa, tải ảnh bìa và reflow. Instructor lưu hồ sơ và xác thực URL. Admin tải ảnh đại diện, giữ email chỉ đọc và mở recovery qua một lượt đăng xuất. [Báo cáo U14](V3_TEST_REPORT.md#u14--hồ-sơ-theo-vai-trò)
+- **PASS · Kiểm tra repo.** Lint, format, typecheck, Vitest 164/164 và build đạt. Migration đã được diễn tập local.
+
+## 2026-12-05 · V3 U13 nền động cho portal
+
+- Ba vai trò dùng cùng component nền, có palette riêng và áp dụng trên hồ sơ, dashboard và màn hình học. Route con không remount layout khi điều hướng. Nền chuyển sang tĩnh trên màn hình nhỏ hoặc khi thiết bị yêu cầu giảm chuyển động. Nút topbar lưu bật/tắt theo tài khoản. [Quyết định](DECISIONS.md#v3-u13--nền-dùng-chung-cho-portal)
+- Đối chiếu Fe_skill tại `3540e15924d7c653101ae8d4e47df546a7615491`. Dùng token theo layer, bề mặt học liệu/bảng đục, hiệu ứng tiết chế và hỗ trợ giảm chuyển động. Palette theo vai trò xuất phát từ yêu cầu U13. [Nguồn](V3_PLAN.md#nguồn-fe_skill-đã-đối-chiếu)
+- **PASS · Chrome và kiểm tra repo.** Ba vai trò, bề mặt video/nền tối, thiết lập chuyển động, focus menu, lint, format, typecheck, Vitest 163/163 và build đạt. Lighthouse và hồ sơ render có số đo trước/sau trên dashboard local. [Kiểm thử](V3_TEST_REPORT.md#u13--nền-động-cho-portal) · [Hiệu năng](PERFORMANCE_REPORT.md#v3-u13--dashboard-đã-đăng-nhập)
+
+## 2026-12-05 · V3 U12 xác nhận email và mở portal
+
+- Mẫu signup tiếng Việt dùng token-hash ở fragment. Người dùng có thể mở bằng tab khác và xác nhận chủ động. AuthProvider kiểm tra phiên, UUID, Gmail và quyền từ server trước khi mở dashboard hoặc trang chờ duyệt. Callback PKCE giữ cho link cũ và khôi phục. [Luồng Auth](V3_AUTH_FLOW.md#u12--callback-và-định-tuyến)
+- **PASS · Supabase local và Chrome.** Mailpit nhận đúng thư, link mở trước khi bấm chưa xác nhận email, Student/Instructor vào portal qua tab khác, Admin chờ duyệt vào đúng trang rồi mở portal sau quyết định của server. Link dùng lại, hết hạn hoặc không khớp Gmail bị từ chối cấp phiên. Tab đang đăng nhập giữ nguyên tài khoản. [Bằng chứng](V3_TEST_REPORT.md#u12--xác-nhận-email-và-mở-portal)
+- **PASS · Kiểm tra repo.** Lint, format, typecheck, Vitest 162/162 và build đạt. Nginx Docker trả đúng SPA fallback và header callback.
+- **NOT RUN · Gmail thật và hosted.** Chưa thay template trên production. Cần owner xác nhận origin, sender và hộp thư kiểm thử trước khi chuyển mẫu. [Thiết lập email](EMAIL_SETUP.md#u12--mẫu-thư-đăng-ký-v3)
+
+## 2026-12-05 · V3 U11 đăng ký và duyệt Admin
+
+- Đã thêm trang chọn đăng ký, ba form, trang trạng thái yêu cầu và hàng đợi duyệt của Admin. Login chung và xác nhận PKCE hiện tại tiếp tục hoạt động theo hợp đồng V2. [Luồng Auth](V3_AUTH_FLOW.md)
+- **PASS · Supabase local.** Migration U11 áp dụng trên V2 với tài khoản đã tạo trước đó. Mailpit và các yêu cầu API kiểm tra Gmail đã xác minh, giữ role cũ, phân quyền chờ duyệt, quyết định và audit. [Bằng chứng](V3_TEST_REPORT.md#u11--đăng-ký-và-duyệt-admin)
+- **PASS · Kiểm tra repo và browser.** Lint, format, typecheck, Vitest 148/148 và build đều đạt. Chrome kiểm tra form tại 375/768/1440 px và đăng nhập thật trên backend local cho Admin gốc, yêu cầu được duyệt và yêu cầu bị từ chối.
+- **BLOCKED · Hosted.** U11 chưa áp dụng lên remote. Cần owner duyệt chuyển đổi frontend và backend, xác minh thủ công Admin gốc và cổng Instructor. Kiểm thử gửi Gmail thật và CAPTCHA ngoài phạm vi thử local.
+
+## 2026-12-05 · Audit lại U10
+
+- **PASS · Hồ sơ U10.** Đối chiếu lại source, Fe_skill và Supabase chỉ đọc. Bổ sung quy tắc rollback khi đã gửi link token-hash và xử lý brief trước khi chia sẻ công khai. Chưa có Admin active trên production. Giữ thay đổi trong phạm vi tài liệu và dừng ở U10. [Audit](V3_TEST_REPORT.md#audit-lại-u10)
+- **PASS · Kiểm tra lại.** Lint, format mặc định, typecheck, build, 144/144 test và format riêng năm tài liệu V3 đều đạt. [Kết quả](V3_TEST_REPORT.md#audit-lại-u10)
+
+## 2026-12-05 · Sửa format sau U10
+
+- **PASS · `npm.cmd run format:check`.** Prettier giữ kiểu xuống dòng LF hoặc CRLF của working tree, tương thích Git for Windows. Bổ sung một dòng trống trước danh sách tài liệu tham khảo trong brief V3. [Kết quả](V3_TEST_REPORT.md#u10--sửa-format-toàn-repo)
+
+## 2026-12-05 · V3 U10 audit và kế hoạch
+
+- **PASS.** Kiểm tra route, SDK, Auth/PKCE, profile, RLS/Storage/PWA, source Fe_skill và production chỉ đọc. Lập kế hoạch tương thích dữ liệu và rollout U11–U17. U10 chỉ thay tài liệu. [Kế hoạch](V3_PLAN.md) · [Báo cáo U10](V3_TEST_REPORT.md)
+- **Đối chiếu nghiệm thu.** Bổ sung bảng route V2 cần giữ, cặp khóa ngoại phải so sánh trước/sau migration, điều kiện dừng và rollback khi đã có nhiều Admin. Làm rõ bằng chứng owner cần duyệt cho Auth, SMTP, Storage và quyền root. [Auth](V3_AUTH_FLOW.md#hợp-đồng-route-v2-cần-giữ-khi-chuyển-đổi) · [Hồ sơ](V3_PROFILE_SCHEMA.md#điều-kiện-dừng-và-đối-soát-dữ-liệu) · [Bảo mật](V3_SECURITY.md)
+- **PASS.** Lint, typecheck, build và 144/144 test đạt. **FAIL.** Format toàn repo báo xuống dòng Windows và định dạng brief V3 có sẵn. **NOT RUN.** Local Supabase, browser E2E và OTP thực tế. Dừng ở U10.
+
+## 2026-12-05 · Mở đăng ký Học viên production
+
+- **PASS · Supabase Auth.** Theo yêu cầu owner, bật `auth.enable_signup` trên production sau khi xác minh cấu hình dự trữ Admin và trạng thái email của identity dự trữ. Confirm email, Site URL và callback HTTPS vẫn được xác minh. Cờ Giảng viên vẫn tắt. Không cấp quyền Admin trong thao tác này.
+
+## 2026-12-05 · Thiết lập Auth production
+
+- **PASS · Cấu hình.** Gmail SMTP xác thực qua STARTTLS. Supabase chấp nhận custom SMTP, Site URL production, allowlist `/auth/callback` và hai mẫu thư tiếng Việt. Confirm email vẫn bật. Auth scope của browser vẫn đóng đăng ký công khai trong lúc xác minh.
+- **BLOCKED · Xác nhận Admin.** Đã đặt địa chỉ dự trữ trong DB private, tạo identity chờ xác nhận đúng UUID đã cho phép và gửi một thư qua Supabase Auth. `confirmation_sent_at` đã có, `email_confirmed_at` chưa có ở lượt kiểm tra đầu tiên. Chờ chủ hộp thư xác nhận trước khi gọi bootstrap. [Hướng dẫn Auth](AUTH_V2.md)
+
+## 2026-12-05 · V2 thay bản production trên Vercel
+
+- **PASS · Vercel production.** Cập nhật hai biến Supabase công khai tại project `learn_hub` hiện có, build từ commit `16a4443` và kiểm tra trước khi promote. Domain `learnhub-omega.vercel.app` đã phục vụ V2 và trỏ đúng Supabase hosted. Trang chủ, catalog, deep link Instructor và callback trả HTTP 200. Auth callback giữ `no-store` và `no-referrer`. [Báo cáo](UPGRADE_V2_TEST_REPORT.md#v2-trên-vercel-production)
+- **NOT RUN · Auth đầy đủ.** Signup vẫn đóng theo kế hoạch migration. Chưa bootstrap Admin, kiểm thử Gmail, media có URL ký hoặc E2E ba vai trò trên hosted.
+
+## 2026-12-05 · Migration Supabase hosted
+
+- **PASS · Supabase mới.** CI của `16a4443` đạt. Supabase CLI xác minh project ref đích, ledger trống, 0 Auth users, 0 bảng public và 0 object Storage. `db push --dry-run` liệt kê đủ 11 migration. Đã xuất schema public dạng declarative, tạm đóng signup qua Auth và áp dụng đủ 11 migration. `db dump` cần Docker nên không hoàn tất. Bản xuất schema là mốc trước migration, chưa thử restore.
+- **PASS · Smoke chỉ đọc.** PostgreSQL ghi 11 migration và 13 bảng public bật RLS. API anonymous của catalog trả HTTP 200 và dữ liệu rỗng. Kiểm tra quyền cho thấy anonymous không đọc được quiz keys và client authenticated không gọi được RPC đổi role cũ. **BLOCKED · Phát hành đầy đủ.** Chờ bootstrap Admin, xác minh SMTP/callback trên domain đích và thêm nội dung đã publish. Chưa tạo deployment Vercel. [Báo cáo V2](UPGRADE_V2_TEST_REPORT.md#triển-khai-schema-supabase-hosted)
+
 ## 2026-12-04 · Audit sau U09
 
 - **FAIL trước sửa, PASS sau sửa.** HTTP smoke trên Docker tái hiện `/assets` không trả 404. Nginx trả 404 cho prefix tĩnh trần, cả dạng có slash cuối, sau bản sửa. SPA, header Auth, log và danh sách precache vẫn đạt.

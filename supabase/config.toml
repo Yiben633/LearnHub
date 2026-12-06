@@ -14,11 +14,22 @@ enabled = true
 enable_signup = true
 enable_anonymous_sign_ins = false
 site_url = "http://127.0.0.1:5173"
-additional_redirect_urls = ["http://127.0.0.1:5173/auth/callback", "http://localhost:5173/auth/callback"]
+additional_redirect_urls = [
+  "http://127.0.0.1:5173/auth/callback",
+  "http://127.0.0.1:5173/auth/confirm",
+  "http://localhost:5173/auth/callback",
+  "http://localhost:5173/auth/confirm",
+  "http://127.0.0.1:5173/reset-password",
+  "http://localhost:5173/reset-password",
+]
 minimum_password_length = 8
 
 [auth.email]
 enable_confirmations = true
+secure_password_change = true
+require_current_password = true
+otp_length = 6
+otp_expiry = 600
 max_frequency = "60s"
 
 [auth.email.template.confirmation]
@@ -28,6 +39,10 @@ content_path = "./supabase/templates/confirmation.html"
 [auth.email.template.recovery]
 subject = "Đặt lại mật khẩu LearnHub"
 content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.reauthentication]
+subject = "Mã xác nhận đổi mật khẩu LearnHub"
+content_path = "./supabase/templates/reauthentication.html"
 
 [auth.sms]
 enabled = false
@@ -45,3 +60,6 @@ sender_name = "LearnHub"
 
 [storage]
 enabled = true
+
+[functions.profile-avatar]
+verify_jwt = true

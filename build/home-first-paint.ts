@@ -1,19 +1,25 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import type { Plugin } from 'vite';
 
+import { ToastProvider, ToastViewport } from '../src/components/ui/toast.tsx';
+import {
+  LoginIntro,
+  LoginPlaceholder,
+} from '../src/features/auth/pages/login-intro.tsx';
 import {
   HomeCategoriesHeading,
   HomeHero,
 } from '../src/features/courses/components/home-hero.tsx';
 import { heroImageSizes } from '../src/features/courses/hero-image-sizes.ts';
+import { AuthFrame } from '../src/layouts/auth-layout.tsx';
 import { PublicFrame } from '../src/layouts/public-frame.tsx';
 
 const preloadMarker = '<!-- home-image-preload -->';
 const frameMarker = '<!-- home-first-paint -->';
 
-export function homeFirstPaint(): Plugin {
+export function homeFirstPaint(recoveryEnabled = false): Plugin {
   return {
     name: 'learnhub-home-first-paint',
     apply: 'build',
@@ -58,6 +64,26 @@ export function homeFirstPaint(): Plugin {
             }),
           ),
         );
+        const loginFrame = renderToString(
+          createElement(
+            StaticRouter,
+            { location: '/login' },
+            createElement(
+              ToastProvider,
+              { duration: 5000 },
+              createElement(
+                AuthFrame,
+                null,
+                createElement(
+                  LoginIntro,
+                  null,
+                  createElement(LoginPlaceholder, { recoveryEnabled }),
+                ),
+              ),
+              createElement(ToastViewport),
+            ),
+          ),
+        );
 
         return html
           .replace(entry[0], '')
@@ -78,9 +104,11 @@ if (location.pathname === '/') {
           .replace(
             frameMarker,
             `<template id="home-first-paint">${frame}</template>
+<template id="login-first-paint">${loginFrame}</template>
 <script>
 (() => {
   const homeTemplate = document.getElementById('home-first-paint');
+  const loginTemplate = document.getElementById('login-first-paint');
   let started = false;
   function launch() {
     if (started) return;
@@ -93,9 +121,16 @@ if (location.pathname === '/') {
   }
   if (location.pathname !== '/') {
     homeTemplate.remove();
+    if (location.pathname === '/login' || location.pathname === '/login/') {
+      const root = document.getElementById('root');
+      root.dataset.loginFirstPaint = '';
+      root.append(loginTemplate.content);
+    }
+    loginTemplate.remove();
     launch();
     return;
   }
+  loginTemplate.remove();
   const homeRoot = document.getElementById('root');
   homeRoot.dataset.homeFirstPaint = '';
   homeRoot.append(homeTemplate.content);

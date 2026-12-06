@@ -17,7 +17,9 @@ import {
   getOrCreateLocalCategory,
 } from './local-categories.mjs';
 
-const root = 'http://127.0.0.1:5173';
+const appPort = Number(process.env.LEARNHUB_E2E_PORT ?? 5173);
+assert.ok(Number.isInteger(appPort) && appPort >= 1024 && appPort <= 65535);
+const root = `http://127.0.0.1:${appPort}`;
 const backend =
   process.env.LEARNHUB_LOCAL_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 assert.match(backend, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -53,6 +55,7 @@ let chrome,
   socket,
   serial = 0;
 const inflight = new Map();
+const browserExceptions = [];
 let stage = 'start';
 async function until(fn, label) {
   for (let i = 0; i < 300; i++) {
@@ -88,6 +91,23 @@ async function js(expression) {
 }
 async function goto(path) {
   await cdp('Page.navigate', { url: new URL(path, root).href });
+}
+async function checkViewports() {
+  for (const width of [360, 390, 768, 1440]) {
+    await cdp('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await until(
+      () =>
+        js(
+          `innerWidth === ${width} && document.documentElement.scrollWidth <= innerWidth`,
+        ),
+      `no horizontal overflow at ${width}px`,
+    );
+  }
 }
 async function view(path, title) {
   await until(
@@ -190,6 +210,7 @@ async function actor(name, role) {
     user_metadata: {
       full_name: 'Demo ' + name + ' ' + suffix,
       requested_role: role,
+      terms_version: 'learnhub-registration-v1',
     },
   });
   assert.ok(
@@ -280,7 +301,7 @@ try {
   process.env.NODE_ENV = 'development';
   server = await createServer({
     logLevel: 'error',
-    server: { host: '127.0.0.1', port: 5173, strictPort: true },
+    server: { host: '127.0.0.1', port: appPort, strictPort: true },
   });
   await server.listen();
   chrome = spawn(
@@ -317,12 +338,30 @@ try {
   });
   socket.addEventListener('message', (evt) => {
     const msg = JSON.parse(evt.data);
+    if (msg.method === 'Runtime.exceptionThrown')
+      browserExceptions.push(msg.params.exceptionDetails.text);
     const cb = inflight.get(msg.id);
     if (cb) {
       inflight.delete(msg.id);
       cb(msg);
     }
   });
+  await cdp('Runtime.enable');
+  stage = 'public forms';
+  for (const [path, heading] of [
+    ['/register/student', 'Đăng ký'],
+    ['/register/instructor', 'Đăng ký giảng viên'],
+    ['/register/admin', 'Đăng ký quản trị viên'],
+    ['/login', 'Đăng nhập'],
+  ]) {
+    await goto(path);
+    await view(path, heading);
+    assert.equal(
+      await js('document.querySelector("main select[name=role]") === null'),
+      true,
+    );
+    await checkViewports();
+  }
 
   stage = 'fixtures';
   const a = await actor('instructor-a', 'instructor');
@@ -339,6 +378,7 @@ try {
   await goto(create);
   await logIn(a.email);
   await view(create, 'Tạo khóa học');
+  await checkViewports();
   stage = 'draft';
   await click('Tạo bản nháp');
   await see('Nhập tiêu đề.');
@@ -481,7 +521,21 @@ try {
   await view('/login', 'Đăng nhập');
   await useBrowserSession(admin.session);
   await view('/admin/courses/' + id, title);
+  await checkViewports();
   await click('Duyệt và xuất bản');
+  await until(
+    () =>
+      js(`(() => {
+        const dialog = document.querySelector('[role=alertdialog], [role=dialog]');
+        const button = [...(dialog?.querySelectorAll('button') ?? [])]
+          .find((item) => item.textContent.trim() === 'Xác nhận duyệt');
+        const box = button?.getBoundingClientRect();
+        return Boolean(box && button.contains(document.elementFromPoint(
+          box.left + box.width / 2, box.top + box.height / 2
+        )));
+      })()`),
+    'review action is above the portal background',
+  );
   await click('Xác nhận duyệt');
   await see('Đã xuất bản');
   assert.equal((await rpc(anon, 'get_public_course', arg)).title, title);
@@ -543,6 +597,33 @@ try {
   const lesson = await until(
     () => js('location.pathname.startsWith("/learn/") && location.pathname'),
     'learning URL',
+  );
+  await checkViewports();
+  await cdp('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  });
+  await until(
+    () =>
+      js(
+        '(() => { const background = document.querySelector(".authenticated-background"); return background && getComputedStyle(background, "::before").animationName === "none"; })()',
+      ),
+    'portal respects reduced motion',
+  );
+  await cdp('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+  });
+  await until(
+    () =>
+      js('getComputedStyle(document.documentElement).colorScheme === "dark"'),
+    'portal dark scheme',
+  );
+  await cdp('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: 'light' }],
+  });
+  await until(
+    () =>
+      js('getComputedStyle(document.documentElement).colorScheme !== "dark"'),
+    'portal light scheme',
   );
   await view(lesson, 'Bài học thứ hai');
   await see('0/2 bài hoàn thành');
@@ -629,6 +710,7 @@ try {
   await view('/instructor/courses/' + id + '/students', 'Học viên · ' + title);
   await see(student.displayName);
   await see('100% · Đạt');
+  assert.equal(browserExceptions.length, 0, 'Unhandled browser exceptions');
   console.log(
     'PASS browser Instructor authoring → Admin approval → Student enrollment → 50% progress persists → server grades quiz → result persists.',
   );

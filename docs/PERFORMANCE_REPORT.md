@@ -1,5 +1,18 @@
 # LearnHub · Báo cáo hiệu năng
 
+## V3 U13 · Dashboard đã đăng nhập
+
+Dùng Chrome headless trên Windows, Lighthouse 13.6.0 và hai production build từ trước/sau U13. Lighthouse User Flow chạy trên `/student/dashboard` với session Supabase local trong tab. Cả hai build dùng HTTPS loopback, viewport 1440×900, browser context tách biệt cho từng lượt và `throttlingMethod: provided`. Đăng nhập trước mỗi lượt và giữ storage để duy trì phiên, nên đây là navigation sau đăng nhập. Mỗi bản có hai mẫu. Phép đo chỉ áp dụng cho dữ liệu tổng hợp tại máy này.
+
+Qua CDP `Performance.getMetrics`, lấy chênh lệch `LayoutCount`, `RecalcStyleCount` và `ScriptDuration` trong cửa sổ idle 5 giây sau khi dashboard đã ổn định. Đây là hồ sơ render của trình duyệt. React DevTools Profiler, field INP và mức tiêu thụ pin trên thiết bị thật chưa được đo. Kết quả JSON nằm trong thư mục local `%TEMP%\learnhub-u13-qa-20261205`.
+
+- **LCP** trung vị 1.804 → 443 ms. Hai mẫu trước 2.467 và 1.141 ms, hai mẫu sau 600 và 285 ms.
+- **TBT** trung vị 56 → 0 ms. **CLS** bằng 0 ở cả bốn lượt. Audit Lighthouse về tương phản đạt ở cả bốn lượt.
+- **Hồ sơ render idle** có 0 layout và 0 ms JavaScript ở cả hai bản. Bản sau có hai CSS animation và hai lần tính lại style, tổng 0,74 ms. Tổng task trình duyệt quan sát được là 12,48 → 34,11 ms trong cửa sổ 5 giây.
+- **Bundle chính** tăng từ 794,61 lên 796,35 kB, hoặc 233,40 lên 233,92 kB gzip. CSS tăng từ 8,91 lên 9,70 kB gzip. Cảnh báo chunk vượt 500 kB vẫn xuất hiện.
+
+Các mẫu Lighthouse ít và dao động giữa các lượt. Mức giảm LCP quan sát được chưa đủ để quy cho nền U13 hoặc dự báo hiệu năng trên production.
+
 ## U08 · Lighthouse production local · 2026-12-04
 
 Lighthouse 13.6.0 và Chrome Headless 158.0.0.0 chạy trên production build phục vụ qua HTTPS loopback, gzip cho mã tĩnh và Supabase local qua proxy. Profile mobile mô phỏng có RTT 150 ms và CPU chậm 4 lần. Mỗi lượt là một cold navigation. Ba lượt Home chạy qua hai phiên kiểm thử trên cùng máy với cùng artifact và cấu hình lab. Hai RPC public và ảnh WebP hero trả HTTP 200 ở cả ba lượt.
@@ -79,3 +92,32 @@ Waterfall cũ chỉ phát hiện ảnh hero sau JavaScript. Preload độc lập
 Ba lượt bản cuối đều tải một ảnh WebP 768 px và hai RPC catalog thành công. Một lượt production tại `/login` xác nhận tải chunk Auth và không yêu cầu ảnh hero. Chrome giữ bundle tại viewport 375 px để kiểm tra ảnh, kích thước và focus qua lúc khởi động. Trang chủ giữ sẵn chỗ cho thanh cuộn để tránh đổi chiều rộng. HTML production tăng từ 0,83 kB lên 6,80 kB trước gzip, tương ứng 0,40 lên 2,35 kB theo gzip của Vite. Chunk vào có cấu hình local tăng từ 770,43 lên 771,05 kB trước gzip. TBT trung vị tăng 348 ms trong đợt này. Field LCP, INP và truy cập trên hosting chưa chạy.
 
 Các file Lighthouse JSON của đợt này nằm ngoài repo ở `%TEMP%\learnhub-lcp-followup-before-1.json` đến `-3.json` và `%TEMP%\learnhub-lcp-final-after-1.json` đến `-3.json`. Lượt kiểm tra Login nằm ở `%TEMP%\learnhub-lcp-final-login-1.json`.
+
+## V3 U17 · Lighthouse cho trang đăng nhập
+
+Đo production build V2 tại `16a4443` và V3 workspace trên cùng máy, cùng trình duyệt Chrome headless, Lighthouse 13.6.0 và profile mobile mặc định. Cả hai build dùng cùng cấu hình HTTPS tổng hợp trên loopback. Route đo là `/login` ở trạng thái chưa đăng nhập. Chạy xen kẽ hai mẫu cho mỗi build qua Vite Preview. Mỗi mẫu dùng Chrome mới. Phép đo không bao gồm backend thật, dữ liệu portal hoặc SMTP.
+
+| Build | Mẫu | LCP (s) | CLS | TBT (ms) |
+| ----- | --- | ------- | --- | -------- |
+| V2    | 1   | 3,815   | 0   | 1.431    |
+| V2    | 2   | 3,448   | 0   | 866      |
+| V3    | 1   | 3,789   | 0   | 1.249    |
+| V3    | 2   | 3,252   | 0   | 351      |
+
+LCP trung bình của hai mẫu là 3,632 s ở V2 và 3,521 s ở V3. Cả hai mẫu V3 đều vượt mốc tham khảo 2,5 s. Độ dao động giữa lượt đo lớn hơn chênh lệch trung bình LCP giữa hai bản. Chunk chính của V2 là 787,05 kB, gzip 231,17 kB. Chunk chính của V3 là 807,47 kB, gzip 237,08 kB. V3 bật code recovery trong bản đo. **NOT RUN** cho INP field/p75 và phép đo performance toàn portal ở U17.
+
+Artifact Lighthouse JSON lần chạy nằm ngoài repo trong `%TEMP%\learnhub-u17-perf-20261206`.
+
+## U17 · Đo lại LCP sau khi sửa trang đăng nhập
+
+**PASS local.** Trung vị LCP của `/login` giảm từ **3.569 ms** xuống **937 ms**, tương đương **73,7%**. Cả ba mẫu bản sửa đều dưới 2.500 ms. Đo xen kẽ trên production artifacts trước/sau của V3, Vite Preview, Chrome headless mới ở mỗi lượt và Lighthouse 13.6.0 mobile mô phỏng. Hai artifact dùng cùng cấu hình Supabase HTTPS tổng hợp trên loopback. [Phương pháp phân tích LCP](https://web.dev/articles/optimize-lcp/)
+
+| Lượt | LCP trước (ms) | LCP sau (ms) | TBT trước (ms) | TBT sau (ms) | CLS trước/sau |
+| ---- | -------------- | ------------ | -------------- | ------------ | ------------- |
+| 1    | 3.757          | 937          | 1.183          | 1.067        | 0 / 0         |
+| 2    | 3.569          | 789          | 850            | 1.006        | 0 / 0         |
+| 3    | 3.485          | 1.073        | 678            | 1.485        | 0 / 0         |
+
+Phần tử LCP là đoạn mô tả của trang đăng nhập. Bản trước cần JavaScript và chunk route để tạo phần tử này. Bản sửa dựng khung HTML công khai tại build và hydrate lại cùng DOM. Chrome xác nhận đoạn mô tả giữ nguyên node khi biểu mẫu xuất hiện, focus giữ ở liên kết đang dùng và form báo lỗi với đầu vào không hợp lệ. Đã thử ở 360, 390, 768 và 1440 px, gồm đường dẫn `/login/`. Biểu mẫu chỉ có mặt sau khi Auth kiểm tra phiên. [Build hook](../build/home-first-paint.ts) · [Điểm khởi chạy React](../src/main.tsx)
+
+TBT trung vị tăng từ 850 lên 1.067 ms trong ba mẫu. Bundle chính tăng từ 237,08 lên 253,88 kB gzip khi đưa route đăng nhập vào bundle khởi động. Số đo xác nhận cải thiện LCP, còn INP thực địa và LCP trên Vercel chưa đo. Artifact JSON của lần chạy cuối nằm tại `%TEMP%\learnhub-login-lcp-20261206` với tiền tố `baseline-final-` và `current-final-`.

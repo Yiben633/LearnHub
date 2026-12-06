@@ -48,6 +48,29 @@ describe('production home HTML hook', () => {
     expect(result).toEqual(expect.stringMatching(/<nav[^>]+\bbg-primary\b/));
   });
 
+  it.each([false, true])(
+    'renders a public login preview without a credential form (recovery %s)',
+    (recoveryEnabled) => {
+      const hook = homeFirstPaint(recoveryEnabled).transformIndexHtml;
+      if (!hook || typeof hook === 'function')
+        throw new Error('Expected an ordered HTML hook');
+
+      const output: unknown = Reflect.apply(hook.handler, undefined, [
+        html,
+        context,
+      ]);
+      const login = String(output).match(
+        /<template id="login-first-paint">([\s\S]+?)<\/template>/,
+      )?.[1];
+
+      expect(login).toContain('Dùng email và mật khẩu');
+      expect(login).toContain('href="/register/student"');
+      expect(login?.includes('href="/forgot-password"')).toBe(recoveryEnabled);
+      expect(login).not.toMatch(/<(?:form|input)\b/);
+      expect(output).toContain("location.pathname === '/login/'");
+    },
+  );
+
   it.each([preloadMarker, frameMarker])(
     'rejects a build missing %s',
     (marker) => {

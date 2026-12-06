@@ -1,5 +1,53 @@
 # LearnHub requirements traceability
 
+## V3 U15
+
+- **PROFILE/AVATAR · PASS local.** Nguồn JPEG/PNG/WebP, chọn vùng cắt vuông, hủy, thử lại và xóa. Cùng avatar được dùng trong hồ sơ, thanh trên và menu theo tài khoản. [Trình cắt](../src/features/profile/avatar-uploader.tsx)
+- **SEC/STORAGE · PASS local.** Tạo avatar qua Edge Function đã xác minh JWT và pixel. RLS giữ quyền đọc/xóa theo UUID, Admin thường bị từ chối truy cập ảnh người khác. URL ký hết hạn và ảnh lỗi giữ tham chiếu cũ. [Báo cáo U15](V3_TEST_REPORT.md#u15--tải-lên-và-chỉnh-sửa-avatar)
+
+## V3 U14
+
+- **UX/PROFILE · PASS local.** Ba route theo role đọc từ Auth, form sửa trường phù hợp, thống kê server chỉ đọc và dữ liệu riêng theo chủ tài khoản. Trang Admin giới hạn ảnh đại diện, email Auth và bảo mật. [Giao diện](../src/features/profile/profile-page.tsx)
+- **SEC/RLS · PASS local.** RPC kiểm tra UUID và vai trò, bỏ qua mọi đường gán trực tiếp role hoặc trạng thái. RLS Storage giới hạn ảnh theo chủ sở hữu. Catalog chỉ lấy tên hiển thị giảng viên từ projection khóa đã xuất bản. [Kiểm thử API](../supabase/scripts/private-profile-local.mjs)
+
+## V3 U13
+
+- **UX-01 · PASS local.** Một nền theo vai trò trong khung đã xác thực, dùng lại giữa dashboard, hồ sơ, khóa học, bài học và quiz. Giao diện công khai và xác thực nằm ngoài khung này. [Route](../src/app/router/app-routes.tsx) · [Nền CSS](../src/components/common/authenticated-background.css)
+- **UX-01/A11Y · PASS local.** `prefers-reduced-motion`, con trỏ cảm ứng, viewport nhỏ và tab ẩn đều có đường xử lý. Nút bật/tắt giữ thiết lập cho đúng tài khoản trên trình duyệt. Lớp trang trí ẩn khỏi cây trợ năng và có `pointer-events: none`. [Cài đặt](../src/features/auth/use-portal-motion.ts) · [Báo cáo U13](V3_TEST_REPORT.md#u13--nền-động-cho-portal)
+
+## V3 U12
+
+- **AUTH/UX · PASS local.** `/auth/check-email` che Gmail, gửi lại theo yêu cầu và có đường dùng email khác. `/auth/confirm` xác nhận chủ động rồi tự vào portal bằng phiên Supabase thật nếu UUID và quyền server khớp. Admin chưa duyệt vào trang chờ. [Báo cáo](V3_TEST_REPORT.md#u12--xác-nhận-email-và-mở-portal)
+- **SEC-01/SEC-02 · PASS local.** Token signup chỉ ở fragment/bộ nhớ. Trang xóa fragment, từ chối kiểu khác và check bất đồng Gmail với phiên cô lập. Tab đang có phiên không bị đổi tài khoản. Profile quyền được kiểm tra trước khi render portal. Cache phiên tiếp tục phân theo UUID. [Nguồn](../src/features/auth/pages/confirm-signup-page.tsx) · [Luồng Auth](V3_AUTH_FLOW.md#u12--callback-và-định-tuyến)
+- **EMAIL/DEPLOY · NOT RUN hosted.** Thư Mailpit đã được kiểm thử. Gmail thật, hạ tầng hosted và bộ quét mail của nhà cung cấp chờ lần nghiệm thu được duyệt.
+
+## V3 U11
+
+- **AUTH/UX · PASS local.** `/register` dẫn đến ba form độc lập. Login dùng chung. Vitest xác nhận validation Gmail và điều khoản, giữ intent theo route, chặn submit lặp và hiển thị trạng thái chờ/từ chối. [Kiểm thử U11](V3_TEST_REPORT.md#u11--đăng-ký-và-duyệt-admin)
+- **SEC-01/SEC-02 · PASS local.** Yêu cầu Admin tách khỏi quyền có hiệu lực. Mailpit và REST/RPC xác nhận chỉ Admin có phiên hợp lệ mới có thể duyệt danh tính đã xác minh. Signup trùng địa chỉ đã chuẩn hóa giữ role cũ. Metadata và direct profile update không tăng quyền. [Migration](../supabase/migrations/20261205000100_admin_registration_requests.sql) · [Kiểm thử local](../supabase/scripts/admin-registration-local.mjs)
+- **DEPLOY · BLOCKED.** Nghiệm thu hosted chờ owner duyệt đích, tính sẵn sàng của Admin gốc, SMTP và thời điểm chuyển đổi signup.
+
+## V3 U10
+
+- **DOC-01/SEC-01/SEC-02/SEC-04/UX-01 · PASS audit và thiết kế.** Hồ sơ U10 đối chiếu runtime V2, schema/RLS, Storage, PWA và Fe_skill. Luồng đăng ký/PKCE, profile/avatar và OTP của V3 được lập kế hoạch theo phase. Chưa ghi nhận PASS triển khai V3. [Kế hoạch](V3_PLAN.md) · [Báo cáo](V3_TEST_REPORT.md)
+- **DOC-01/SEC-01 · Audit lại PASS sau bổ sung.** Kế hoạch rollback bao phủ link xác nhận đã gửi trước khi rollback và giữ yêu cầu xác minh Admin theo UUID. Supabase production chỉ được đọc. [Audit](V3_TEST_REPORT.md#audit-lại-u10)
+
+## Mở đăng ký Học viên production
+
+- **AUTH-01/SEC-01 · PASS cấu hình.** Bật đăng ký công khai Học viên với Confirm email và callback production. Chưa chạy đăng ký Học viên đầu-cuối. Cờ Giảng viên vẫn đóng. [Báo cáo](UPGRADE_V2_TEST_REPORT.md#mở-đăng-ký-học-viên-production)
+
+## Auth production sau cutover
+
+- **SEC-01 · PASS cấu hình, BLOCKED triển khai đầy đủ.** Site URL, callback HTTPS, custom SMTP và mẫu thư đã áp dụng. Supabase ghi nhận đã gửi thư xác nhận cho reserved Admin, chờ xác nhận trước khi cấp quyền. Đăng ký công khai vẫn đóng. [Báo cáo](UPGRADE_V2_TEST_REPORT.md#thiết-lập-auth-production)
+
+## V2 trên Vercel production
+
+- **OPS-01/SEC-04/UX-01 · PASS smoke HTTP.** Cùng project Vercel chuyển domain production hiện có sang commit V2 đã kiểm tra. Xác minh bundle, route, header callback và tài nguyên thiếu trên domain production. **NOT RUN.** Auth/Gmail, restore và E2E ba vai trò hosted vẫn được theo dõi riêng. [Bằng chứng](UPGRADE_V2_TEST_REPORT.md#v2-trên-vercel-production)
+
+## Triển khai schema Supabase hosted
+
+- **OPS-01/SEC-02/SEC-03 · PASS giới hạn schema.** Supabase mới nhận đủ 11 migration. Smoke hosted xác minh catalog HTTP 200, RLS bật trên 13 bảng public và quyền truy cập quiz keys, RPC đổi role cũ bị chặn như thiết kế. **BLOCKED · Phát hành đầy đủ.** Signup tạm đóng trong khi chờ xác minh Admin, Gmail SMTP, callback, dữ liệu ban đầu và deployment Vercel. [Bằng chứng](UPGRADE_V2_TEST_REPORT.md#triển-khai-schema-supabase-hosted)
+
 ## Audit sau V2 U09
 
 - **OPS-01/SEC-04 · Docker và cache. PASS sau sửa.** HTTP smoke tái hiện đường dẫn `/assets` không trả 404, rồi xác nhận các prefix gốc và tệp tĩnh thiếu 404 sau sửa. Deep link, header Auth, log và precache tĩnh tiếp tục đạt. Vercel và CI đạt kiểm tra tĩnh. [Bằng chứng](UPGRADE_V2_TEST_REPORT.md#audit-sau-u09)
@@ -271,6 +319,22 @@ Requirements come from the project brief and the [workspace prompt material](../
 - **PERF-01 · Web performance and public SEO · P06/P10.** Evidence: title/description metadata, route splitting, profiling and comparable before/after measurements, bundle sizes, and explicit metric limitations.
 - **OPS-01 · Docker, Vercel, and PWA · P11.** Evidence: container build/run, SPA deep-link refresh, manifest and Service Worker lifecycle, offline shell, hosting config and rollback runbook. Record live smoke evidence only after an authorized deployment.
 - **DOC-01 · Phase discipline and handoff · P01–12.** Evidence: requirements and design docs, phase verification logs, technical decisions, final user and reviewer documentation, and real test/performance reports.
+
+## V3 U16 · Mật khẩu và xác minh email
+
+- **SEC-01 · PASS local.** Kiểm thử trực tiếp Auth cho nonce phiên mới/cũ, mật khẩu hiện tại, mã gốc 6 chữ số, rate limit, hết hạn, dùng lại, mật khẩu cũ/mới, thu hồi refresh sessions và Recovery PKCE. [Probe](../supabase/scripts/password-authority-local.mjs)
+- **UX-02 · PASS RTL.** Hộp thoại trong portal, nhãn mã, focus, dán giữ số 0 đầu, đếm ngược gửi lại và đóng phiên portal sau đổi mật khẩu. [Auth tests](../src/features/auth/auth-flow.test.tsx)
+- **QA-01 · PASS Chrome local.** Student đổi mật khẩu bằng mã nhận qua Mailpit, kiểm tra kích thước hộp thoại ở bốn viewport và đăng nhập lại. [Báo cáo](V3_TEST_REPORT.md#u16--đổi-mật-khẩu-và-hồi-quy)
+- **OPS-01 · NOT RUN hosted.** Xác minh SMTP thật, rollout MFA và thử ảnh hưởng của cấu hình OTP chung trên project đích trước khi bật cờ. [Báo cáo](V3_TEST_REPORT.md)
+
+## V3 U17 · Tích hợp và phát hành
+
+- **QA-01, SEC-01, SEC-02, SEC-03 · PASS local.** Mailpit và Supabase xác nhận quyền Admin, callback, OTP, A/B, hồ sơ và avatar. Chrome E2E thực hiện soạn khóa đến kết quả quiz. Vitest 169/169. [Kết quả](V3_TEST_REPORT.md#u17--tích-hợp-và-sẵn-sàng-phát-hành)
+- **SEC-02 · FAIL trước sửa → PASS local.** Migration cho phép Auth khóa Admin được duyệt, từ chối khóa root và thu hồi quyền DB ngay cả với JWT đã cấp. [Migration](../supabase/migrations/20261206000100_allow_trusted_ban_for_delegated_admin.sql)
+- **UX-02 · PASS phạm vi thực thi.** Chrome kiểm 360/390/768/1440, bàn phím, reduced motion, sáng/tối, lớp modal và browser exception. Axe cho lesson/quiz cần xác minh contrast bổ sung. [Browser runner](../supabase/scripts/local-browser-e2e.mjs)
+- **SEC-04 · PASS local.** Production artifact chạy qua Nginx và Chrome dùng trang fallback sau khi ngắt server. Cache Storage chỉ chứa tài nguyên tĩnh công khai trong lượt chạy. [Báo cáo](V3_TEST_REPORT.md#u17--tích-hợp-và-sẵn-sàng-phát-hành)
+- **PERF-01 · FAIL trước sửa → PASS local.** Sau build HTML và hydration, 3/3 mẫu Lighthouse mobile tại `/login` đạt mốc 2,5 s, CLS 0. TBT trung vị tăng trong phép đo. INP thực địa chưa đo. [Lighthouse](PERFORMANCE_REPORT.md#u17--đo-lại-lcp-sau-khi-sửa-trang-đăng-nhập)
+- **OPS-01 · BLOCKED hosted.** Cần owner duyệt SMTP, MFA, backup/restore và staging smoke. [Runbook](DEPLOYMENT.md#phát-hành-v3-u17)
 
 ## Internship learning coverage
 
