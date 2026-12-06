@@ -2,6 +2,21 @@
 
 Tài liệu này ánh xạ các vị trí `[Chèn ảnh ...]` trong phần mô tả thực nghiệm vào screenshot đã có trong repository. Chỉ dùng ảnh có thật; mục chưa có ảnh được giữ là `TODO` để bổ sung sau khi chạy browser smoke test.
 
+## Danh mục ảnh
+
+Lưu ảnh theo nhóm để dễ tìm và chèn vào báo cáo:
+
+| Danh mục | Thư mục | Nội dung |
+| --- | --- | --- |
+| Học viên | `docs/screenshots/student/` | Dashboard, khóa học, bài học, tiến độ |
+| Bài kiểm tra | `docs/screenshots/quiz/` | Câu hỏi, nộp bài, kết quả |
+| Giảng viên | `docs/screenshots/instructor/` | Dashboard, course editor, curriculum |
+| Quản trị viên | `docs/screenshots/admin/` | Dashboard, người dùng, duyệt khóa học |
+| Hồ sơ và bảo mật | `docs/screenshots/profile/` | Hồ sơ, avatar, đổi/khôi phục mật khẩu |
+| Responsive và triển khai | `docs/screenshots/responsive/`, `docs/screenshots/deployment/` | Desktop/mobile và môi trường online |
+
+Tên file nên ghi viewport, ví dụ `student-dashboard-1440.png`, `student-dashboard-375.png`.
+
 ## Hình 4.8 — Giao diện học trực tuyến và theo dõi tiến độ
 
 **Vị trí trong nội dung:** sau đoạn mô tả học viên mở chương/bài giảng, đánh dấu hoàn thành và cập nhật tiến độ.
@@ -12,6 +27,12 @@ Tài liệu này ánh xạ các vị trí `[Chèn ảnh ...]` trong phần mô t
 
 Ảnh nên thể hiện curriculum theo section, video/text lesson, nút hoàn thành và progress bar. Không dùng ảnh dashboard thay thế.
 
+### Vị trí chèn ảnh tiến độ
+
+`TODO: docs/screenshots/student/lesson-progress-1440.png`
+
+Ảnh cần nhìn thấy phần trăm tiến độ, số bài đã hoàn thành/tổng số bài, bài đang học và nút **Đánh dấu hoàn thành**. Tiến độ phải lấy từ dữ liệu thật hoặc fixture được gắn nhãn rõ ràng.
+
 ## Hình 4.9 — Giao diện bài kiểm tra và kết quả học tập
 
 **Vị trí trong nội dung:** sau đoạn mô tả chọn đáp án, nộp bài và nhận kết quả.
@@ -21,6 +42,12 @@ Tài liệu này ánh xạ các vị trí `[Chèn ảnh ...]` trong phần mô t
 `TODO: docs/screenshots/learnhub-quiz-result-1440.png`
 
 Ảnh nên thể hiện câu hỏi single-choice, tiến độ câu hỏi, nút nộp và score/pass-fail sau khi server chấm.
+
+### Vị trí chèn ảnh tiến độ bài kiểm tra
+
+`TODO: docs/screenshots/quiz/quiz-progress-1440.png`
+
+Ảnh cần thể hiện câu hiện tại/tổng số câu, thanh tiến độ câu hỏi và trạng thái câu đã trả lời. Không hiển thị đáp án đúng trước khi nộp.
 
 ## Hình 4.10 — Giao diện tổng quan giảng viên
 
