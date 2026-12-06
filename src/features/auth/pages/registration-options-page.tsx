@@ -10,7 +10,6 @@ import { intendedDestination } from '../redirects';
 const registrationOptions = [
   { to: '/register/student', title: 'Đăng ký học viên' },
   { to: '/register/instructor', title: 'Đăng ký giảng viên' },
-  { to: '/register/admin', title: 'Đăng ký quản trị viên' },
 ] as const;
 
 export function RegistrationOptionsPage() {
@@ -32,7 +31,7 @@ export function RegistrationOptionsPage() {
   return (
     <PageIntro
       title="Đăng ký LearnHub"
-      description="Chọn loại tài khoản bạn muốn đăng ký. Yêu cầu quản trị viên cần được duyệt."
+      description="Chọn loại tài khoản bạn muốn đăng ký. Tài khoản quản trị viên được cấp riêng qua quy trình bảo mật."
     >
       <div className="grid gap-3">
         {registrationOptions.map(({ to, title }) => (

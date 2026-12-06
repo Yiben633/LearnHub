@@ -45,11 +45,6 @@ const RegistrationOptionsPage = lazy(() =>
     ({ RegistrationOptionsPage }) => ({ default: RegistrationOptionsPage }),
   ),
 );
-const AdminRegistrationPage = lazy(() =>
-  import('@/features/auth/pages/registration-page').then(
-    ({ AdminRegistrationPage }) => ({ default: AdminRegistrationPage }),
-  ),
-);
 const PendingApprovalPage = lazy(() =>
   import('@/features/auth/pages/pending-approval-page').then(
     ({ PendingApprovalPage }) => ({ default: PendingApprovalPage }),
@@ -222,7 +217,6 @@ export function AppRoutes() {
             path="register/instructor"
             element={<InstructorRegistration />}
           />
-          <Route path="register/admin" element={<AdminRegistrationPage />} />
           <Route
             path="auth/pending-approval"
             element={<PendingApprovalPage />}

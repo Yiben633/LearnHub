@@ -27,7 +27,6 @@ describe('application shell', () => {
     ['/register', 'Đăng ký LearnHub'],
     ['/register/student', 'Đăng ký'],
     ['/register/instructor', 'Đăng ký giảng viên'],
-    ['/register/admin', 'Đăng ký quản trị viên'],
     ['/courses', 'Khóa học'],
     ['/403', 'Bạn không có quyền truy cập'],
     ['/unknown', 'Không tìm thấy trang'],
@@ -62,12 +61,11 @@ describe('application shell', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('links to all three application forms from the public registration page', async () => {
+  it('links only to student and instructor forms from the public registration page', async () => {
     renderApp('/register');
     const links = [
       ['Đăng ký học viên', '/register/student'],
       ['Đăng ký giảng viên', '/register/instructor'],
-      ['Đăng ký quản trị viên', '/register/admin'],
     ];
     for (const [name, path] of links) {
       expect(await screen.findByRole('link', { name })).toHaveAttribute(

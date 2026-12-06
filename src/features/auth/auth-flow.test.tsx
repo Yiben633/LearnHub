@@ -654,7 +654,6 @@ describe('Phase 05 account flow', () => {
   it.each([
     ['/register/student', 'student', 'Tạo tài khoản học viên'],
     ['/register/instructor', 'instructor', 'Tạo tài khoản giảng viên'],
-    ['/register/admin', 'admin', 'Gửi yêu cầu quản trị viên'],
   ])(
     'submits %s once with its own intent, then shows check email',
     async (path, intent, button) => {
