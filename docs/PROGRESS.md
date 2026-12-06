@@ -590,6 +590,16 @@ Changed `src/features/auth/auth-provider.tsx`, `src/features/auth/pages/auth-cal
 - `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, and `npm run build` are **NOT RUN** because `package.json` and the app do not exist. Backend, browser, performance, and deployment checks are also **NOT RUN** and have no implementation to verify.
 - No application requirement has implementation or passing runtime evidence. See [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
 
+## 2026-12-06 - U17 production cutover (owner-approved)
+
+- **PASS - Preflight.** An encrypted current-user DPAPI logical backup of Auth/public/private/storage metadata and Auth configuration was written under `%LOCALAPPDATA%\\LearnHub\\Backups\\v3-preflight-20261206-083351`. Supabase reported no physical backup/PITR artifact; Storage object count was zero. The isolated Docker restore rehearsal did not produce a final PASS artifact because the Docker session ended, so recovery remains a limitation.
+- **PASS - Supabase migration.** `npx --yes supabase@latest db push --dry-run --remote=goerbklmywzxizqyvann` listed exactly five pending migrations. The approved push applied all five; `migration list` now matches local through `20261206000100`.
+- **PASS - Trusted Admin bootstrap.** The trusted `private.bootstrap_admin` call returned `true`. A read-only check returned 2 Auth users, 2 profiles, 1 active Admin, 1 reserved binding and 1 private `avatars` bucket. No identity or secret was printed.
+- **PASS - Avatar worker.** `profile-avatar` was deployed to the approved Supabase production project with the CLI; runtime secrets were not exposed.
+- **PASS - Auth redirects.** A minimal config push changed only the production allowlist to include `/auth/callback`, `/auth/confirm` and `/reset-password`; the existing Confirm email and SMTP properties were left unchanged.
+- **PASS - Vercel cutover.** Deployment `dpl_FsSXF795PKZ3dS3hdSBXpqSA3rS4` was promoted. Alias listing confirms `learnhub-omega.vercel.app` points to the V3 deployment. `vercel curl` returned HTTP 200 for `/login` with security headers and V3 assets. Deployment Protection means this bypass smoke does not prove unauthenticated public access.
+- **NOT RUN / BLOCKED - Hosted acceptance.** Real Gmail signup, production RLS A/B, quiz, avatar, MFA and full browser E2E were not run. SMTP delivery and owner smoke tests remain outstanding. The logical backup is encrypted but is not a substitute for provider snapshot/PITR or Storage object backup.
+
 ## Phase log format
 
 Record the phase and date, completed work, items in progress, blockers, changed files, and decisions. Include exact verification commands, relevant environment conditions, and `PASS`, `FAIL`, `NOT RUN`, or `BLOCKED` outcomes with reasons. Link concrete evidence by requirement ID and count acceptance scenarios only after they have been defined and executed.

@@ -146,3 +146,14 @@ Windows/PowerShell, branch `main`, HEAD `16a4443`. Bảo toàn thay đổi tài 
 | U15   | Avatar owner, MIME/size/crop, stale signed URL, thay ảnh lỗi, PWA/logout                                  | PASS local                       |
 | U16   | Nonce/email OTP, số 0 đầu, direct API phiên mới/cũ, mật khẩu hiện tại, recovery, rate limit               | PASS local, hosted NOT RUN        |
 | U17   | Tích hợp E2E V1/V2/V3, đo trước/sau, offline và release/rollback rehearsal                                | Tích hợp local PASS, hosted BLOCKED |
+## U17 hosted cutover evidence (2026-12-06)
+
+| Check | Status | Evidence |
+| --- | --- | --- |
+| Five V3 migrations | PASS | Supabase CLI dry-run listed the five pending versions; approved push applied all five and migration ledger matched local through `20261206000100`. |
+| Trusted root Admin bootstrap | PASS | `private.bootstrap_admin` returned `true`; read-only counts were 2 Auth users, 2 profiles, 1 active Admin, 1 reserved binding and 1 private avatar bucket. |
+| Avatar Edge Function | PASS | `profile-avatar` deployed to the approved production project; no secret values were emitted. |
+| Auth redirect allowlist | PASS | Only `/auth/callback`, `/auth/confirm` and `/reset-password` were added; undeclared SMTP/confirmation settings were left unchanged. |
+| Vercel primary alias | PASS | `vercel promote` succeeded for the V3 deployment; alias listing maps `learnhub-omega.vercel.app` to that deployment. `vercel curl` returned HTTP 200 and security headers. |
+| Real mailbox and production business flows | NOT RUN | No Gmail signup, production RLS A/B, avatar upload, quiz, MFA or full browser E2E was executed. Deployment Protection also limits direct public smoke evidence. |
+| Backup/restore readiness | BLOCKED | Provider reported no physical backup/PITR artifact. Encrypted logical metadata backup exists; Storage object bytes and a completed isolated restore rehearsal remain unverified. |
