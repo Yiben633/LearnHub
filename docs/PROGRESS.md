@@ -4,7 +4,8 @@
 
 - **PASS · Đích Git/Vercel:** `origin/main` khớp HEAD trước commit. Vercel CLI xác nhận project `bin-b827/learn_hub`, production branch `main`, alias `learnhub-omega.vercel.app` và build Vite ra `dist`. `vercel.json` tắt auto deploy cho `main`, vì vậy push riêng sẽ không đổi domain.
 - **BLOCKED · Phát hành domain:** Chưa có kiểm thử recovery/email V4 trên Supabase local hoặc staging, chưa xác nhận template Auth hosted, `VITE_AUTH_RECOVERY_ENABLED` thực tế, backup/restore và migration ledger của project đích. Không gọi việc push là bằng chứng production.
-
+- **PASS · Commit/push:** `a2178fc9cec2c77d2befa33e8979fa6ff64cbb29` được push lên `origin/main`; remote và HEAD khớp. Brief V4 untracked và hai ảnh người dùng để sẵn không vào commit.
+- **NOT RUN · Deploy:** Vercel CLI sau push không có deployment mới; alias `learnhub-omega.vercel.app` vẫn trỏ artifact cũ. Chưa promote, chỉnh Auth hosted hoặc apply migration remote.
 
 ## 2026-12-11 · V4 U18–U24 đang kiểm chứng
 
