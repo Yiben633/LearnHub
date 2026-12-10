@@ -1,5 +1,21 @@
 # LearnHub progress
 
+## 2026-12-11 · Chuẩn bị phát hành V4
+
+- **PASS · Đích Git/Vercel:** `origin/main` khớp HEAD trước commit. Vercel CLI xác nhận project `bin-b827/learn_hub`, production branch `main`, alias `learnhub-omega.vercel.app` và build Vite ra `dist`. `vercel.json` tắt auto deploy cho `main`, vì vậy push riêng sẽ không đổi domain.
+- **BLOCKED · Phát hành domain:** Chưa có kiểm thử recovery/email V4 trên Supabase local hoặc staging, chưa xác nhận template Auth hosted, `VITE_AUTH_RECOVERY_ENABLED` thực tế, backup/restore và migration ledger của project đích. Không gọi việc push là bằng chứng production.
+
+
+## 2026-12-11 · V4 U18–U24 đang kiểm chứng
+
+- Phạm vi: signup/email confirmation, forgot/profile recovery, form reset, ẩn menu yêu cầu Admin và cấu hình local/template. File ảnh triển khai do người dùng để sẵn và brief V4 untracked được giữ nguyên. Không commit, push, deploy hay apply migration remote.
+- Hiện trạng và quyết định: [báo cáo V4](V4_AUTH_ADMIN_REPORT.md), [quyết định](DECISIONS.md#v4-u18u24--link-recovery-và-phiên-đa-tab). Origin hosted và SMTP thực chưa được xác minh.
+- **NOT RUN hosted:** Gmail thật, staging, production, RLS và thông số Secure password change thực. Cần owner chỉ định đúng môi trường và hộp thư thử được phép trước khi chạy.
+- **PASS · Repo:** `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` (172/172), `npm.cmd run build`, `git diff --check`. Hai ca profile recovery cũ được cập nhật cho link và có thêm ca callback recovery cần thao tác người dùng và direct URL bị chặn.
+- **FAIL · Format toàn repo:** `npm.cmd run format:check` chỉ báo `Learn365_V4_Auth_Admin_Upgrade_VI.md` untracked do người dùng cung cấp. Các file source đã sửa được định dạng riêng; giữ nguyên brief.
+- **BLOCKED · Backend local:** `docker info` không kết nối được Docker Desktop Linux Engine. Chưa chạy Supabase/Mailpit, browser 360/390/768/1440 hoặc kiểm thử role/RLS V4.
+
+
 ## 2026-12-06 · U17 đo lại LCP của trang đăng nhập
 
 - **PASS local.** LCP trung vị giảm từ 3.569 xuống 937 ms. Cả ba lượt Lighthouse mobile sau sửa đều dưới 2,5 s, CLS 0. Chrome kiểm tra khung hiện trước JavaScript, giữ node mô tả và focus qua hydration, form báo lỗi hợp lệ và deep link catalog vẫn mở.

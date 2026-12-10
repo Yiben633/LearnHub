@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 
 import { PageIntro } from '@/components/common/page-intro';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from './password-input';
 
 import { isAuthPending, useAuth } from '../auth-context';
 import { AuthPending } from '../auth-feedback';
@@ -14,10 +15,28 @@ import { forgotPasswordSchema, resetPasswordSchema } from '../schemas';
 import { AuthFormError } from '../services/auth-service';
 import { formErrorMessage } from './form-error';
 
+function nextResendAt() {
+  return Date.now() + 60_000;
+}
+
 export function ForgotPasswordPage() {
   const { state, sendRecovery } = useAuth();
   const location = useLocation();
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(
+    location.state?.profileRecoverySent === true,
+  );
+  const [sentEmail, setSentEmail] = useState(
+    typeof location.state?.email === 'string' ? location.state.email : '',
+  );
+  const [resendAt, setResendAt] = useState(
+    typeof location.state?.sentAt === 'number'
+      ? location.state.sentAt + 60_000
+      : 0,
+  );
+  const [now, setNow] = useState(Date.now);
+  const [resendError, setResendError] = useState<string>();
+  const resendPending = useRef(false);
+  const [resendBusy, setResendBusy] = useState(false);
   const {
     register,
     handleSubmit,
@@ -27,6 +46,11 @@ export function ForgotPasswordPage() {
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: { email: '' },
   });
+  useEffect(() => {
+    if (!resendAt || now >= resendAt) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), 1000);
+    return () => window.clearTimeout(timer);
+  }, [now, resendAt]);
   if (state.status === 'recovering')
     return <Navigate to="/reset-password" replace />;
   if (location.state?.finishProfilePasswordChange === true) {
@@ -56,10 +80,42 @@ export function ForgotPasswordPage() {
         description={
           <span role="status">
             Nếu email đủ điều kiện, bạn sẽ nhận được liên kết đặt lại mật khẩu.
-            Hãy sao chép liên kết trong thư và mở ở tab đã yêu cầu.
+            Hãy mở thư mới nhất để xác nhận. Nếu liên kết mở ở tab khác, vui
+            lòng tiếp tục ở tab xác nhận.
           </span>
         }
       >
+        <Button
+          variant="outline"
+          disabled={!sentEmail || now < resendAt || resendBusy}
+          onClick={() => {
+            if (resendPending.current || now < resendAt) return;
+            resendPending.current = true;
+            setResendBusy(true);
+            setResendError(undefined);
+            void sendRecovery(sentEmail)
+              .then(() => {
+                setResendAt(nextResendAt());
+                setNow(Date.now());
+              })
+              .catch((error: unknown) =>
+                setResendError(formErrorMessage(error)),
+              )
+              .finally(() => {
+                resendPending.current = false;
+                setResendBusy(false);
+              });
+          }}
+        >
+          {now < resendAt
+            ? `Gửi lại sau ${Math.ceil((resendAt - now) / 1000)} giây`
+            : 'Gửi lại liên kết'}
+        </Button>
+        {resendError && (
+          <p role="alert" className="text-sm text-danger">
+            {resendError}
+          </p>
+        )}
         <Button asChild variant="outline">
           <Link to="/login">Về trang đăng nhập</Link>
         </Button>
@@ -76,6 +132,8 @@ export function ForgotPasswordPage() {
         onSubmit={handleSubmit(async ({ email }) => {
           try {
             await sendRecovery(email);
+            setSentEmail(email);
+            setResendAt(nextResendAt());
             setSent(true);
           } catch (error) {
             setError('root', { message: formErrorMessage(error) });
@@ -169,6 +227,7 @@ function RecoverySignOut({
 
 export function ResetPasswordPage() {
   const { state, resetPassword, signOut } = useAuth();
+  const navigate = useNavigate();
   const [changed, setChanged] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [exitError, setExitError] = useState<string>();
@@ -273,11 +332,11 @@ export function ResetPasswordPage() {
           error={errors.password?.message}
         >
           {(props) => (
-            <Input
+            <PasswordInput
               {...props}
               {...register('password')}
               autoComplete="new-password"
-              type="password"
+              visibilityLabel="Hiện hoặc ẩn mật khẩu mới"
               required
             />
           )}
@@ -287,11 +346,11 @@ export function ResetPasswordPage() {
           error={errors.confirmPassword?.message}
         >
           {(props) => (
-            <Input
+            <PasswordInput
               {...props}
               {...register('confirmPassword')}
               autoComplete="new-password"
-              type="password"
+              visibilityLabel="Hiện hoặc ẩn mật khẩu xác nhận"
               required
             />
           )}
@@ -303,6 +362,20 @@ export function ResetPasswordPage() {
         )}
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? 'Đang cập nhật…' : 'Đổi mật khẩu'}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={() => {
+            void signOut('global')
+              .then(() => navigate('/login', { replace: true }))
+              .catch((error: unknown) =>
+                setError('root', { message: formErrorMessage(error) }),
+              );
+          }}
+        >
+          Hủy đặt lại mật khẩu
         </Button>
       </form>
     </PageIntro>

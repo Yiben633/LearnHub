@@ -348,3 +348,10 @@ These themes are mapped from the repository prompt material. Record study, lab, 
 - **OPS-01 - PARTIAL PASS.** Approved five V3 migrations, avatar Edge Function, Auth redirect allowlist and Vercel alias cutover were executed. Production smoke returned HTTP 200 with security headers through the authorized Vercel CLI.
 - **SEC-01/SEC-02 - NOT RUN hosted.** Real mailbox, RLS A/B and full business-flow tests remain outstanding; Deployment Protection limits direct public verification.
 - **OPS-01 - BLOCKED recovery evidence.** No provider snapshot/PITR artifact was available. An encrypted logical metadata backup exists, but object-byte backup and completed isolated restore are not verified.
+
+## V4 U18–U24 · Evidence
+
+- **AUTH-01 / SEC-01:** signup giữ `verifyOtp` và kiểm tra `getUser`, session cùng origin dùng chung qua SDK; trang chờ đối chiếu email trước khi đi tiếp. [Auth service](../src/features/auth/services/auth-service.ts), [provider](../src/features/auth/auth-provider.tsx), [check email](../src/features/auth/pages/check-email-page.tsx).
+- **AUTH-02 / SEC-01:** Forgot và profile gửi recovery link; callback cần hành động người dùng và `verifyOtp`, form reset chỉ nhận recovery state trong tab xác minh. [Recovery route](../src/features/auth/pages/recovery-link-page.tsx), [reset form](../src/features/auth/pages/password-recovery-pages.tsx), [template](../supabase/templates/recovery.html).
+- **ADM-01 / SEC-02:** menu bỏ yêu cầu quản trị, route Admin guard còn để duyệt; backend không đổi. [Portal navigation](../src/layouts/portal-layouts.tsx), [route](../src/app/router/app-routes.tsx).
+- **OPS-01 / QA-01:** [Báo cáo V4](V4_AUTH_ADMIN_REPORT.md) phân biệt repo/local với hosted. Gmail thật, staging, production và RLS V4 **NOT RUN**.

@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type ComponentProps } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -23,7 +24,11 @@ export function PasswordInput({
         aria-pressed={visible}
         onClick={() => setVisible((current) => !current)}
       >
-        {visible ? 'Ẩn' : 'Hiện'}
+        {visible ? (
+          <EyeOff aria-hidden="true" className="size-4" />
+        ) : (
+          <Eye aria-hidden="true" className="size-4" />
+        )}
       </Button>
     </div>
   );

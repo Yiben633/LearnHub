@@ -223,3 +223,10 @@ Dùng cùng khung Auth, tiêu đề và mô tả cho HTML tĩnh và React. Trang
 ## D20 Final review evidence · Adopted in Phase 12
 
 Use the 11 Must stories from the SRS as the handoff denominator. Report current local verification separately from historical runs and from the hosted release state. Use real Supabase on loopback for authorization, server grading and the main role workflow. Scope the production smoke with synthetic public config to browser startup, routing and PWA behavior. Keep historical Lighthouse lab numbers distinct from current bundle sizes and unmeasured field metrics.
+
+## V4 U18–U24 · Link recovery và phiên đa tab
+
+- Supabase Auth vẫn là nguồn quyền xác minh email và recovery. Template recovery dùng `TokenHash` trong fragment và `/auth/recovery` có nút xác nhận để trình quét email không tự tiêu thụ link. Trang reset chỉ mở khi tab đó xử lý kết quả `verifyOtp`; session đang đăng nhập hoặc cờ client không phải bằng chứng recovery.
+- Phiên SDK chuyển sang storage dùng chung origin để tab đăng ký tự nhận xác nhận. Đây là thay đổi so với phiên cô lập theo tab ở U04. Người dùng cần sign out trên thiết bị dùng chung. Không broadcast token bằng code ứng dụng; SDK quản lý đồng bộ và cache riêng được xóa khi đổi account.
+- Tab chờ recovery không tự mở form reset do không có bằng chứng recovery đáng tin cậy giữa các tab. Thông báo hướng người dùng tiếp tục tại tab mở link. Refresh sau khi link đã dùng không tái cấp quyền reset. Đây là giới hạn có chủ đích cho đến khi có cơ chế provider/server xác thực lại mục đích recovery.
+- Menu Admin ẩn mục yêu cầu quản trị; route và quyền backend vẫn còn làm kênh duyệt có guard. Không đổi role, dữ liệu, hay migration để giữ yêu cầu Admin chờ cấp quyền của V3.

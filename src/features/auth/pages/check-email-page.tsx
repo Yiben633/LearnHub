@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 
 import { PageIntro } from '@/components/common/page-intro';
 import { Button } from '@/components/ui/button';
@@ -10,11 +10,11 @@ import { useAuth } from '../auth-context';
 import { gmail } from '../schemas';
 import {
   emailCooldownMs,
-  maskSignupEmail,
   readSignupEmail,
   rememberSignupEmail,
 } from '../signup-email';
 import { ConfirmationInbox } from './confirmation-inbox';
+import { ConfirmedAccountDestination } from './confirmed-account-destination';
 import { formErrorMessage } from './form-error';
 
 export function CheckEmailPage() {
@@ -67,6 +67,19 @@ export function CheckEmailPage() {
     }
   }
 
+  if (
+    request &&
+    state.status === 'authenticated' &&
+    state.user.email?.toLowerCase() === request.email.toLowerCase()
+  )
+    return <ConfirmedAccountDestination />;
+  if (
+    request &&
+    state.status === 'pendingApproval' &&
+    state.user.email?.toLowerCase() === request.email.toLowerCase()
+  )
+    return <Navigate to="/auth/pending-approval" replace />;
+
   return (
     <PageIntro
       title="Kiểm tra email"
@@ -75,10 +88,8 @@ export function CheckEmailPage() {
           {request ? (
             <>
               Nếu có thư xác nhận, thư sẽ đến{' '}
-              <bdi className="font-medium">
-                {maskSignupEmail(request.email)}
-              </bdi>
-              . Mở thư mới nhất và xác nhận bằng Gmail đã đăng ký.
+              <bdi className="font-medium">{request.email}</bdi>. Mở thư mới
+              nhất và xác nhận bằng Gmail đã đăng ký.
             </>
           ) : (
             'Nhập Gmail đã đăng ký để yêu cầu liên kết xác nhận mới.'

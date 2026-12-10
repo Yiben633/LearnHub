@@ -24,21 +24,8 @@ import {
 import { profileKeys, type Profile } from './services/profile-service';
 import { rememberSignupEmail } from './signup-email';
 
-const recoveryKey = 'learnhub:password-recovery';
-
 function differentAccount(current: Identity | null, confirmed: Identity) {
   return Boolean(current && current.id !== confirmed.id);
-}
-
-function recoveryAccount(id?: string | null) {
-  try {
-    if (id === undefined) return window.sessionStorage.getItem(recoveryKey);
-    if (id) window.sessionStorage.setItem(recoveryKey, id);
-    else window.sessionStorage.removeItem(recoveryKey);
-  } catch {
-    // Recovery still works in the current tab if its storage is restricted.
-  }
-  return null;
 }
 
 function clearAccountCache(client: QueryClient, keepProfileOf?: string) {
@@ -115,14 +102,10 @@ export function AuthProvider({
       active.current = user;
       if (!user) {
         recoveryIdentity.current = null;
-        recoveryAccount(null);
       } else if (passwordRecovery) {
         recoveryIdentity.current = user.id;
-        recoveryAccount(user.id);
       } else if (recoveryIdentity.current !== user.id) {
-        recoveryIdentity.current =
-          recoveryAccount() === user.id ? user.id : null;
-        if (!recoveryIdentity.current) recoveryAccount(null);
+        recoveryIdentity.current = null;
       }
       const recovery = Boolean(user && recoveryIdentity.current === user.id);
       setSession({ user, recovery });
@@ -159,6 +142,12 @@ export function AuthProvider({
     }
     const unsubscribe = api.subscribe((event, user) => {
       if (logoutPending.current && user) return;
+      // Credential operations publish only after their own verification finishes.
+      if (
+        credentialTask.current &&
+        (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY')
+      )
+        return;
       if (event === 'SIGNED_OUT') credentialVersion.current += 1;
       acceptSession(user, event === 'PASSWORD_RECOVERY');
       if (user && (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED'))
@@ -250,7 +239,6 @@ export function AuthProvider({
           throw new AppError('CONFLICT');
         if (!recovery) {
           recoveryIdentity.current = null;
-          recoveryAccount(null);
           rememberSignupEmail(null);
         }
         acceptSession(user, recovery);
@@ -352,6 +340,7 @@ export function AuthProvider({
     )
       state = {
         status: 'pendingApproval',
+        user: session.user,
         decision:
           profileError.code === 'ADMIN_REQUEST_PENDING'
             ? 'pending'
@@ -398,7 +387,7 @@ export function AuthProvider({
         throw new AppError('FORBIDDEN');
     }
     await confirmOwner();
-    return { expected, api, confirmOwner };
+    return { expected, api };
   }
 
   return (
@@ -419,30 +408,36 @@ export function AuthProvider({
             )
               throw new AppError('CONFLICT');
             recoveryIdentity.current = null;
-            recoveryAccount(null);
             rememberSignupEmail(null);
             acceptSession(user);
           }),
         signUp: (input) => requireService().signUp(input),
         resendSignupEmail: (email) => requireService().resendSignupEmail(email),
         sendRecovery: (email) => requireService().sendRecovery(email),
+        verifyRecovery: (tokenHash) =>
+          runCredentials(async (version) => {
+            const user = await requireService().verifyRecovery(tokenHash);
+            if (version !== credentialVersion.current || logoutPending.current)
+              throw new AppError('CONFLICT');
+            acceptSession(user, true);
+          }),
         sendProfileRecovery: async (signal) => {
           const { api, expected } = await authorizeProfileRecovery(signal);
           await api.sendProfileRecovery(expected);
         },
-        changePasswordWithRecoveryCode: (token, password, signal) =>
-          runCredentials(async () => {
-            const { api, expected, confirmOwner } =
-              await authorizeProfileRecovery(signal);
-            return api.changePasswordWithRecoveryCode(
-              expected,
-              token,
-              password,
-              confirmOwner,
-            );
-          }),
         resetPassword: async (password) => {
           if (!session?.recovery) throw new AppError('FORBIDDEN');
+          const expectedId = session.user?.id;
+          const version = accessVersion.current;
+          const verified = await requireService().currentUser();
+          if (
+            !verified ||
+            verified.id !== expectedId ||
+            version !== accessVersion.current ||
+            active.current?.id !== expectedId ||
+            recoveryIdentity.current !== expectedId
+          )
+            throw new AppError('FORBIDDEN');
           await requireService().updatePassword(password);
         },
         readPrivateProfile: async (signal) => {

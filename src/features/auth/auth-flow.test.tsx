@@ -23,6 +23,7 @@ import './pages/confirm-signup-page';
 import './pages/registration-page';
 import './pages/instructor-registration';
 import './pages/password-recovery-pages';
+import './pages/recovery-link-page';
 import './pages/pending-approval-page';
 import './pages/profile-page';
 
@@ -80,15 +81,13 @@ function fixtures(role: UserRole = 'student', initial = false, manual = false) {
     sendRecovery: vi
       .fn<AuthService['sendRecovery']>()
       .mockResolvedValue(undefined),
+    verifyRecovery: vi
+      .fn<AuthService['verifyRecovery']>()
+      .mockResolvedValue(account),
+    currentUser: vi.fn<AuthService['currentUser']>().mockResolvedValue(account),
     sendProfileRecovery: vi
       .fn<AuthService['sendProfileRecovery']>()
       .mockResolvedValue(undefined),
-    changePasswordWithRecoveryCode: vi
-      .fn<AuthService['changePasswordWithRecoveryCode']>()
-      .mockImplementation(async (_identity, _code, _password, authorize) => {
-        await authorize();
-        return { sessionsRevoked: true };
-      }),
     updatePassword: vi
       .fn<AuthService['updatePassword']>()
       .mockResolvedValue(undefined),
@@ -127,50 +126,19 @@ function LocationProbe() {
   );
 }
 
-it('preserves leading zeroes in profile recovery and closes the portal session after update', async () => {
-  vi.stubGlobal('__LEARNHUB_AUTH_PROFILE_CODE_LENGTH__', 6);
+it('sends a profile recovery link before closing the portal session', async () => {
   const { service, account } = fixtures('student', true);
   mount('/student/profile', service, true);
 
   await userEvent.click(
     await screen.findByRole('button', { name: 'Đổi mật khẩu' }),
   );
-  expect(
-    screen.queryByRole('textbox', { name: 'Mã xác nhận' }),
-  ).not.toBeInTheDocument();
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Gửi mã xác nhận' }),
-  );
+  await waitFor(() => expect(service.signOut).toHaveBeenCalledWith('local'));
   expect(service.sendProfileRecovery).toHaveBeenCalledWith(account);
   expect(
-    await screen.findByRole('button', { name: /Gửi lại mã/ }),
-  ).toBeDisabled();
-  const code = screen.getByRole('textbox', { name: 'Mã xác nhận' });
-  await waitFor(() => expect(code).toHaveFocus());
-  await userEvent.paste('012345');
-  await userEvent.type(
-    screen.getByLabelText('Mật khẩu mới', { exact: true }),
-    'Local-test-password1!',
-  );
-  await userEvent.type(
-    screen.getByLabelText('Xác nhận mật khẩu mới', { exact: true }),
-    'Local-test-password1!',
-  );
-  await userEvent.click(
-    screen.getByRole('button', { name: 'Xác nhận đổi mật khẩu' }),
-  );
-  await waitFor(() =>
-    expect(service.changePasswordWithRecoveryCode).toHaveBeenCalledWith(
-      account,
-      '012345',
-      'Local-test-password1!',
-      expect.any(Function),
-    ),
-  );
-  await waitFor(() => expect(service.signOut).toHaveBeenCalledWith('local'));
-  await waitFor(() =>
-    expect(screen.getByTestId('route')).toHaveTextContent('/login'),
-  );
+    await screen.findByRole('heading', { name: 'Kiểm tra email' }),
+  ).toBeVisible();
+  expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
 });
 
 function mount(
@@ -449,6 +417,9 @@ describe('Phase 05 account flow', () => {
       await screen.findByRole('button', { name: 'Đổi ảnh đại diện' }),
     ).toBeVisible();
     expect(screen.getByTestId('route')).toHaveTextContent('/admin/profile');
+    expect(
+      screen.queryByRole('link', { name: 'Yêu cầu quản trị' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Email')).toHaveValue(account.email);
     expect(
       screen.queryByRole('button', { name: 'Sửa hồ sơ' }),
@@ -459,11 +430,9 @@ describe('Phase 05 account flow', () => {
     expect(screen.queryByText('Người dùng kiểm thử')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Đổi mật khẩu' })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }));
-    await userEvent.click(
-      screen.getByRole('link', { name: 'Đăng xuất và tiếp tục' }),
-    );
+    await waitFor(() => expect(service.sendProfileRecovery).toHaveBeenCalled());
     expect(
-      await screen.findByRole('heading', { name: 'Quên mật khẩu' }),
+      await screen.findByRole('heading', { name: 'Kiểm tra email' }),
     ).toBeVisible();
     expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
     expect(service.signOut).toHaveBeenCalledExactlyOnceWith('local');
@@ -706,8 +675,7 @@ describe('Phase 05 account flow', () => {
       expect(
         await screen.findByRole('heading', { name: 'Kiểm tra email' }),
       ).toBeInTheDocument();
-      expect(screen.getByText('n***@gmail.com')).toBeInTheDocument();
-      expect(screen.queryByText('new@gmail.com')).not.toBeInTheDocument();
+      expect(screen.getByText('new@gmail.com')).toBeInTheDocument();
       expect(screen.getByTestId('route')).toHaveTextContent(
         '/auth/check-email',
       );
@@ -819,10 +787,18 @@ describe('Phase 05 account flow', () => {
     );
     expect(service.getProfile).not.toHaveBeenCalled();
     const user = userEvent.setup();
-    await user.type(
-      screen.getByLabelText('Mật khẩu mới', { exact: true }),
-      'new-synthetic-password',
+    const passwordInput = screen.getByLabelText('Mật khẩu mới', {
+      exact: true,
+    });
+    const confirmationInput = screen.getByLabelText('Xác nhận mật khẩu mới');
+    expect(passwordInput).toHaveAttribute('type', 'password');
+    expect(confirmationInput).toHaveAttribute('type', 'password');
+    await user.click(
+      screen.getByRole('button', { name: 'Hiện hoặc ẩn mật khẩu mới' }),
     );
+    expect(passwordInput).toHaveAttribute('type', 'text');
+    expect(confirmationInput).toHaveAttribute('type', 'password');
+    await user.type(passwordInput, 'new-synthetic-password');
     await user.type(
       screen.getByLabelText('Xác nhận mật khẩu mới'),
       'new-synthetic-password',
@@ -845,7 +821,41 @@ describe('Phase 05 account flow', () => {
     expect(service.signOut.mock.calls).toEqual([['global'], ['global']]);
   });
 
-  it('masks the recipient and enforces a resend cooldown without exposing account state', async () => {
+  it('requires a user action and a Supabase recovery verification before showing reset', async () => {
+    const { service } = fixtures('student');
+    mount(
+      '/auth/recovery#token_hash=abcdefghijklmnopqrstuv&type=recovery',
+      service,
+      true,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Xác nhận đặt lại mật khẩu' }),
+    ).toBeVisible();
+    expect(service.verifyRecovery).not.toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tiếp tục đặt lại mật khẩu' }),
+    );
+    expect(service.verifyRecovery).toHaveBeenCalledExactlyOnceWith(
+      'abcdefghijklmnopqrstuv',
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Đặt lại mật khẩu' }),
+    ).toBeVisible();
+  });
+
+  it('rejects a direct recovery page without a provider link', async () => {
+    const { service } = fixtures('student');
+    mount('/auth/recovery', service, true);
+    expect(
+      await screen.findByRole('heading', { name: 'Xác nhận đặt lại mật khẩu' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Tiếp tục đặt lại mật khẩu' }),
+    ).not.toBeInTheDocument();
+    expect(service.verifyRecovery).not.toHaveBeenCalled();
+  });
+
+  it('shows the recipient and enforces a resend cooldown without exposing account state', async () => {
     const { service } = fixtures();
     vi.spyOn(Date, 'now').mockReturnValueOnce(Date.now() - 61_000);
     rememberSignupEmail('student@gmail.com');
@@ -861,7 +871,7 @@ describe('Phase 05 account flow', () => {
     expect(service.resendSignupEmail).toHaveBeenCalledExactlyOnceWith(
       'student@gmail.com',
     );
-    expect(screen.getByText('s***@gmail.com')).toBeVisible();
+    expect(screen.getByText('student@gmail.com')).toBeVisible();
     expect(screen.getByRole('button', { name: /Gửi lại sau/ })).toBeDisabled();
   });
 

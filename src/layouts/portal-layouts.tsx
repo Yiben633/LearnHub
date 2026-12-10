@@ -64,11 +64,6 @@ const portalItems = {
     { label: 'Tổng quan', to: '/admin/dashboard', icon: LayoutDashboard },
     { label: 'Người dùng', to: '/admin/users', icon: UsersRound },
     {
-      label: 'Yêu cầu quản trị',
-      to: '/admin/registration-requests',
-      icon: UserRound,
-    },
-    {
       label: 'Giảng viên',
       to: '/admin/users?role=instructor',
       icon: GraduationCap,

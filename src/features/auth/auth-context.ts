@@ -24,7 +24,11 @@ export type AuthState =
         | 'forbidden';
     }
   | { status: 'error'; message: string }
-  | { status: 'pendingApproval'; decision: 'pending' | 'rejected' }
+  | {
+      status: 'pendingApproval';
+      decision: 'pending' | 'rejected';
+      user: Identity;
+    }
   | { status: 'authenticated'; user: Identity; profile: Profile };
 
 export function isAuthPending(state: AuthState) {
@@ -49,12 +53,8 @@ interface AuthContextValue {
   ) => Promise<void>;
   resendSignupEmail: (email: string) => Promise<void>;
   sendRecovery: (email: string) => Promise<void>;
+  verifyRecovery: (tokenHash: string) => Promise<void>;
   sendProfileRecovery: (signal: AbortSignal) => Promise<void>;
-  changePasswordWithRecoveryCode: (
-    token: string,
-    password: string,
-    signal: AbortSignal,
-  ) => Promise<{ sessionsRevoked: boolean }>;
   resetPassword: (password: string) => Promise<void>;
   readPrivateProfile: (signal: AbortSignal) => Promise<PrivateProfile>;
   savePrivateProfile: (values: ProfileValues) => Promise<Profile>;

@@ -36,7 +36,3 @@ export function readSignupEmail() {
   }
   return request;
 }
-
-export function maskSignupEmail(email: string) {
-  return `${email.slice(0, 1)}***${email.slice(email.lastIndexOf('@'))}`;
-}

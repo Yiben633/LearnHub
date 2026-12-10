@@ -67,6 +67,11 @@ const ResetPasswordPage = lazy(() =>
     default: pages.ResetPasswordPage,
   })),
 );
+const RecoveryLinkPage = lazy(() =>
+  import('@/features/auth/pages/recovery-link-page').then((pages) => ({
+    default: pages.RecoveryLinkPage,
+  })),
+);
 const ProfilePage = lazy(() =>
   import('@/features/profile/profile-page').then((pages) => ({
     default: pages.ProfilePage,
@@ -226,6 +231,9 @@ export function AppRoutes() {
           )}
           {recoveryEnabled && (
             <Route path="reset-password" element={<ResetPasswordPage />} />
+          )}
+          {recoveryEnabled && (
+            <Route path="auth/recovery" element={<RecoveryLinkPage />} />
           )}
         </Route>
         <Route path="auth/callback" element={<AuthCallbackPage />} />

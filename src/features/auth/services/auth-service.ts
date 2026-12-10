@@ -29,6 +29,10 @@ function callbackUrl() {
   return new URL('/auth/callback', window.location.origin).href;
 }
 
+function recoveryUrl() {
+  return new URL('/auth/recovery', window.location.origin).href;
+}
+
 export class AuthFormError extends Error {
   constructor(
     readonly field: 'email' | 'password' | null,
@@ -102,6 +106,11 @@ export function createAuthService(
 
   return {
     ...createProfileService(client),
+    async currentUser() {
+      const { data, error } = await client.auth.getUser();
+      if (error) throw authError(error, 'other');
+      return data.user ? { id: data.user.id, email: data.user.email } : null;
+    },
     subscribe(listener: (event: AuthEvent, session: Identity | null) => void) {
       const { data } = client.auth.onAuthStateChange((event, session) => {
         if (registering && session) return;
@@ -262,7 +271,7 @@ export function createAuthService(
     },
     async sendRecovery(email: string) {
       const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: callbackUrl(),
+        redirectTo: recoveryUrl(),
       });
       if (error && error.code !== 'user_not_found')
         throw authError(error, 'other');
@@ -271,72 +280,43 @@ export function createAuthService(
       expected: Parameters<typeof verifyProfileOwner>[0],
     ) {
       await verifyProfileOwner(expected);
-      const recovery = createSignupVerificationClient();
-      const target = new URL('/reset-password', window.location.origin);
-      const { error } = await recovery.auth.resetPasswordForEmail(
+      const { error } = await client.auth.resetPasswordForEmail(
         expected.email,
-        { redirectTo: target.href },
+        {
+          redirectTo: recoveryUrl(),
+        },
       );
       if (error) throw authError(error, 'other');
     },
-    async changePasswordWithRecoveryCode(
-      expected: Parameters<typeof verifyProfileOwner>[0],
-      token: string,
-      password: string,
-      confirmOwner: () => Promise<void>,
-    ) {
-      await verifyProfileOwner(expected);
-      const recovery = createSignupVerificationClient();
-      const { data, error } = await recovery.auth.verifyOtp({
-        email: expected.email,
-        token,
+    async verifyRecovery(tokenHash: string) {
+      const current = await client.auth.getSession();
+      if (current.error) throw authError(current.error, 'other');
+      if (current.data.session) throw new AppError('SIGNUP_SESSION_EXISTS');
+      const { data, error } = await client.auth.verifyOtp({
+        token_hash: tokenHash,
         type: 'recovery',
       });
       if (error) {
-        if (
-          error.code === 'otp_expired' ||
-          error.code === 'invalid_credentials'
-        )
-          throw new AppError('RECOVERY_CODE_INVALID');
-        throw authError(error, 'other');
+        if (error.code === 'user_banned') throw new AppError('ACCOUNT_BLOCKED');
+        const failure = authError(error, 'other');
+        throw failure instanceof AppError && failure.retryable
+          ? failure
+          : new AppError('RECOVERY_LINK_INVALID');
       }
+      if (!data.session) throw new AppError('UNAUTHENTICATED');
       try {
-        if (!data.session || data.session.user.id !== expected.id)
-          throw new AppError('FORBIDDEN');
-        const verified = await recovery.auth.getUser(data.session.access_token);
-        const user = verified.data.user;
+        const verified = await client.auth.getUser();
+        if (verified.error) throw authError(verified.error, 'other');
         if (
-          verified.error ||
-          !user ||
-          user.is_anonymous ||
-          !user.email_confirmed_at ||
-          user.id !== expected.id ||
-          user.email?.toLowerCase() !== expected.email
+          !verified.data.user ||
+          verified.data.user.id !== data.session.user.id ||
+          !verified.data.user.email_confirmed_at
         )
           throw new AppError('FORBIDDEN');
-        await verifyProfileOwner(expected);
-        await confirmOwner();
-        const updated = await recovery.auth.updateUser({ password });
-        if (updated.error) {
-          if (
-            updated.error.code === 'weak_password' ||
-            updated.error.code === 'same_password'
-          )
-            throw new AppError('RECOVERY_PASSWORD_REJECTED');
-          throw authError(updated.error, 'password');
-        }
-        if (updated.data.user?.id !== expected.id)
-          throw new AppError('INVALID_RESPONSE');
-        // The password update can invalidate the original portal session.
-        // Revoke other sessions using the still-active recovery session.
-        try {
-          const revocation = await recovery.auth.signOut({ scope: 'global' });
-          return { sessionsRevoked: !revocation.error };
-        } catch {
-          return { sessionsRevoked: false };
-        }
-      } finally {
-        await recovery.auth.signOut({ scope: 'local' }).catch(() => {});
+        return identity(data.session)!;
+      } catch (failure) {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        throw failure;
       }
     },
     async updatePassword(password: string) {
