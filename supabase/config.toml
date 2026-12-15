@@ -52,7 +52,7 @@ enable_confirmations = true
 
 # Gmail SMTP reads two server-only variables from the root .env.
 [auth.email.smtp]
-enabled = true
+enabled = false
 host = "smtp.gmail.com"
 port = 587
 user = "env(LEARNHUB_GMAIL_SMTP_USER)"

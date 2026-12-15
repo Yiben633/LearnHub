@@ -1,5 +1,11 @@
 # LearnHub progress
 
+## 2026-12-15 · V5.1.1 · Recovery email fix
+
+- **PASS · Mã và UI.** Xóa câu hướng dẫn mở link còn sót, chấp nhận OTP 6/8 chữ số theo cấu hình provider, giữ guard recovery và nút hiện/ẩn mật khẩu. Test source 176/176, lint/format/typecheck/build đạt; Chrome visual fixture đạt ở 320–1440 px.
+- **PASS · Supabase local.** Stack cách ly với Mailpit xác nhận thư `{{ .Token }}` không chứa nút/link; mã sai/hết hạn/dùng lại bị từ chối, reset và đăng nhập lại đạt. SMTP ngoài tắt. [Báo cáo](V5_1_1_TEST_REPORT.md)
+- **BLOCKED · Hosted.** Localhost và Vercel trỏ cùng project `goerbklmywzxizqyvann`; remote OTP dài 8 chữ số, subject đã ghi OTP, nhưng CLI không đọc body template. Email production theo báo lỗi vẫn có link. Chưa có inbox thử hosted được phép; cần đồng bộ riêng Reset Password và smoke trước khi coi production OTP hoàn tất. Không đổi hosted Auth config.
+
 ## 2026-12-15 · V5.1 production deployment
 
 - **PASS · Source và target.** Commit `f2960f4` đã push lên `origin/main` của `Yiben633/LearnHub`. Archive sạch từ commit được triển khai thủ công vào Vercel project `bin-b827/learn_hub`; Git auto deploy của `main` vẫn tắt. Deployment `dpl_GDwM2FtPZCeaLS8T4vDnNifFqrbx` ở target `production`, trạng thái `Ready`; `vercel inspect learnhub-omega.vercel.app` xác nhận alias chính và `learnhub-bin-b827.vercel.app` cùng trỏ tới bản này.

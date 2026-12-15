@@ -58,6 +58,8 @@ V4 thay OTP trong hồ sơ bằng recovery link. Trước khi cho phép build m�
 
 ## Phát hành V5.1 · Recovery OTP
 
+V5.1.1: đối chiếu [báo cáo và hướng dẫn đồng bộ Reset Password hosted](V5_1_1_TEST_REPORT.md). Project đích `goerbklmywzxizqyvann` hiện cấu hình mã 8 chữ số; chỉ thay body template recovery sau khi sao lưu và có inbox thử được phép. Không đẩy toàn bộ `config.toml` local lên hosted.
+
 Frontend V5.1 nhận cả mã nhập trong cùng tab và link recovery V4 còn hạn. Trước khi đổi template hosted, lưu subject/body Reset password hiện hành và xác minh đúng project Supabase, `otp_length`, expiry, resend limit, SMTP, Secure password change và alias Vercel. Trên local Docker/Mailpit hoặc staging được duyệt, thay riêng Reset password bằng [template OTP](../supabase/templates/recovery.html), gửi mã tới tài khoản thử, kiểm tra verify, đổi mật khẩu, đăng nhập lại và các trường hợp mã sai/dùng lại. Confirm signup, Magic link và Reauthentication không đổi.
 
 Chỉ sau khi có bằng chứng provider, cập nhật subject/body Reset password hosted và smoke với inbox thử được phép. Nếu thất bại, phục hồi template link V4 đã lưu và promote artifact V5 tương thích; không đổi migration hay RLS. Đừng xem screenshot/response fixture là bằng chứng mail thật. [Báo cáo V5.1](V5_1_TEST_REPORT.md)

@@ -1,5 +1,9 @@
 # LearnHub requirements traceability
 
+## V5.1.1 · Supabase recovery email
+
+- **AUTH-02 · PASS local provider, BLOCKED hosted.** Form nhận mã 6/8 chữ số; local Auth/Mailpit xác minh thư mã, OTP sai/hết hạn/dùng lại, cập nhật mật khẩu và đăng nhập lại. Hosted cùng ref nhưng body template chưa được đồng bộ/kiểm thử bằng inbox thật. [Báo cáo](V5_1_1_TEST_REPORT.md)
+
 ## V5.1 U41–U47 · Recovery OTP và background motion
 
 - **OPS-01 · PASS deploy/smoke, BLOCKED provider.** Commit `f2960f4` đã push lên `origin/main`, deployment `dpl_GDwM2FtPZCeaLS8T4vDnNifFqrbx` đạt Ready trên `learnhub-omega.vercel.app`; HTTP route/header smoke đạt qua protection bypass. Template OTP hosted và xác minh inbox thật chưa thực hiện. [Bằng chứng](V5_1_TEST_REPORT.md)

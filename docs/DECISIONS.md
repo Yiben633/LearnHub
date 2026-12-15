@@ -1,5 +1,9 @@
 # LearnHub technical decisions
 
+## V5.1.1 · Mã recovery theo độ dài provider
+
+Form nhận đúng 6 hoặc 8 chữ số để tương thích local (6) và hosted (8) mà không đổi cấu hình Auth dùng chung. Chỉ `verifyOtp(type:'recovery')` của Supabase quyết định tính hợp lệ và cấp session; frontend không suy ra quyền reset từ độ dài mã. Local dùng Mailpit, SMTP ngoài tắt. Không dùng `config push` của local lên production vì diff còn Site URL, MFA và các setting ngoài phạm vi. [Bằng chứng](V5_1_1_TEST_REPORT.md)
+
 ## V5.1 U41–U47 · Recovery OTP và motion
 
 Giữ Supabase Auth làm nguồn mã và quyền reset. `resetPasswordForEmail` gửi thư, `verifyOtp(type:'recovery')` phải trả session/user cùng email và UUID profile đã khóa trước khi form mật khẩu mở. OTP/password chỉ ở memory, còn callback link V4 giữ tương thích để thay template an toàn. Profile kết thúc phiên trước khi nhập mã trong cùng tab, Admin vẫn cần MFA tại lúc gửi. Template OTP local tách khỏi Confirm signup. [Báo cáo](V5_1_TEST_REPORT.md)

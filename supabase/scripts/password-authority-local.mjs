@@ -20,7 +20,10 @@ const {
 for (const url of [endpoint, mailbox, site]) {
   assert.match(url ?? '', /^http:\/\/127\.0\.0\.1:\d+$/);
 }
-assert.match(container ?? '', /^supabase_db_learnhub-u(?:16|17)-[a-z0-9-]+$/);
+assert.match(
+  container ?? '',
+  /^supabase_db_(?:learnhub-lms|learnhub-u(?:16|17)-[a-z0-9-]+)$/,
+);
 assert.ok(publicKey && secretKey);
 const fixture = randomUUID();
 const email = `learnhub-u16-${fixture}@gmail.com`;
@@ -86,8 +89,14 @@ async function mail(recipient = email) {
   assert.fail('No Mailpit message for fixture');
 }
 const codeFrom = ({ HTML }) => {
-  const code = HTML?.match(/<strong>(\d{6,10})<\/strong>/)?.[1];
+  const code = HTML?.match(/>\s*(\d{6,10})\s*</)?.[1];
   assert.ok(code, 'Message is missing the provider code');
+  return code;
+};
+const recoveryCodeFrom = (message) => {
+  assert.doesNotMatch(message.HTML ?? '', /<a\b|ConfirmationURL|TokenHash/i);
+  const code = codeFrom(message);
+  assert.equal(code.length, 6);
   return code;
 };
 const wrongCode = (code) => (code.startsWith('0') ? '1' : '0') + code.slice(1);
@@ -185,15 +194,14 @@ try {
   );
 
   const profile = client();
-  const redirectTo = `${site}/reset-password`;
   ok(
-    await profile.auth.resetPasswordForEmail(email, { redirectTo }),
+    await profile.auth.resetPasswordForEmail(email),
     'profile recovery request',
   );
-  const recovery = codeFrom(await mail());
+  const recovery = recoveryCodeFrom(await mail());
   assert.equal(recovery.length, 6);
   denied(
-    await profile.auth.resetPasswordForEmail(email, { redirectTo }),
+    await profile.auth.resetPasswordForEmail(email),
     'immediate profile resend',
     'over_email_send_rate_limit',
   );
@@ -215,10 +223,10 @@ try {
     'otp_expired',
   );
   ok(
-    await profile.auth.resetPasswordForEmail(email, { redirectTo }),
+    await profile.auth.resetPasswordForEmail(email),
     'profile resend after elapsed interval',
   );
-  const reissued = codeFrom(await mail());
+  const reissued = recoveryCodeFrom(await mail());
   const verified = ok(
     await profile.auth.verifyOtp({ type: 'recovery', email, token: reissued }),
     'verify recovery OTP',
@@ -265,43 +273,6 @@ try {
   console.log(
     'PASS recovery: six digits, wrong/expired/replayed denied, rate limit and resend, new password and global refresh revocation',
   );
-
-  db(
-    `update auth.users set recovery_sent_at = now() - interval '2 minutes' where id = '${user.id}';`,
-  );
-  const legacy = client('pkce');
-  ok(
-    await legacy.auth.resetPasswordForEmail(email, {
-      redirectTo: `${site}/auth/callback`,
-    }),
-    'legacy PKCE request',
-  );
-  const legacyMail = await mail();
-  const link = legacyMail.HTML?.match(
-    /href="([^"]+\/auth\/v1\/verify\?[^"]+)"/,
-  )?.[1]?.replaceAll('&amp;', '&');
-  assert.ok(link, 'Legacy mail is missing its verification link');
-  assert.equal(new URL(link).origin, endpoint);
-  const callback = new URL(
-    (await globalThis.fetch(link, { redirect: 'manual' })).headers.get(
-      'location',
-    ),
-  );
-  assert.equal(callback.origin, site);
-  assert.equal(callback.pathname, '/auth/callback');
-  const pkce = callback.searchParams.get('code');
-  assert.ok(pkce);
-  const data = ok(
-    await legacy.auth.exchangeCodeForSession(pkce),
-    'legacy PKCE exchange',
-  );
-  assert.equal(data.user?.id, user.id);
-  ok(
-    await legacy.auth.updateUser({ password: password(5) }),
-    'legacy recovery update',
-  );
-  ok(await legacy.auth.signOut({ scope: 'global' }), 'legacy signout');
-  console.log('PASS legacy PKCE email link, exchange, update and signout');
 } finally {
   ok(await operator.auth.admin.deleteUser(user.id), 'remove isolated fixture');
 }

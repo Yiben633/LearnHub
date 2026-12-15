@@ -20,6 +20,8 @@ function nextResendAt() {
   return Date.now() + 60_000;
 }
 
+const recoveryCodePattern = /^(?:\d{6}|\d{8})$/;
+
 function maskedEmail(email: string) {
   const [name, domain] = email.split('@');
   return name && domain
@@ -133,10 +135,6 @@ export function ForgotPasswordPage() {
         <p className="text-sm text-muted-foreground">
           Mã gửi đến <strong>{maskedEmail(sentEmail)}</strong>
         </p>
-        <p className="text-xs text-muted-foreground">
-          Nếu thư chỉ có liên kết đặt lại, bạn có thể mở liên kết đó để tiếp
-          tục.
-        </p>
         <p className="text-xs font-semibold text-primary">
           1 Email → 2 Xác minh → 3 Mật khẩu
         </p>
@@ -145,7 +143,8 @@ export function ForgotPasswordPage() {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (verifyPending.current || !/^\d{6}$/.test(code)) return;
+            if (verifyPending.current || !recoveryCodePattern.test(code))
+              return;
             verifyPending.current = true;
             setVerifying(true);
             setCodeError(undefined);
@@ -161,7 +160,11 @@ export function ForgotPasswordPage() {
           }}
           aria-busy={verifying}
         >
-          <Field label="Mã xác nhận" error={codeError}>
+          <Field
+            label="Mã xác nhận"
+            hint="Nhập 6 hoặc 8 chữ số trong email, tùy cấu hình Supabase."
+            error={codeError}
+          >
             {(props) => (
               <Input
                 {...props}
@@ -169,7 +172,7 @@ export function ForgotPasswordPage() {
                 value={code}
                 onChange={(event) => {
                   const next = event.target.value;
-                  if (/^\d{0,6}$/.test(next)) {
+                  if (/^\d{0,8}$/.test(next)) {
                     setCode(next);
                     setCodeError(undefined);
                   }
@@ -179,25 +182,28 @@ export function ForgotPasswordPage() {
                     .getData('text')
                     .replace(/[\s-]/g, '');
                   event.preventDefault();
-                  if (/^\d{6}$/.test(pasted)) {
+                  if (recoveryCodePattern.test(pasted)) {
                     setCode(pasted);
                     setCodeError(undefined);
                   } else {
                     setCode('');
-                    setCodeError('Dán đúng 6 chữ số của mã xác nhận.');
+                    setCodeError('Dán đúng 6 hoặc 8 chữ số của mã xác nhận.');
                   }
                 }}
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={6}
-                pattern="[0-9]{6}"
+                maxLength={8}
+                pattern="(?:[0-9]{6}|[0-9]{8})"
                 className="h-12 text-center font-mono text-xl tracking-[0.3em]"
                 required
               />
             )}
           </Field>
-          <Button type="submit" disabled={verifying || code.length !== 6}>
+          <Button
+            type="submit"
+            disabled={verifying || !recoveryCodePattern.test(code)}
+          >
             <ShieldCheck className="size-4" aria-hidden="true" />
             {verifying ? 'Đang xác minh…' : 'Xác minh mã'}
           </Button>
@@ -422,7 +428,7 @@ export function ResetPasswordPage() {
     return (
       <PageIntro
         title="Cần xác minh mã đặt lại mật khẩu"
-        description="Hãy yêu cầu mã mới và xác minh trong cùng tab. Liên kết cũ vẫn có thể dùng khi còn hiệu lực."
+        description="Hãy yêu cầu mã mới và xác minh trong cùng tab."
       >
         <Button asChild variant="outline">
           <Link to="/forgot-password">Yêu cầu mã mới</Link>
@@ -432,7 +438,7 @@ export function ResetPasswordPage() {
   return (
     <PageIntro
       title="Đặt lại mật khẩu"
-      description="Chọn mật khẩu mới rồi đăng nhập lại."
+      description="Nhập mật khẩu mới rồi đăng nhập lại."
     >
       <form
         className="grid w-full max-w-md gap-4"

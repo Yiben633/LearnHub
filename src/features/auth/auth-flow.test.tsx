@@ -868,6 +868,26 @@ describe('Phase 05 account flow', () => {
     expect(screen.getByTestId('route')).toHaveTextContent('/reset-password');
   });
 
+  it('accepts an eight-digit provider recovery code without dropping leading zeroes', async () => {
+    const { service, account } = fixtures('student');
+    mount('/forgot-password', service, true);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Email'), account.email);
+    await user.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+    const code = await screen.findByLabelText('Mã xác nhận');
+    fireEvent.paste(code, { clipboardData: { getData: () => '00 123456' } });
+    expect(code).toHaveValue('00123456');
+    await user.click(screen.getByRole('button', { name: 'Xác minh mã' }));
+    expect(service.verifyRecoveryCode).toHaveBeenCalledExactlyOnceWith(
+      account.email,
+      '00123456',
+      undefined,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Đặt lại mật khẩu' }),
+    ).toBeVisible();
+  });
+
   it('rejects malformed paste and an invalid code without opening reset', async () => {
     const { service, account } = fixtures('student');
     service.verifyRecoveryCode.mockRejectedValueOnce(
