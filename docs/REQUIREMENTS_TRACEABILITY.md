@@ -2,6 +2,7 @@
 
 ## V5.1 U41–U47 · Recovery OTP và background motion
 
+- **OPS-01 · PASS deploy/smoke, BLOCKED provider.** Commit `f2960f4` đã push lên `origin/main`, deployment `dpl_GDwM2FtPZCeaLS8T4vDnNifFqrbx` đạt Ready trên `learnhub-omega.vercel.app`; HTTP route/header smoke đạt qua protection bypass. Template OTP hosted và xác minh inbox thật chưa thực hiện. [Bằng chứng](V5_1_TEST_REPORT.md)
 - **AUTH-02 · PASS mocked, NOT RUN provider.** Luồng mã Supabase trong cùng tab, profile khóa UUID/email, reset chỉ sau `verifyOtp` hợp lệ; link V4 còn dùng được. Docker local bị chặn và template hosted chưa đổi. [Nguồn](../src/features/auth/pages/password-recovery-pages.tsx) · [Ma trận](V5_1_TEST_REPORT.md)
 - **UX-01 · PASS Chrome CSS và visual fixture.** Nền portal chuyển động khi bật, dừng khi tắt/reduced motion; OTP không tràn 320/390/768/1440. Chưa kiểm tra tài khoản thật ở ba portal. [Bằng chứng](V5_1_TEST_REPORT.md)
 

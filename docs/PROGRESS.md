@@ -1,5 +1,11 @@
 # LearnHub progress
 
+## 2026-12-15 · V5.1 production deployment
+
+- **PASS · Source và target.** Commit `f2960f4` đã push lên `origin/main` của `Yiben633/LearnHub`. Archive sạch từ commit được triển khai thủ công vào Vercel project `bin-b827/learn_hub`; Git auto deploy của `main` vẫn tắt. Deployment `dpl_GDwM2FtPZCeaLS8T4vDnNifFqrbx` ở target `production`, trạng thái `Ready`; `vercel inspect learnhub-omega.vercel.app` xác nhận alias chính và `learnhub-bin-b827.vercel.app` cùng trỏ tới bản này.
+- **PASS · Smoke qua protection bypass.** `vercel curl` trả HTTP 200 cho `/`, `/forgot-password`, `/auth/recovery`, `/reset-password`; ba route recovery có `Cache-Control: no-store` và `Referrer-Policy: no-referrer`. Asset thiếu trả 404. Vercel Authentication vẫn bật, nên smoke này không chứng minh truy cập công khai khi chưa đăng nhập Vercel.
+- **BLOCKED · OTP email hosted.** Chưa đổi template Reset password trên Supabase production vì Docker local không chạy và chưa có staging/inbox được duyệt để xác minh provider. Thư production hiện vẫn dùng link V4; frontend V5.1 còn nhận link cũ. Gmail thật, mã OTP thật và ba vai trò trên hosted **NOT RUN**. Không có migration remote hoặc thay đổi RLS. [Báo cáo V5.1](V5_1_TEST_REPORT.md)
+
 ## 2026-12-15 · V5.1 U41–U47 · OTP và nền động
 
 - **PASS · Chất lượng source.** `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test -- --pool=threads --maxWorkers=1 --reporter=dot` (175/175, 20 file), `npm run build` và `git diff --check` đều đạt. Chrome fixture đạt forgot 375/1440, OTP 320/390/768/1440, nền bật/tắt, reduced motion và pause khi tab ẩn.

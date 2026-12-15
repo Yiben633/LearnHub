@@ -1,5 +1,9 @@
 # LearnHub V5.1 · OTP recovery và chuyển động nền
 
+## Production deployment 2026-12-15
+
+**PASS:** commit `f2960f4` đã push lên `origin/main`; deployment `dpl_GDwM2FtPZCeaLS8T4vDnNifFqrbx` của `bin-b827/learn_hub` đạt `Ready` và alias `https://learnhub-omega.vercel.app`. `vercel inspect` xác nhận alias. `vercel curl` qua Vercel Authentication trả HTTP 200 cho `/`, `/forgot-password`, `/auth/recovery`, `/reset-password`, 404 cho asset thiếu; các route khôi phục có `no-store` và `no-referrer`. **NOT RUN:** browser/Auth/Gmail trên hosted. Template Reset password hosted vẫn là link V4; chưa phát OTP thật trên production. Không apply migration remote.
+
 ## Hiện trạng và nguyên nhân
 
 - V4 dùng `resetPasswordForEmail` với template chứa `TokenHash` và `/auth/recovery`, nên tab bắt đầu chỉ chờ email; việc mở link quyết định tab nào nhận phiên recovery. Ảnh nhiều tab không đủ để quy lỗi cho SDK hoặc Router. Không tái hiện được luồng email thật vì Docker local chưa chạy và chưa có staging được duyệt.
