@@ -1,5 +1,11 @@
 # LearnHub technical decisions
 
+## V5.1 U41–U47 · Recovery OTP và motion
+
+Giữ Supabase Auth làm nguồn mã và quyền reset. `resetPasswordForEmail` gửi thư, `verifyOtp(type:'recovery')` phải trả session/user cùng email và UUID profile đã khóa trước khi form mật khẩu mở. OTP/password chỉ ở memory, còn callback link V4 giữ tương thích để thay template an toàn. Profile kết thúc phiên trước khi nhập mã trong cùng tab, Admin vẫn cần MFA tại lúc gửi. Template OTP local tách khỏi Confirm signup. [Báo cáo](V5_1_TEST_REPORT.md)
+
+Giữ một preference motion theo UUID hiện có; switch biểu diễn preference, còn reduced motion của OS và tab ẩn quyết định hiệu ứng thực tế. Chuyển động CSS dùng transform của nền portal đã có, không thêm state mỗi frame. [Nguồn](../src/features/auth/use-portal-motion.ts) · [CSS](../src/components/common/authenticated-background.css)
+
 ## V5 phát hành production · Deployment thủ công
 
 Giữ `git.deploymentEnabled.main=false` để các push sau không tự đổi production. Phát hành commit đã kiểm thử bằng archive Git sạch, liên kết với Vercel project `bin-b827/learn_hub`, rồi xác nhận deployment `Ready` và alias chính. Giữ Vercel Authentication hiện có; smoke qua protection bypass chỉ chứng minh routing và static assets, không thay cho kiểm thử Auth/RLS hosted. [Bằng chứng](UI_V5_TEST_REPORT.md)

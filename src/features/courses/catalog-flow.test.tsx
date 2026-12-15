@@ -94,6 +94,7 @@ function authService(role?: 'student' | 'instructor'): AuthService {
     confirmSignup: vi.fn(),
     sendRecovery: vi.fn(),
     verifyRecovery: vi.fn(),
+    verifyRecoveryCode: vi.fn(),
     currentUser: vi.fn(),
     updatePassword: vi.fn(),
     getProfile: vi.fn().mockResolvedValue(profile),

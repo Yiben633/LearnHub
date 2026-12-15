@@ -67,16 +67,16 @@
   background-size: 3rem 3rem;
 }
 
-@media (min-width: 64rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .authenticated-background[data-animated='true']::before,
   [data-portal='student']
     > .authenticated-background[data-animated='true']::after {
-    animation: portal-ambient-drift 32s ease-in-out infinite alternate;
+    animation: portal-ambient-drift 16s ease-in-out infinite alternate;
   }
 
   [data-portal='student']
     > .authenticated-background[data-animated='true']::after {
-    animation-duration: 48s;
+    animation-duration: 24s;
     animation-direction: alternate-reverse;
   }
 
@@ -91,6 +91,6 @@
     transform: translate3d(-1%, 0, 0);
   }
   to {
-    transform: translate3d(2%, 2%, 0);
+    transform: translate3d(8%, 5%, 0);
   }
 }

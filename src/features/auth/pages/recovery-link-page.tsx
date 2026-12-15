@@ -92,7 +92,7 @@ export function RecoveryLinkPage() {
         </p>
       )}
       <Button asChild variant="outline">
-        <Link to="/forgot-password">Yêu cầu liên kết mới</Link>
+        <Link to="/forgot-password">Yêu cầu mã mới</Link>
       </Button>
     </PageIntro>
   );

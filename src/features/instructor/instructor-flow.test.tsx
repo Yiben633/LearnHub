@@ -110,6 +110,7 @@ function mount(path: string) {
     confirmSignup: vi.fn(),
     sendRecovery: vi.fn(),
     verifyRecovery: vi.fn(),
+    verifyRecoveryCode: vi.fn(),
     currentUser: vi.fn(),
     updatePassword: vi.fn(),
     updateDisplayName: vi.fn(),

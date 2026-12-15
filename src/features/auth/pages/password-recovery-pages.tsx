@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Mail, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
@@ -19,11 +20,27 @@ function nextResendAt() {
   return Date.now() + 60_000;
 }
 
+function maskedEmail(email: string) {
+  const [name, domain] = email.split('@');
+  return name && domain
+    ? `${name.slice(0, 2)}${'•'.repeat(Math.max(2, name.length - 2))}@${domain}`
+    : 'email đã nhập';
+}
+
 export function ForgotPasswordPage() {
-  const { state, sendRecovery } = useAuth();
+  const {
+    state,
+    sendRecovery,
+    verifyRecoveryCode,
+    signOut,
+    profileRecoveryReady,
+  } = useAuth();
   const location = useLocation();
   const [sent, setSent] = useState(
-    location.state?.profileRecoverySent === true,
+    profileRecoveryReady && location.state?.profileRecoverySent === true,
+  );
+  const [profileRecovery, setProfileRecovery] = useState(
+    profileRecoveryReady && location.state?.profileRecoverySent === true,
   );
   const [sentEmail, setSentEmail] = useState(
     typeof location.state?.email === 'string' ? location.state.email : '',
@@ -35,6 +52,13 @@ export function ForgotPasswordPage() {
   );
   const [now, setNow] = useState(Date.now);
   const [resendError, setResendError] = useState<string>();
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string>();
+  const [verifying, setVerifying] = useState(false);
+  const [exitBusy, setExitBusy] = useState(false);
+  const [exitError, setExitError] = useState<string>();
+  const verifyPending = useRef(false);
+  const codeField = useRef<HTMLInputElement>(null);
   const resendPending = useRef(false);
   const [resendBusy, setResendBusy] = useState(false);
   const {
@@ -73,30 +97,126 @@ export function ForgotPasswordPage() {
     state.status !== 'anonymous'
   )
     return <RecoverySignOut ready={!isAuthPending(state)} />;
+  if (isAuthPending(state)) return <AuthPending />;
+  if (state.status !== 'anonymous' && state.status !== 'unavailable')
+    return (
+      <PageIntro
+        title="Đăng xuất trước khi khôi phục"
+        description="Kết thúc phiên hiện tại trước khi yêu cầu mã cho tài khoản cần khôi phục."
+      >
+        <Button
+          disabled={exitBusy}
+          onClick={() => {
+            setExitBusy(true);
+            setExitError(undefined);
+            void signOut('local')
+              .catch((error: unknown) => setExitError(formErrorMessage(error)))
+              .finally(() => setExitBusy(false));
+          }}
+        >
+          {exitBusy ? 'Đang đăng xuất…' : 'Đăng xuất và tiếp tục'}
+        </Button>
+        {exitError && <p role="alert">{exitError}</p>}
+      </PageIntro>
+    );
   if (sent)
     return (
       <PageIntro
-        title="Kiểm tra email"
+        title="Xác minh email"
         description={
           <span role="status">
-            Nếu email đủ điều kiện, bạn sẽ nhận được liên kết đặt lại mật khẩu.
-            Hãy mở thư mới nhất để xác nhận. Nếu liên kết mở ở tab khác, vui
-            lòng tiếp tục ở tab xác nhận.
+            Nếu địa chỉ email có thể khôi phục tài khoản, hệ thống sẽ gửi mã xác
+            nhận. Kiểm tra hộp thư và thư rác, rồi nhập mã tại đây.
           </span>
         }
       >
+        <p className="text-sm text-muted-foreground">
+          Mã gửi đến <strong>{maskedEmail(sentEmail)}</strong>
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Nếu thư chỉ có liên kết đặt lại, bạn có thể mở liên kết đó để tiếp
+          tục.
+        </p>
+        <p className="text-xs font-semibold text-primary">
+          1 Email → 2 Xác minh → 3 Mật khẩu
+        </p>
+        <form
+          className="grid w-full max-w-md gap-4"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (verifyPending.current || !/^\d{6}$/.test(code)) return;
+            verifyPending.current = true;
+            setVerifying(true);
+            setCodeError(undefined);
+            void verifyRecoveryCode(sentEmail, code, profileRecovery)
+              .catch((error: unknown) => {
+                setCodeError(formErrorMessage(error));
+                codeField.current?.focus();
+              })
+              .finally(() => {
+                verifyPending.current = false;
+                setVerifying(false);
+              });
+          }}
+          aria-busy={verifying}
+        >
+          <Field label="Mã xác nhận" error={codeError}>
+            {(props) => (
+              <Input
+                {...props}
+                ref={codeField}
+                value={code}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (/^\d{0,6}$/.test(next)) {
+                    setCode(next);
+                    setCodeError(undefined);
+                  }
+                }}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData
+                    .getData('text')
+                    .replace(/[\s-]/g, '');
+                  event.preventDefault();
+                  if (/^\d{6}$/.test(pasted)) {
+                    setCode(pasted);
+                    setCodeError(undefined);
+                  } else {
+                    setCode('');
+                    setCodeError('Dán đúng 6 chữ số của mã xác nhận.');
+                  }
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                pattern="[0-9]{6}"
+                className="h-12 text-center font-mono text-xl tracking-[0.3em]"
+                required
+              />
+            )}
+          </Field>
+          <Button type="submit" disabled={verifying || code.length !== 6}>
+            <ShieldCheck className="size-4" aria-hidden="true" />
+            {verifying ? 'Đang xác minh…' : 'Xác minh mã'}
+          </Button>
+        </form>
         <Button
           variant="outline"
-          disabled={!sentEmail || now < resendAt || resendBusy}
+          disabled={!sentEmail || now < resendAt || resendBusy || verifying}
           onClick={() => {
             if (resendPending.current || now < resendAt) return;
             resendPending.current = true;
             setResendBusy(true);
             setResendError(undefined);
-            void sendRecovery(sentEmail)
+            void sendRecovery(sentEmail, profileRecovery)
               .then(() => {
-                setResendAt(nextResendAt());
-                setNow(Date.now());
+                setCode('');
+                setCodeError(undefined);
+                const next = nextResendAt();
+                setResendAt(next);
+                setNow(next - 60_000);
               })
               .catch((error: unknown) =>
                 setResendError(formErrorMessage(error)),
@@ -109,13 +229,25 @@ export function ForgotPasswordPage() {
         >
           {now < resendAt
             ? `Gửi lại sau ${Math.ceil((resendAt - now) / 1000)} giây`
-            : 'Gửi lại liên kết'}
+            : 'Gửi lại mã'}
         </Button>
         {resendError && (
           <p role="alert" className="text-sm text-danger">
             {resendError}
           </p>
         )}
+        <Button
+          variant="ghost"
+          disabled={verifying || resendBusy}
+          onClick={() => {
+            setSent(false);
+            setProfileRecovery(false);
+            setCode('');
+            setCodeError(undefined);
+          }}
+        >
+          Đổi email
+        </Button>
         <Button asChild variant="outline">
           <Link to="/login">Về trang đăng nhập</Link>
         </Button>
@@ -124,7 +256,7 @@ export function ForgotPasswordPage() {
   return (
     <PageIntro
       title="Quên mật khẩu"
-      description="Nhập email để yêu cầu liên kết đặt lại mật khẩu."
+      description="Nhập email để nhận mã xác nhận đặt lại mật khẩu."
     >
       <form
         className="grid w-full max-w-md gap-4"
@@ -132,8 +264,10 @@ export function ForgotPasswordPage() {
         onSubmit={handleSubmit(async ({ email }) => {
           try {
             await sendRecovery(email);
-            setSentEmail(email);
-            setResendAt(nextResendAt());
+            setSentEmail(email.trim());
+            const next = nextResendAt();
+            setResendAt(next);
+            setNow(next - 60_000);
             setSent(true);
           } catch (error) {
             setError('root', { message: formErrorMessage(error) });
@@ -141,6 +275,7 @@ export function ForgotPasswordPage() {
         })}
         aria-busy={isSubmitting}
       >
+        <Mail className="size-5 text-primary" aria-hidden="true" />
         <Field label="Email" error={errors.email?.message}>
           {(props) => (
             <Input
@@ -166,7 +301,10 @@ export function ForgotPasswordPage() {
           type="submit"
           disabled={state.status === 'unavailable' || isSubmitting}
         >
-          {isSubmitting ? 'Đang gửi…' : 'Gửi liên kết đặt lại'}
+          {isSubmitting ? 'Đang gửi…' : 'Gửi mã xác nhận'}
+        </Button>
+        <Button asChild variant="ghost">
+          <Link to="/login">Về trang đăng nhập</Link>
         </Button>
       </form>
     </PageIntro>
@@ -283,11 +421,11 @@ export function ResetPasswordPage() {
   if (state.status !== 'recovering' && !isSubmitting)
     return (
       <PageIntro
-        title="Cần liên kết đặt lại mật khẩu"
-        description="Hãy yêu cầu liên kết mới và mở ở tab đã yêu cầu."
+        title="Cần xác minh mã đặt lại mật khẩu"
+        description="Hãy yêu cầu mã mới và xác minh trong cùng tab. Liên kết cũ vẫn có thể dùng khi còn hiệu lực."
       >
         <Button asChild variant="outline">
-          <Link to="/forgot-password">Yêu cầu liên kết</Link>
+          <Link to="/forgot-password">Yêu cầu mã mới</Link>
         </Button>
       </PageIntro>
     );
@@ -361,7 +499,7 @@ export function ResetPasswordPage() {
           </p>
         )}
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Đang cập nhật…' : 'Đổi mật khẩu'}
+          {isSubmitting ? 'Đang cập nhật…' : 'Cập nhật mật khẩu'}
         </Button>
         <Button
           type="button"

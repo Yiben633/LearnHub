@@ -1,16 +1,15 @@
 import { useState, useSyncExternalStore } from 'react';
 
-const desktopMotion =
-  '(min-width: 64rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+const reducedMotion = '(prefers-reduced-motion: reduce)';
 
 function subscribe(listener: () => void) {
-  const query = window.matchMedia?.(desktopMotion);
+  const query = window.matchMedia?.(reducedMotion);
   query?.addEventListener('change', listener);
   return () => query?.removeEventListener('change', listener);
 }
 
 function canAnimate() {
-  return window.matchMedia?.(desktopMotion).matches ?? false;
+  return !(window.matchMedia?.(reducedMotion).matches ?? false);
 }
 
 export function usePortalMotion(accountId: string) {
@@ -26,9 +25,9 @@ export function usePortalMotion(accountId: string) {
 
   return {
     allowed,
+    preference,
     enabled: allowed && preference,
     toggle() {
-      if (!allowed) return;
       const next = !preference;
       setPreference(next);
       try {

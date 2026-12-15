@@ -79,18 +79,18 @@ function AccountPortal({
           </Button>
           <Button
             variant="outline"
-            aria-pressed={motion.enabled}
-            disabled={!motion.allowed}
-            aria-describedby={motion.allowed ? undefined : 'portal-motion-help'}
+            role="switch"
+            aria-checked={motion.preference}
+            aria-describedby="portal-motion-help"
             onClick={motion.toggle}
           >
-            Chuyển động nền
+            Chuyển động nền: {motion.preference ? 'Bật' : 'Tắt'}
           </Button>
-          {!motion.allowed && (
-            <span id="portal-motion-help" className="sr-only">
-              Nền tĩnh trên màn hình nhỏ hoặc khi thiết bị hạn chế chuyển động.
-            </span>
-          )}
+          <span id="portal-motion-help" className="sr-only">
+            {motion.allowed
+              ? 'Bật hiệu ứng chuyển động trang trí của nền. Tắt để nền đứng yên.'
+              : 'Thiết bị đang giảm chuyển động; nền sẽ đứng yên.'}
+          </span>
           <Button
             variant="outline"
             onClick={() => void signOut().catch(() => {})}

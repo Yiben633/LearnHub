@@ -29,10 +29,6 @@ function callbackUrl() {
   return new URL('/auth/callback', window.location.origin).href;
 }
 
-function recoveryUrl() {
-  return new URL('/auth/recovery', window.location.origin).href;
-}
-
 export class AuthFormError extends Error {
   constructor(
     readonly field: 'email' | 'password' | null,
@@ -270,9 +266,7 @@ export function createAuthService(
         throw authError(error, 'other');
     },
     async sendRecovery(email: string) {
-      const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: recoveryUrl(),
-      });
+      const { error } = await client.auth.resetPasswordForEmail(email);
       if (error && error.code !== 'user_not_found')
         throw authError(error, 'other');
     },
@@ -280,13 +274,47 @@ export function createAuthService(
       expected: Parameters<typeof verifyProfileOwner>[0],
     ) {
       await verifyProfileOwner(expected);
-      const { error } = await client.auth.resetPasswordForEmail(
-        expected.email,
-        {
-          redirectTo: recoveryUrl(),
-        },
-      );
+      const { error } = await client.auth.resetPasswordForEmail(expected.email);
       if (error) throw authError(error, 'other');
+    },
+    async verifyRecoveryCode(email: string, code: string, expectedId?: string) {
+      const current = await client.auth.getSession();
+      if (current.error) throw authError(current.error, 'other');
+      if (current.data.session) throw new AppError('SIGNUP_SESSION_EXISTS');
+      const { data, error } = await client.auth.verifyOtp({
+        email,
+        token: code,
+        type: 'recovery',
+      });
+      if (error?.code === 'user_banned') throw new AppError('ACCOUNT_BLOCKED');
+      if (error) {
+        const failure = authError(error, 'other');
+        throw failure instanceof AppError && failure.retryable
+          ? failure
+          : new AuthFormError(
+              null,
+              'Mã không hợp lệ hoặc đã hết hạn. Vui lòng thử lại hoặc yêu cầu mã mới.',
+            );
+      }
+      if (!data.session) throw new AppError('UNAUTHENTICATED');
+      try {
+        const verified = await client.auth.getUser();
+        if (verified.error) throw authError(verified.error, 'other');
+        const user = verified.data.user;
+        if (
+          !user ||
+          user.is_anonymous ||
+          !user.email_confirmed_at ||
+          user.id !== data.session.user.id ||
+          user.email?.trim().toLowerCase() !== email.trim().toLowerCase() ||
+          (expectedId && user.id !== expectedId)
+        )
+          throw new AppError('FORBIDDEN');
+        return identity(data.session)!;
+      } catch (failure) {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        throw failure;
+      }
     },
     async verifyRecovery(tokenHash: string) {
       const current = await client.auth.getSession();

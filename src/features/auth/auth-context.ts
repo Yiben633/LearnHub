@@ -42,6 +42,7 @@ export function isAuthPending(state: AuthState) {
 interface AuthContextValue {
   state: AuthState;
   recoveryEnabled: boolean;
+  profileRecoveryReady: boolean;
   signIn: (input: LoginInput) => Promise<void>;
   signUp: (input: RegistrationRequest) => Promise<void>;
   signOut: (scope?: 'local' | 'global') => Promise<void>;
@@ -52,7 +53,12 @@ interface AuthContextValue {
     signal: AbortSignal,
   ) => Promise<void>;
   resendSignupEmail: (email: string) => Promise<void>;
-  sendRecovery: (email: string) => Promise<void>;
+  sendRecovery: (email: string, profileRecovery?: boolean) => Promise<void>;
+  verifyRecoveryCode: (
+    email: string,
+    code: string,
+    profileRecovery?: boolean,
+  ) => Promise<void>;
   verifyRecovery: (tokenHash: string) => Promise<void>;
   sendProfileRecovery: (signal: AbortSignal) => Promise<void>;
   resetPassword: (password: string) => Promise<void>;

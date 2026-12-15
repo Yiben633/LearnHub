@@ -56,6 +56,12 @@ Vite đọc các giá trị lúc build. Dùng `.env.local` cho máy phát triể
 
 V4 thay OTP trong hồ sơ bằng recovery link. Trước khi cho phép build mới, owner cần xác nhận project ref, origin HTTPS thực, migration history, backup/restore và alias Vercel. Giữ cùng quyền RLS/backend V3; V4 không có migration. Cập nhật Supabase Auth Site URL và allowlist `/auth/confirm`, `/auth/recovery`, `/auth/callback` cho link cũ. Dùng template Confirm Signup và Recovery từ repo, bật Confirm email, kiểm tra SMTP/sender, Secure password change, Auth Logs và link tracking trên staging được duyệt. Build với `VITE_AUTH_RECOVERY_ENABLED=true` chỉ sau khi kiểm thử Mailpit và staging đạt. Kiểm tra deep link, `no-store`/`no-referrer`, recovery từng vai trò và sign out trước khi đổi traffic. Rollback dùng artifact và template tương thích; không chỉnh hosted Auth hay deploy khi chưa được owner duyệt. [Báo cáo V4](V4_AUTH_ADMIN_REPORT.md)
 
+## Phát hành V5.1 · Recovery OTP
+
+Frontend V5.1 nhận cả mã nhập trong cùng tab và link recovery V4 còn hạn. Trước khi đổi template hosted, lưu subject/body Reset password hiện hành và xác minh đúng project Supabase, `otp_length`, expiry, resend limit, SMTP, Secure password change và alias Vercel. Trên local Docker/Mailpit hoặc staging được duyệt, thay riêng Reset password bằng [template OTP](../supabase/templates/recovery.html), gửi mã tới tài khoản thử, kiểm tra verify, đổi mật khẩu, đăng nhập lại và các trường hợp mã sai/dùng lại. Confirm signup, Magic link và Reauthentication không đổi.
+
+Chỉ sau khi có bằng chứng provider, cập nhật subject/body Reset password hosted và smoke với inbox thử được phép. Nếu thất bại, phục hồi template link V4 đã lưu và promote artifact V5 tương thích; không đổi migration hay RLS. Đừng xem screenshot/response fixture là bằng chứng mail thật. [Báo cáo V5.1](V5_1_TEST_REPORT.md)
+
 ## Vercel
 
 Sau khi được phê duyệt, dùng Dashboard **Settings → Build and Deployment**, **Environment Variables** và **Domains** của đúng dự án. Chọn Vite, Node 24, Install Command `npm ci`, Build Command `npm run build` và Output Directory `dist`. Xác minh domain, TLS và scope Production/Preview, rồi đối chiếu origin với Auth. Kiểm tra quy tắc deploy tự động của tích hợp Git trước khi kết nối repo hoặc push. [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel env](https://vercel.com/docs/environment-variables)

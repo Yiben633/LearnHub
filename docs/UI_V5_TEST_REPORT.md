@@ -1,5 +1,7 @@
 # LearnHub V5 · Báo cáo kiểm thử
 
+U31, phần đổi mật khẩu U37 và nghiệm thu recovery U39 hiện được cập nhật theo [V5.1 OTP và motion](V5_1_TEST_REPORT.md). Phần link recovery bên dưới là bằng chứng lịch sử của V5; link cũ vẫn được client V5.1 xử lý.
+
 ## Phát hành production 2026-12-15
 
 | Kiểm tra | Kết quả | Bằng chứng / giới hạn |

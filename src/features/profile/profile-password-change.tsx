@@ -48,8 +48,8 @@ export function ProfilePasswordChange({ email }: { email: string }) {
         {busy ? 'Đang gửi…' : 'Đổi mật khẩu'}
       </Button>
       <p className="text-sm text-muted-foreground">
-        Liên kết đặt lại sẽ gửi đến email đăng nhập đã xác minh. Sau khi gửi,
-        phiên này sẽ đăng xuất để bạn mở liên kết.
+        Mã xác nhận sẽ gửi đến email đăng nhập đã xác minh. Sau khi gửi, phiên
+        này sẽ đăng xuất để bạn nhập mã trong cùng tab.
       </p>
       {error && (
         <p role="alert" className="text-sm text-danger">

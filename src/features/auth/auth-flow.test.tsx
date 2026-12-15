@@ -84,6 +84,9 @@ function fixtures(role: UserRole = 'student', initial = false, manual = false) {
     verifyRecovery: vi
       .fn<AuthService['verifyRecovery']>()
       .mockResolvedValue(account),
+    verifyRecoveryCode: vi
+      .fn<AuthService['verifyRecoveryCode']>()
+      .mockResolvedValue(account),
     currentUser: vi.fn<AuthService['currentUser']>().mockResolvedValue(account),
     sendProfileRecovery: vi
       .fn<AuthService['sendProfileRecovery']>()
@@ -126,7 +129,7 @@ function LocationProbe() {
   );
 }
 
-it('sends a profile recovery link before closing the portal session', async () => {
+it('sends a profile recovery code before closing the portal session', async () => {
   const { service, account } = fixtures('student', true);
   mount('/student/profile', service, true);
 
@@ -136,9 +139,16 @@ it('sends a profile recovery link before closing the portal session', async () =
   await waitFor(() => expect(service.signOut).toHaveBeenCalledWith('local'));
   expect(service.sendProfileRecovery).toHaveBeenCalledWith(account);
   expect(
-    await screen.findByRole('heading', { name: 'Kiểm tra email' }),
+    await screen.findByRole('heading', { name: 'Xác minh email' }),
   ).toBeVisible();
   expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
+  await userEvent.type(screen.getByLabelText('Mã xác nhận'), '012345');
+  await userEvent.click(screen.getByRole('button', { name: 'Xác minh mã' }));
+  expect(service.verifyRecoveryCode).toHaveBeenCalledExactlyOnceWith(
+    account.email,
+    '012345',
+    account.id,
+  );
 });
 
 function mount(
@@ -182,7 +192,7 @@ describe('Phase 05 account flow', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((media: string) => ({
-        matches: true,
+        matches: false,
         media,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
@@ -190,12 +200,13 @@ describe('Phase 05 account flow', () => {
     );
     const view = mount('/student/dashboard', service);
     try {
-      const toggle = await screen.findByRole('button', {
-        name: 'Chuyển động nền',
+      const toggle = await screen.findByRole('switch', {
+        name: 'Chuyển động nền: Bật',
       });
       const layer = view.container.querySelector('.authenticated-background');
       expect(layer).toHaveAttribute('aria-hidden', 'true');
-      expect(toggle).toHaveAttribute('aria-pressed', 'true');
+      expect(toggle).toHaveAttribute('aria-checked', 'true');
+      expect(layer).toHaveAttribute('data-animated', 'true');
       await userEvent.click(toggle);
       expect(layer).toHaveAttribute('data-animated', 'false');
       expect(localStorage.getItem(key)).toBe('off');
@@ -436,7 +447,7 @@ describe('Phase 05 account flow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }));
     await waitFor(() => expect(service.sendProfileRecovery).toHaveBeenCalled());
     expect(
-      await screen.findByRole('heading', { name: 'Kiểm tra email' }),
+      await screen.findByRole('heading', { name: 'Xác minh email' }),
     ).toBeVisible();
     expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
     expect(service.signOut).toHaveBeenCalledExactlyOnceWith('local');
@@ -812,7 +823,7 @@ describe('Phase 05 account flow', () => {
       'new-synthetic-password',
     );
     const form = screen
-      .getByRole('button', { name: 'Đổi mật khẩu' })
+      .getByRole('button', { name: 'Cập nhật mật khẩu' })
       .closest('form');
     if (!form) throw new Error('Expected the password reset form');
     fireEvent.submit(form);
@@ -827,6 +838,55 @@ describe('Phase 05 account flow', () => {
       'new-synthetic-password',
     );
     expect(service.signOut.mock.calls).toEqual([['global'], ['global']]);
+  });
+
+  it('keeps recovery code entry in the same tab and verifies leading zeroes once', async () => {
+    const { service, account } = fixtures('student');
+    mount('/forgot-password', service, true);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Email'), account.email);
+    await user.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Xác minh email' }),
+    ).toBeVisible();
+    expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
+    const code = screen.getByLabelText('Mã xác nhận');
+    fireEvent.paste(code, {
+      clipboardData: { getData: () => '00 12-34' },
+    });
+    expect(code).toHaveValue('001234');
+    const verify = screen.getByRole('button', { name: 'Xác minh mã' });
+    await user.click(verify);
+    expect(service.verifyRecoveryCode).toHaveBeenCalledExactlyOnceWith(
+      account.email,
+      '001234',
+      undefined,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Đặt lại mật khẩu' }),
+    ).toBeVisible();
+    expect(screen.getByTestId('route')).toHaveTextContent('/reset-password');
+  });
+
+  it('rejects malformed paste and an invalid code without opening reset', async () => {
+    const { service, account } = fixtures('student');
+    service.verifyRecoveryCode.mockRejectedValueOnce(
+      new AuthFormError(null, 'Mã không hợp lệ hoặc đã hết hạn.'),
+    );
+    mount('/forgot-password', service, true);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Email'), account.email);
+    await user.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+    const code = await screen.findByLabelText('Mã xác nhận');
+    fireEvent.paste(code, { clipboardData: { getData: () => '12x34567' } });
+    expect(code).toHaveValue('');
+    expect(service.verifyRecoveryCode).not.toHaveBeenCalled();
+    await user.type(code, '123456');
+    await user.click(screen.getByRole('button', { name: 'Xác minh mã' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Mã không hợp lệ',
+    );
+    expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
   });
 
   it('requires a user action and a Supabase recovery verification before showing reset', async () => {

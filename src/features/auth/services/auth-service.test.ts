@@ -118,6 +118,20 @@ describe('registration Auth adapter', () => {
   });
 });
 
+describe('password recovery Auth adapter', () => {
+  it('requests provider recovery email without a link redirect', async () => {
+    const { fetch, service } = serviceWith(Response.json({}));
+    await service.sendRecovery('student@example.test');
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/v1/recover'),
+      expect.objectContaining({
+        body: expect.stringContaining('"email":"student@example.test"'),
+      }),
+    );
+    expect(fetch.mock.calls[0]?.[1]?.body).not.toContain('redirect_to');
+  });
+});
+
 describe('trusted profile lookup', () => {
   function verifyUser(
     client: ReturnType<typeof serviceWith>['client'],

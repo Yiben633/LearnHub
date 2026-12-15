@@ -27,21 +27,23 @@
         LearnHub
       </p>
       <h1 style="font-size: 24px">Đặt lại mật khẩu LearnHub</h1>
-      <p>Mở liên kết để xác nhận yêu cầu đặt lại mật khẩu.</p>
+      <p>Sao chép mã bên dưới và nhập vào trang LearnHub đang mở.</p>
+      <p
+        style="
+          border-radius: 12px;
+          background: #eeedff;
+          padding: 20px;
+          text-align: center;
+          color: #413f82;
+          font-size: 32px;
+          font-weight: 700;
+          letter-spacing: 5px;
+        "
+      >
+        {{ .Token }}
+      </p>
       <p>
-        <a
-          href="{{ .SiteURL }}/auth/recovery#token_hash={{ .TokenHash }}&amp;type=recovery"
-          style="
-            display: inline-block;
-            padding: 12px 18px;
-            border-radius: 8px;
-            background: #4f46e5;
-            color: #fff;
-            text-decoration: none;
-            font-weight: bold;
-          "
-          >Đặt lại mật khẩu</a
-        >
+        Mã có thời hạn theo cấu hình hệ thống. Không chia sẻ mã với bất kỳ ai.
       </p>
       <p>Nếu bạn không yêu cầu đổi mật khẩu, hãy bỏ qua thư này.</p>
     </main>

@@ -1,5 +1,12 @@
 # LearnHub progress
 
+## 2026-12-15 · V5.1 U41–U47 · OTP và nền động
+
+- **PASS · Chất lượng source.** `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test -- --pool=threads --maxWorkers=1 --reporter=dot` (175/175, 20 file), `npm run build` và `git diff --check` đều đạt. Chrome fixture đạt forgot 375/1440, OTP 320/390/768/1440, nền bật/tắt, reduced motion và pause khi tab ẩn.
+- **PASS · Triển khai local.** Recovery form cùng tab gửi mã qua Supabase Auth, nhập/dán 6 chữ số, xác minh đúng email/UUID rồi mở form mật khẩu. Profile ba vai trò dùng cùng flow, còn link V4 được giữ. Template Reset password local chuyển sang `{{ .Token }}`; Confirm signup giữ nguyên.
+- **PASS · Motion.** Switch theo UUID tác động ngay lên layer nền portal; CSS transform thay đổi thật khi bật, dừng khi tắt hoặc OS giảm chuyển động, pause khi tab ẩn. Chrome fixture xác nhận 4 viewport OTP không tràn; ảnh bố cục chỉ dùng synthetic response.
+- **BLOCKED · Provider local.** Docker Desktop Linux Engine chưa chạy, nên Mailpit, mã thật, mật khẩu cũ/mới và RLS chưa kiểm tra. Template Supabase hosted chưa đổi; code vẫn xử lý thư link V4. [Ma trận F01–F35](V5_1_TEST_REPORT.md)
+
 ## 2026-12-15 · V5 production deployment
 
 - **PASS · Đúng project và domain.** Source commit `08196f86c01e718c95d6bcdac99e12e48c9ce68d` đã được push lên `origin/main`. Vercel project `bin-b827/learn_hub` có Git repository `Yiben633/LearnHub`, production branch `main` và alias `learnhub-omega.vercel.app`. `vercel.json` vẫn tắt Git auto deploy cho `main`; phát hành này dùng Vercel CLI với archive sạch của commit.

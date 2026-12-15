@@ -1,5 +1,10 @@
 # LearnHub requirements traceability
 
+## V5.1 U41–U47 · Recovery OTP và background motion
+
+- **AUTH-02 · PASS mocked, NOT RUN provider.** Luồng mã Supabase trong cùng tab, profile khóa UUID/email, reset chỉ sau `verifyOtp` hợp lệ; link V4 còn dùng được. Docker local bị chặn và template hosted chưa đổi. [Nguồn](../src/features/auth/pages/password-recovery-pages.tsx) · [Ma trận](V5_1_TEST_REPORT.md)
+- **UX-01 · PASS Chrome CSS và visual fixture.** Nền portal chuyển động khi bật, dừng khi tắt/reduced motion; OTP không tràn 320/390/768/1440. Chưa kiểm tra tài khoản thật ở ba portal. [Bằng chứng](V5_1_TEST_REPORT.md)
+
 ## V5 U25–U40 · UI/UX
 
 - **OPS-01 · PASS hosted smoke có giới hạn.** Source V5 `08196f8` được deploy thủ công lên `bin-b827/learn_hub`; alias chính trỏ deployment `dpl_6EJyrKF474tmPAcknT7GCn12efZe` ở trạng thái `Ready`. Trang chủ, catalog và recovery trả HTTP 200 qua Vercel protection bypass; xác minh Auth/role hosted **NOT RUN**. [Báo cáo](UI_V5_TEST_REPORT.md)

@@ -39,7 +39,7 @@ subject = "Xác nhận tài khoản LearnHub"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Đặt lại mật khẩu LearnHub"
+subject = "Mã xác nhận đặt lại mật khẩu LearnHub"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.reauthentication]

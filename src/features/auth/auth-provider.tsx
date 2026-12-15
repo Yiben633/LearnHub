@@ -67,6 +67,8 @@ export function AuthProvider({
   const client = useQueryClient();
   const active = useRef<Identity | null>(null);
   const recoveryIdentity = useRef<string | null>(null);
+  const profileRecoveryTarget = useRef<Identity | null>(null);
+  const [profileRecoveryReady, setProfileRecoveryReady] = useState(false);
   const role = useRef<Profile['role'] | null>(null);
   const accessVersion = useRef(0);
   const credentialTask = useRef<Promise<unknown> | null>(null);
@@ -239,6 +241,8 @@ export function AuthProvider({
           throw new AppError('CONFLICT');
         if (!recovery) {
           recoveryIdentity.current = null;
+          profileRecoveryTarget.current = null;
+          setProfileRecoveryReady(false);
           rememberSignupEmail(null);
         }
         acceptSession(user, recovery);
@@ -395,6 +399,7 @@ export function AuthProvider({
       value={{
         state,
         recoveryEnabled,
+        profileRecoveryReady,
         exchange,
         confirmSignup,
         signOut,
@@ -408,12 +413,49 @@ export function AuthProvider({
             )
               throw new AppError('CONFLICT');
             recoveryIdentity.current = null;
+            profileRecoveryTarget.current = null;
+            setProfileRecoveryReady(false);
             rememberSignupEmail(null);
             acceptSession(user);
           }),
         signUp: (input) => requireService().signUp(input),
         resendSignupEmail: (email) => requireService().resendSignupEmail(email),
-        sendRecovery: (email) => requireService().sendRecovery(email),
+        sendRecovery: async (email, preserveProfileTarget = false) => {
+          if (active.current) throw new AppError('SIGNUP_SESSION_EXISTS');
+          if (
+            !preserveProfileTarget ||
+            profileRecoveryTarget.current?.email?.toLowerCase() !==
+              email.toLowerCase()
+          )
+            profileRecoveryTarget.current = null;
+          if (!profileRecoveryTarget.current) setProfileRecoveryReady(false);
+          await requireService().sendRecovery(email);
+        },
+        verifyRecoveryCode: (email, code, profileRecovery = false) =>
+          runCredentials(async (version) => {
+            const target = profileRecoveryTarget.current;
+            if (
+              profileRecovery &&
+              (!target || target.email?.toLowerCase() !== email.toLowerCase())
+            )
+              throw new AppError('FORBIDDEN');
+            if (!profileRecovery && active.current)
+              throw new AppError('SIGNUP_SESSION_EXISTS');
+            const user = await requireService().verifyRecoveryCode(
+              email,
+              code,
+              profileRecovery ? target?.id : undefined,
+            );
+            if (
+              version !== credentialVersion.current ||
+              logoutPending.current ||
+              (profileRecovery && target?.id !== user.id)
+            )
+              throw new AppError('CONFLICT');
+            profileRecoveryTarget.current = null;
+            setProfileRecoveryReady(false);
+            acceptSession(user, true);
+          }),
         verifyRecovery: (tokenHash) =>
           runCredentials(async (version) => {
             const user = await requireService().verifyRecovery(tokenHash);
@@ -424,6 +466,11 @@ export function AuthProvider({
         sendProfileRecovery: async (signal) => {
           const { api, expected } = await authorizeProfileRecovery(signal);
           await api.sendProfileRecovery(expected);
+          profileRecoveryTarget.current = {
+            id: expected.id,
+            email: expected.email,
+          };
+          setProfileRecoveryReady(true);
         },
         resetPassword: async (password) => {
           if (!session?.recovery) throw new AppError('FORBIDDEN');

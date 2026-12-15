@@ -87,6 +87,7 @@ function mount(route: string, role: UserRole = 'admin') {
     confirmSignup: vi.fn(),
     sendRecovery: vi.fn(),
     verifyRecovery: vi.fn(),
+    verifyRecoveryCode: vi.fn(),
     currentUser: vi.fn(),
     updatePassword: vi.fn(),
     updateDisplayName: vi.fn(),
