@@ -130,7 +130,7 @@ export function CoursesPage() {
       </section>
 
       <section aria-labelledby="catalog-results" className="grid gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             ref={resultHeading}
             id="catalog-results"
@@ -139,16 +139,25 @@ export function CoursesPage() {
           >
             Kết quả
           </h2>
-          <p
-            role="status"
-            className={
-              page
-                ? 'rounded-full bg-accent px-3 py-1 text-sm font-semibold text-primary'
-                : 'text-sm text-muted-foreground'
-            }
-          >
-            {page && `${page.total.toLocaleString('vi-VN')} khóa học`}
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {hasFilters &&
+              Boolean(page?.items.length) &&
+              searchText === (filters.query ?? '') && (
+                <Button variant="ghost" onClick={clearFilters}>
+                  Xóa bộ lọc
+                </Button>
+              )}
+            <p
+              role="status"
+              className={
+                page
+                  ? 'rounded-full bg-accent px-3 py-1 text-sm font-semibold text-primary'
+                  : 'text-sm text-muted-foreground'
+              }
+            >
+              {page && `${page.total.toLocaleString('vi-VN')} khóa học`}
+            </p>
+          </div>
         </div>
         {courses.isPending ? (
           <CatalogGridSkeleton />

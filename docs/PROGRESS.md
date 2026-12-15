@@ -1,5 +1,19 @@
 # LearnHub progress
 
+## 2026-12-15 · V5 U25–U40 · Nâng cấp giao diện đang thực hiện
+
+- **PASS · Nguồn thiết kế.** Đã đọc brief V5, V3/V4 liên quan, hai Markdown và toàn bộ 38 HTML Stitch; đã render 38 mẫu thành ảnh trong `docs/ui-v5/visual/`.
+- **PASS · Giao diện nền.** Token màu/font sáng tối, component chung, header/menu mobile, hero/catalog, đăng ký, sidebar và dashboard ba vai trò đã cập nhật. Mục yêu cầu quản trị không còn ở Admin UI; route cũ chuyển sang danh mục. Service/RLS/migration giữ nguyên.
+- **PASS có giới hạn · Chrome.** 7 route công khai/dev preview chụp ở 1440/768/375 px, không tràn ngang; menu mobile hoạt động. Dev preview không thay cho bằng chứng role/backend thật.
+- **PARTIAL · Nghiệm thu.** Lint, format, typecheck, build và toàn bộ 172/172 test đạt sau sửa assertion first-paint và luồng catalog; Chrome đạt 21 viewport app cùng 3 ảnh dark mode. Docker local chưa chạy, nên Gmail thật, role E2E, RLS và ảnh các route bảo vệ với dữ liệu thật chưa được kiểm thử. Xem [báo cáo V5](UI_V5_TEST_REPORT.md).
+
+## 2026-12-12 · V4 production deployment
+
+- **PASS · Vercel deployment.** Deployment `dpl_Hesuo31DS6PVZy7s9xeaL1qjjVyr` completed with status `Ready` for target `production`; build duration was 31 seconds.
+- **PASS · Production aliases.** Vercel assigned `https://learnhub-omega.vercel.app` and `https://learnhub-bin-b827.vercel.app` to the deployment. `vercel curl` returned the LearnHub SPA shell for `/login`, `/auth/recovery` and `/reset-password`; the deployment also has Vercel Authentication protection enabled.
+- **NOT RUN · Live Auth acceptance.** This deployment smoke does not prove Gmail delivery, Supabase hosted recovery, role isolation or a successful password reset. Those require an approved production test account and must be checked without exposing tokens or passwords.
+- **NOTE · Untracked report assets.** `Learn365_V4_Auth_Admin_Upgrade_VI.md` and two screenshot files remain untracked and were not part of the deployment source commit.
+
 ## 2026-12-11 · Chuẩn bị phát hành V4
 
 - **PASS · Đích Git/Vercel:** `origin/main` khớp HEAD trước commit. Vercel CLI xác nhận project `bin-b827/learn_hub`, production branch `main`, alias `learnhub-omega.vercel.app` và build Vite ra `dist`. `vercel.json` tắt auto deploy cho `main`, vì vậy push riêng sẽ không đổi domain.

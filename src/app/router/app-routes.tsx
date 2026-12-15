@@ -50,13 +50,6 @@ const PendingApprovalPage = lazy(() =>
     ({ PendingApprovalPage }) => ({ default: PendingApprovalPage }),
   ),
 );
-const AdminRegistrationRequestsPage = lazy(() =>
-  import('@/features/admin/admin-registration-requests-page').then(
-    ({ AdminRegistrationRequestsPage }) => ({
-      default: AdminRegistrationRequestsPage,
-    }),
-  ),
-);
 const ForgotPasswordPage = lazy(() =>
   import('@/features/auth/pages/password-recovery-pages').then((pages) => ({
     default: pages.ForgotPasswordPage,
@@ -338,7 +331,7 @@ export function AppRoutes() {
               <Route path="users" element={<AdminUsers />} />
               <Route
                 path="registration-requests"
-                element={<AdminRegistrationRequestsPage />}
+                element={<Navigate to="/admin/categories" replace />}
               />
               <Route path="courses" element={<AdminCourses />} />
               <Route path="courses/:id" element={<AdminReview />} />

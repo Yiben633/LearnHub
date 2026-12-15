@@ -22,9 +22,9 @@ function renderApp(path: string, environmentIssues: readonly string[] = []) {
 
 describe('application shell', () => {
   it.each([
-    ['/', 'Học cùng LearnHub'],
+    ['/', 'Học kỹ năng thực chiến miễn phí theo lộ trình rõ ràng'],
     ['/login', 'Đăng nhập'],
-    ['/register', 'Đăng ký LearnHub'],
+    ['/register', 'Tạo tài khoản LearnHub'],
     ['/register/student', 'Đăng ký'],
     ['/register/instructor', 'Đăng ký giảng viên'],
     ['/courses', 'Khóa học'],
@@ -64,14 +64,13 @@ describe('application shell', () => {
   it('links only to student and instructor forms from the public registration page', async () => {
     renderApp('/register');
     const links = [
-      ['Đăng ký học viên', '/register/student'],
-      ['Đăng ký giảng viên', '/register/instructor'],
-    ];
+      ['Tài khoản Học viên', '/register/student'],
+      ['Tài khoản Giảng viên', '/register/instructor'],
+    ] as const;
     for (const [name, path] of links) {
-      expect(await screen.findByRole('link', { name })).toHaveAttribute(
-        'href',
-        path,
-      );
+      expect(
+        await screen.findByRole('link', { name: new RegExp(name) }),
+      ).toHaveAttribute('href', path);
     }
   });
 
@@ -79,7 +78,7 @@ describe('application shell', () => {
     const user = userEvent.setup();
     renderApp('/');
 
-    screen.getByRole('link', { name: 'Xem khóa học' }).focus();
+    screen.getByRole('link', { name: 'Khám phá khóa học' }).focus();
     await user.keyboard('{Enter}');
 
     expect(

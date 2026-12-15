@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài học — LearnHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'indigo': '#4F46E5',
+        'indigo-tint': '#EEEDFF',
+        'ink': '#191731',
+        'canvas': '#F7F7FC',
+        'border-subtle': '#DEDDEC',
+        'light-primary': '#4F46E5',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EEEDFF',
+        'light-on-primary-container': '#1D00A5',
+        'light-secondary': '#413F82',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2DFFF',
+        'light-on-secondary-container': '#140F54',
+        'light-surface': '#F7F7FC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2EFFF',
+        'light-surface-container': '#EEEDFF',
+        'light-surface-container-high': '#E3E0F4',
+        'light-on-surface': '#191731',
+        'light-on-surface-variant': '#464555',
+        'light-outline': '#777587',
+        'light-outline-variant': '#DEDDEC',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#C5FFCA',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEDE5',
+        'light-on-warning-container': '#331200',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#410002',
+        'dark-primary': '#A4A1FF',
+        'dark-on-primary': '#1D00A5',
+        'dark-primary-container': '#3323CC',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#140F54',
+        'dark-secondary-container': '#2A276A',
+        'dark-on-secondary-container': '#E2DFFF',
+        'dark-surface': '#1A192D',
+        'dark-surface-container-lowest': '#141324',
+        'dark-surface-container-low': '#222038',
+        'dark-surface-container': '#2A2842',
+        'dark-surface-container-high': '#34324E',
+        'dark-on-surface': '#F2EEFF',
+        'dark-on-surface-variant': '#C7C4D8',
+        'dark-outline': '#918FA1',
+        'dark-outline-variant': '#464555',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700;800&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Student Portal Topbar -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <a href="#student-dashboard" class="flex items-center gap-gutter-sm">
+            <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+              <i data-lucide="graduation-cap" class="w-5 h-5" aria-hidden="true"></i>
+            </span>
+            <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">LearnHub</span>
+          </a>
+          <span class="hidden sm:inline-block text-light-outline-variant">|</span>
+          <a href="#my-courses" class="hidden sm:inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-lg">
+            <i data-lucide="arrow-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Khóa học của tôi</span>
+          </a>
+        </div>
+
+        <nav aria-label="Điều hướng học viên" class="hidden lg:flex items-center gap-gutter-sm">
+          <a href="#dashboard" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary px-gutter-sm py-gutter-xs rounded" data-design-text-token="label-lg">Tổng quan</a>
+          <a href="#my-courses" aria-current="page" class="font-label text-label-lg text-light-primary bg-light-primary-container px-gutter-sm py-gutter-xs rounded" data-design-text-token="label-lg">Khóa học của tôi</a>
+          <a href="#results" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary px-gutter-sm py-gutter-xs rounded" data-design-text-token="label-lg">Kết quả quiz</a>
+          <a href="#catalog" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary px-gutter-sm py-gutter-xs rounded" data-design-text-token="label-lg">Danh mục khóa học</a>
+          <a href="#profile" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary px-gutter-sm py-gutter-xs rounded" data-design-text-token="label-lg">Hồ sơ</a>
+        </nav>
+
+        <div class="flex items-center gap-gutter-sm">
+          <button id="toggle-curriculum-btn" type="button" class="xl:hidden inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="list-tree" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Đề cương</span>
+          </button>
+          <div class="w-8 h-8 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center font-label text-label-sm" aria-label="Học viên Minh Anh">MA</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-column Workspace (Curriculum Sidebar >= 1280px, Drawer < 1280px) -->
+    <div class="flex-1 max-w-7xl w-full mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg grid grid-cols-1 xl:grid-cols-12 gap-gutter-lg items-start">
+
+      <!-- Left Curriculum Accordion -->
+      <aside id="curriculum-panel" class="hidden xl:block xl:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden shadow-sm">
+        <div class="p-gutter-md border-b border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-gutter-sm">
+          <div>
+            <p class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Đề cương khóa học</p>
+            <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">React &amp; TypeScript từ nền tảng</h2>
+          </div>
+          <button id="close-curriculum-btn" type="button" aria-label="Đóng đề cương" class="xl:hidden w-8 h-8 rounded border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div class="divide-y divide-light-outline-variant">
+          <!-- Chapter 1 -->
+          <div>
+            <button type="button" class="w-full px-gutter-md py-gutter-sm bg-light-surface flex items-center justify-between text-left">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Chương 1: Kiến thức nền tảng</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">2/2</span>
+            </button>
+            <ul class="divide-y divide-light-outline-variant">
+              <li class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm bg-light-surface-container-lowest">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-light-success shrink-0" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">1.1 Giới thiệu JSX &amp; Component</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">12 phút</span>
+              </li>
+              <li class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm bg-light-surface-container-lowest">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-light-success shrink-0" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">1.2 Props và luồng dữ liệu</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">15 phút</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Chapter 2 (Active Lesson) -->
+          <div>
+            <button type="button" class="w-full px-gutter-md py-gutter-sm bg-light-surface flex items-center justify-between text-left">
+              <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Chương 2: Quản lý State &amp; Hooks</span>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">0/3</span>
+            </button>
+            <ul class="divide-y divide-light-outline-variant">
+              <li class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm bg-light-primary-container border-l-4 border-light-primary">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="play-circle" class="w-4 h-4 text-light-primary shrink-0" aria-hidden="true"></i>
+                  <span class="font-label text-label-lg text-light-on-primary-container" data-design-text-token="label-lg">2.1 Sử dụng useState hiệu quả</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-primary-container tabular-nums" data-design-text-token="mono-sm">18 phút</span>
+              </li>
+              <li class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="circle" class="w-4 h-4 text-light-outline shrink-0" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">2.2 Vòng đời với useEffect</span>
+                </div>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">20 phút</span>
+              </li>
+              <li class="px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <i data-lucide="help-circle" class="w-4 h-4 text-light-primary shrink-0" aria-hidden="true"></i>
+                  <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Quiz Chương 2: Kiểm tra State</span>
+                </div>
+                <span class="font-label text-label-sm text-light-primary" data-design-text-token="label-sm">Quiz</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Lesson Content -->
+      <main class="xl:col-span-8 flex flex-col gap-gutter-lg">
+
+        <!-- Lesson Banner (Title, Duration, Course Progress) -->
+        <section class="bg-light-primary-container border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-primary-container" data-design-text-token="label-sm">Chương 2 • Bài 2.1</span>
+              <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Sử dụng useState hiệu quả</h1>
+            </div>
+            <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant">
+              <i data-lucide="clock" class="w-4 h-4 text-light-primary" aria-hidden="true"></i>
+              <span class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">18 phút</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-sm text-light-on-primary-container" data-design-text-token="label-sm">Tiến độ khóa học: 4/10 bài hoàn thành</span>
+              <span class="font-mono text-mono-sm text-light-primary tabular-nums" data-design-text-token="mono-sm">40%</span>
+            </div>
+            <div class="w-full h-2 bg-light-surface-container-lowest rounded-full overflow-hidden border border-light-outline-variant">
+              <div class="h-full w-2/5 bg-light-primary rounded-full"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Video Player Surface (Private video with loading/error states handled cleanly) -->
+        <section aria-label="Video bài học" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden shadow-sm">
+          <div class="aspect-video bg-light-secondary text-light-on-secondary flex flex-col items-center justify-center gap-gutter-md p-gutter-lg relative">
+            <button type="button" aria-label="Phát video bài học" class="w-16 h-16 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shadow-md hover:bg-light-surface-container-lowest hover:text-light-primary transition-colors duration-state-change">
+              <i data-lucide="play" class="w-7 h-7" aria-hidden="true"></i>
+            </button>
+            <p class="font-body text-body-md text-light-on-secondary" data-design-text-token="body-md">Video riêng tư được cấp quyền theo phiên học hiện tại</p>
+          </div>
+          <div class="px-gutter-lg py-gutter-sm bg-light-surface-container-low border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Phụ đề: Tiếng Việt (WebVTT)</span>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">00:00 / 18:15</span>
+          </div>
+        </section>
+
+        <!-- Lesson Reading Content -->
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Tóm tắt nội dung bài học</h2>
+          <p class="font-body text-body-lg text-light-on-surface text-pretty max-w-prose" data-design-text-token="body-lg">
+            Hook <code class="font-mono text-mono-sm bg-light-surface-container px-gutter-xs rounded">useState</code> cho phép component ghi nhớ trạng thái giữa các lần render. Khi cập nhật state dựa trên giá trị trước đó, hãy truyền hàm cập nhật để tránh lỗi đồng bộ.
+          </p>
+          <ul class="list-disc pl-gutter-lg flex flex-col gap-gutter-xs font-body text-body-md text-light-on-surface-variant max-w-prose">
+            <li data-design-text-token="body-md">Khởi tạo kiểu dữ liệu rõ ràng với TypeScript generic khi giá trị có thể là null.</li>
+            <li data-design-text-token="body-md">Tránh lưu các giá trị có thể suy diễn trực tiếp từ props hoặc state khác.</li>
+            <li data-design-text-token="body-md">Nhóm các trường liên quan thành object hợp lý để dễ kiểm soát cập nhật.</li>
+          </ul>
+        </article>
+
+        <!-- Bottom Action Bar: Mark Complete & Prev/Next Lesson -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md shadow-sm">
+          <a href="#prev-lesson" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="chevron-left" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Bài trước</span>
+          </a>
+
+          <button id="complete-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+            <i data-lucide="check" class="w-4 h-4" aria-hidden="true"></i>
+            <span id="complete-label">Đánh dấu hoàn thành</span>
+          </button>
+
+          <a href="#next-lesson" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container font-label text-label-lg" data-design-text-token="label-lg">
+            <span>Bài tiếp theo</span>
+            <i data-lucide="chevron-right" class="w-4 h-4" aria-hidden="true"></i>
+          </a>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <script>
+    const curriculumPanel = document.getElementById('curriculum-panel');
+    document.getElementById('toggle-curriculum-btn')?.addEventListener('click', () => {
+      curriculumPanel.classList.toggle('hidden');
+    });
+    document.getElementById('close-curriculum-btn')?.addEventListener('click', () => {
+      curriculumPanel.classList.add('hidden');
+    });
+
+    const completeBtn = document.getElementById('complete-btn');
+    const completeLabel = document.getElementById('complete-label');
+    let completed = false;
+    completeBtn?.addEventListener('click', () => {
+      completed = !completed;
+      completeLabel.textContent = completed ? 'Đã hoàn thành bài học' : 'Đánh dấu hoàn thành';
+      completeBtn.className = completed
+        ? 'inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-success text-light-on-success font-label text-label-lg transition-colors duration-state-change'
+        : 'inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg transition-colors duration-state-change';
+    });
+  </script>
+
+
+</body></html>

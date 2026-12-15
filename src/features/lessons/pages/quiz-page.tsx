@@ -89,6 +89,12 @@ function QuizForm({ account, quiz }: { account: string; quiz: LearningQuiz }) {
   return (
     <article className="grid max-w-4xl gap-5">
       <header className="learning-banner grid gap-2 p-4 sm:p-6">
+        <Link
+          to={studentCoursesPath}
+          className="focus-ring w-fit rounded-md text-sm font-semibold text-primary hover:underline"
+        >
+          ← Khóa học của tôi
+        </Link>
         <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
           {quiz.title}
         </h1>

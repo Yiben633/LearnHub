@@ -30,13 +30,13 @@ export function DataTable<T>({
     >
       <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-accent/65 text-foreground">
+        <thead className="bg-muted text-foreground">
           <tr>
             {columns.map((column) => (
               <th
                 key={column.id}
                 scope="col"
-                className="px-4 py-3 font-semibold"
+                className="px-5 py-3.5 text-xs font-bold tracking-wide uppercase"
               >
                 {column.header}
               </th>
@@ -47,10 +47,10 @@ export function DataTable<T>({
           {rows.map((row) => (
             <tr
               key={getRowKey(row)}
-              className="border-t border-border hover:bg-muted/40 focus-within:bg-muted/40"
+              className="border-t border-border transition-colors hover:bg-muted/50 focus-within:bg-muted/50 motion-reduce:transition-none"
             >
               {columns.map((column) => (
-                <td key={column.id} className="px-4 py-3">
+                <td key={column.id} className="px-5 py-4 align-top">
                   {column.cell(row)}
                 </td>
               ))}

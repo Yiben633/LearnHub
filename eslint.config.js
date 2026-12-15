@@ -22,5 +22,9 @@ export default defineConfig([
     files: ['src/**/*.tsx'],
     extends: [reactRefresh.configs.vite],
   },
+  {
+    files: ['scripts/**/*.{js,mjs}'],
+    languageOptions: { globals: globals.node },
+  },
   prettier,
 ]);

@@ -31,17 +31,35 @@ export function HomePage() {
   return (
     <div className="grid gap-12 sm:gap-16">
       <PublicMetadata
-        title="Học cùng LearnHub"
+        title="Học kỹ năng thực chiến miễn phí theo lộ trình rõ ràng"
         description={homeDescription}
         image={heroImage}
       />
       <HomeHero
         image={heroLarge}
         imageSet={`${heroSmall} 480w, ${heroMedium} 768w, ${heroLarge} 1120w`}
+        dashboardTo={
+          state.status === 'authenticated'
+            ? dashboardPath(state.profile.role)
+            : undefined
+        }
       />
 
       <section aria-labelledby="course-categories" className="grid gap-4">
-        <HomeCategoriesHeading />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <HomeCategoriesHeading />
+            <p className="mt-1 text-sm text-muted-foreground">
+              Chọn lĩnh vực bạn muốn bắt đầu học ngay hôm nay.
+            </p>
+          </div>
+          <Link
+            to="/courses"
+            className="focus-ring rounded-sm text-sm font-semibold text-primary hover:underline"
+          >
+            Xem tất cả danh mục
+          </Link>
+        </div>
         {categories.isPending ? (
           <div className="grid gap-3 sm:grid-cols-3" aria-busy="true">
             <span className="sr-only" role="status">
@@ -58,7 +76,7 @@ export function HomePage() {
             onRetry={() => void categories.refetch()}
           />
         ) : categories.data.length ? (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {categories.data.map(({ id, name }) => (
               <li key={id} className="min-w-0">
                 <Link
@@ -66,10 +84,10 @@ export function HomePage() {
                     pathname: '/courses',
                     search: new URLSearchParams({ category: id }).toString(),
                   }}
-                  className="lms-panel focus-ring flex h-full items-center gap-3 p-3.5 text-sm font-semibold wrap-anywhere transition-colors hover:border-primary/50 hover:bg-accent/70 motion-reduce:transition-none"
+                  className="lms-panel focus-ring flex h-full items-center gap-3 p-5 text-sm font-semibold wrap-anywhere transition-colors hover:border-primary/50 hover:bg-accent/70 motion-reduce:transition-none"
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-primary">
-                    <FolderOpen size={18} aria-hidden="true" />
+                    <FolderOpen size={20} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">{name}</span>
                   <ChevronRight
@@ -95,7 +113,7 @@ export function HomePage() {
             id="featured-courses"
             className="text-2xl font-bold tracking-tight sm:text-3xl"
           >
-            Khóa học nổi bật
+            Khóa học mới xuất bản
           </h2>
           <Button asChild variant="outline">
             <Link to="/courses">Xem tất cả khóa học</Link>

@@ -133,20 +133,25 @@ export function StudentDashboardPage() {
   return (
     <div className="grid gap-7">
       <header className="portal-intro student-welcome rounded-2xl border border-border p-5 sm:p-7">
-        <h1 className="text-3xl font-bold tracking-tight">
-          Tổng quan học viên
+        <p className="mb-2 text-sm font-semibold text-primary">
+          Không gian học tập
+        </p>
+        <h1 className="max-w-3xl text-3xl font-bold tracking-tight">
+          Chào{' '}
+          {state.status === 'authenticated' && state.profile.displayName.trim()
+            ? state.profile.displayName
+            : 'bạn'}
+          , tiếp tục lộ trình học hôm nay
         </h1>
-        {state.status === 'authenticated' && (
-          <p className="mt-2 text-muted-foreground wrap-anywhere">
-            Xin chào {state.profile.displayName}.
-          </p>
-        )}
+        <p className="mt-3 text-muted-foreground wrap-anywhere">
+          Theo dõi các khóa học đã ghi danh và tiếp tục từ bài học gần nhất.
+        </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Button asChild>
-            <Link to={studentCoursesPath}>Mở góc học tập</Link>
+            <Link to="/courses">Tìm khóa học</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/profile">Xem hồ sơ</Link>
+            <Link to={studentCoursesPath}>Khóa học của tôi</Link>
           </Button>
         </div>
       </header>
@@ -160,22 +165,26 @@ export function StudentDashboardPage() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <p className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-4">
+            <p className="portal-panel grid gap-2 p-5">
               <BookOpen aria-hidden="true" className="size-5 text-primary" />
-              <strong className="text-2xl">
+              <strong className="text-3xl tabular-nums">
                 {dashboard.data.enrolledCount}
-              </strong>{' '}
-              Khóa đã ghi danh
+              </strong>
+              <span className="text-sm text-muted-foreground">
+                Khóa đã ghi danh
+              </span>
             </p>
-            <p className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-background p-4">
+            <p className="portal-panel grid gap-2 p-5">
               <ClipboardCheck
                 aria-hidden="true"
                 className="size-5 text-primary"
               />
-              <strong className="text-2xl">
+              <strong className="text-3xl tabular-nums">
                 {dashboard.data.recentResults.length}
-              </strong>{' '}
-              Kết quả gần đây
+              </strong>
+              <span className="text-sm text-muted-foreground">
+                Kết quả gần đây
+              </span>
             </p>
           </div>
           <section aria-labelledby="recent-courses" className="grid gap-3">

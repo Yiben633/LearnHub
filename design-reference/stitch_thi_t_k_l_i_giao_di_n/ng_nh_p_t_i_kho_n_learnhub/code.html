@@ -1,0 +1,227 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập — LearnHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'indigo': '#4F46E5',
+        'indigo-tint': '#EEEDFF',
+        'ink': '#191731',
+        'canvas': '#F7F7FC',
+        'border-subtle': '#DEDDEC',
+        'light-primary': '#4F46E5',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EEEDFF',
+        'light-on-primary-container': '#1D00A5',
+        'light-secondary': '#413F82',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2DFFF',
+        'light-on-secondary-container': '#140F54',
+        'light-surface': '#F7F7FC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2EFFF',
+        'light-surface-container': '#EEEDFF',
+        'light-surface-container-high': '#E3E0F4',
+        'light-on-surface': '#191731',
+        'light-on-surface-variant': '#464555',
+        'light-outline': '#777587',
+        'light-outline-variant': '#DEDDEC',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#C5FFCA',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEDE5',
+        'light-on-warning-container': '#331200',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#410002',
+        'dark-primary': '#A4A1FF',
+        'dark-on-primary': '#1D00A5',
+        'dark-primary-container': '#3323CC',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#140F54',
+        'dark-secondary-container': '#2A276A',
+        'dark-on-secondary-container': '#E2DFFF',
+        'dark-surface': '#1A192D',
+        'dark-surface-container-lowest': '#141324',
+        'dark-surface-container-low': '#222038',
+        'dark-surface-container': '#2A2842',
+        'dark-surface-container-high': '#34324E',
+        'dark-on-surface': '#F2EEFF',
+        'dark-on-surface-variant': '#C7C4D8',
+        'dark-outline': '#918FA1',
+        'dark-outline-variant': '#464555',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700;800&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Auth Header (Only Khóa học and Đăng nhập per brief) -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-6xl mx-auto px-gutter-md lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <a href="#home" class="flex items-center gap-gutter-sm">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <i data-lucide="graduation-cap" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">LearnHub</span>
+        </a>
+        <nav aria-label="Điều hướng tài khoản" class="flex items-center gap-gutter-md">
+          <a href="#catalog" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary" data-design-text-token="label-lg">Khóa học</a>
+          <a href="#login" aria-current="page" class="font-label text-label-lg text-light-primary bg-light-primary-container px-gutter-sm py-gutter-xs rounded" data-design-text-token="label-lg">Đăng nhập</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Centered Form Container max-w-xl (~576px) with top primary accent border -->
+    <main class="flex-1 flex items-center justify-center px-gutter-md py-section">
+      <section class="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant border-t-4 border-t-light-primary rounded-lg p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+
+        <header class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Đăng nhập tài khoản</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Nhập email và mật khẩu để tiếp tục học hoặc quản lý khóa học của bạn.</p>
+        </header>
+
+        <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+          <!-- Email -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Email</span>
+            <div class="relative flex items-center">
+              <span class="absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+              </span>
+              <input id="email-input" type="email" inputmode="email" autocomplete="email" placeholder="tenban@gmail.com" class="w-full pl-10 pr-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none">
+            </div>
+          </label>
+
+          <!-- Password with Reveal Toggle -->
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="password-input" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Mật khẩu</label>
+              <a href="#forgot-password" class="font-label text-label-sm text-light-primary hover:underline" data-design-text-token="label-sm">Quên mật khẩu?</a>
+            </div>
+            <div class="relative flex items-center">
+              <span class="absolute left-3 text-light-on-surface-variant pointer-events-none" aria-hidden="true">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </span>
+              <input id="password-input" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" class="w-full pl-10 pr-12 py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-md placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary-container focus:outline-none">
+              <button id="toggle-pw" type="button" aria-label="Hiện mật khẩu" class="absolute right-3 text-light-on-surface-variant hover:text-light-on-surface">
+                <i data-lucide="eye" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <button id="submit-btn" type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+            <span>Đăng nhập</span>
+          </button>
+        </form>
+
+        <!-- Registration Role Choice (Student or Instructor only — NO Admin) -->
+        <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Chưa có tài khoản LearnHub? Chọn loại tài khoản phù hợp:</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+            <a href="#register-student" class="flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-lg text-light-on-surface transition-colors duration-state-change" data-design-text-token="label-lg">
+              <i data-lucide="graduation-cap" class="w-4 h-4 text-light-primary" aria-hidden="true"></i>
+              <span>Đăng ký Học viên</span>
+            </a>
+            <a href="#register-instructor" class="flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:border-light-primary hover:bg-light-surface-container-low font-label text-label-lg text-light-on-surface transition-colors duration-state-change" data-design-text-token="label-lg">
+              <i data-lucide="presentation" class="w-4 h-4 text-light-primary" aria-hidden="true"></i>
+              <span>Đăng ký Giảng viên</span>
+            </a>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+  </div>
+
+  <script>
+    const pwInput = document.getElementById('password-input');
+    const togglePw = document.getElementById('toggle-pw');
+    togglePw?.addEventListener('click', () => {
+      const isPw = pwInput.type === 'password';
+      pwInput.type = isPw ? 'text' : 'password';
+      togglePw.setAttribute('aria-label', isPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    });
+  </script>
+
+
+</body></html>

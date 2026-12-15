@@ -24,7 +24,7 @@ export function LoginLinks({
   const linkClass =
     'focus-ring rounded-sm text-primary underline underline-offset-4';
   return (
-    <div className="flex flex-wrap justify-between gap-2 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-border pt-4 text-sm">
       <Link className={linkClass} to="/register/student" state={state}>
         Đăng ký học viên
       </Link>

@@ -1,5 +1,9 @@
 # LearnHub technical decisions
 
+## V5 U25–U40 · Giao diện và ranh giới quyền
+
+Ưu tiên Stitch V5 cho giao diện và giữ hợp đồng backend V4. Đăng ký công khai có Student/Instructor; Admin không xuất hiện trong menu chọn. Bỏ đường vào yêu cầu quản trị khỏi Admin UI và chuyển deep link cũ sang trang danh mục; không xóa bảng/RPC để tránh mất dữ liệu. Token ở `src/index.css` áp dụng cho cả theme hệ thống; font được self-host để giảm phụ thuộc ngoài. Dashboard chỉ hiển thị số thật từ query hiện có, không đưa số mẫu Stitch vào production. Biểu đồ Admin dùng thanh CSS với dữ liệu tổng hợp thực để giảm mã tải. [Báo cáo V5](UI_V5_TEST_REPORT.md)
+
 ## V3 U15 · Xác minh nội dung avatar
 
 Giao diện nhận JPEG, PNG và WebP, chuẩn hóa vùng cắt thành JPEG 320×320. Bucket giữ private. Edge Function xác minh Auth, giới hạn JPEG 1 MiB và mã hóa lại pixel. Client cập nhật hồ sơ/header/sidebar sau phản hồi thành công, phía Storage bảo vệ object còn tham chiếu khi dọn. [Ranh giới avatar](V3_PROFILE_SCHEMA.md#u15--thao-tác-avatar)

@@ -45,7 +45,9 @@ describe('production home HTML hook', () => {
     expect(result).toEqual(
       expect.stringContaining('class="page-backdrop" aria-hidden="true"'),
     );
-    expect(result).toEqual(expect.stringMatching(/<nav[^>]+\bbg-primary\b/));
+    expect(result).toEqual(
+      expect.stringMatching(/<header[^>]+\bbg-indigo-700\b/),
+    );
   });
 
   it.each([false, true])(

@@ -48,7 +48,7 @@ export function CourseCard({
       ? Math.max(0, Math.min(100, Math.round(course.progress)))
       : undefined;
   return (
-    <article className="lms-panel flex h-full min-w-0 flex-col overflow-hidden transition-[border-color,transform] focus-within:border-primary/50 hover:border-primary/50 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
+    <article className="lms-panel flex h-full min-w-0 flex-col overflow-hidden transition-[border-color,transform] duration-150 focus-within:border-primary/50 hover:border-primary/50 motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
       {cover ? (
         <div className="relative aspect-[3/2] overflow-hidden bg-accent">
           {cover}
@@ -66,19 +66,24 @@ export function CourseCard({
             {formatCourseDuration(course.durationMinutes * 60)}
           </span>
         </div>
-        <h3 className="mt-3 text-lg leading-tight font-semibold tracking-tight wrap-anywhere">
+        <h3 className="mt-3 font-display text-lg leading-snug font-bold tracking-tight wrap-anywhere">
           {titleLink ?? course.title}
         </h3>
         <p className="mt-2 flex-1 text-sm leading-relaxed wrap-anywhere text-muted-foreground">
           {course.description}
         </p>
-        <p className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-sm font-medium wrap-anywhere">
-          <UserRound
-            className="size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          {course.instructor}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <p className="flex items-center gap-2 text-sm font-medium wrap-anywhere">
+            <UserRound
+              className="size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            {course.instructor}
+          </p>
+          {progress === undefined && (
+            <span className="text-sm font-bold text-primary">Miễn phí</span>
+          )}
+        </div>
         {progress !== undefined && (
           <div className="mt-4 border-t border-border pt-3">
             <div className="mb-1.5 flex justify-between gap-2 text-xs font-medium">

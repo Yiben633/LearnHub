@@ -12,11 +12,11 @@ export function PageIntro({ title, description, children }: PageIntroProps) {
   }, [title]);
 
   return (
-    <section className="lms-panel max-w-2xl p-6 sm:p-10">
-      <h1 className="text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+    <section className="lms-panel max-w-2xl p-6 sm:p-9">
+      <h1 className="font-display text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
         {title}
       </h1>
-      <p className="mt-4 max-w-prose leading-relaxed text-muted-foreground">
+      <p className="mt-3 max-w-prose leading-relaxed text-muted-foreground">
         {description}
       </p>
       {children && <div className="mt-6 flex flex-wrap gap-3">{children}</div>}

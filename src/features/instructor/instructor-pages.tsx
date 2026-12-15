@@ -96,7 +96,7 @@ export function InstructorDashboardPage() {
     <div className="grid gap-6">
       <header className="portal-intro grid gap-3 border-b border-border pb-5">
         <h1 className="text-3xl font-bold">
-          {stats ? 'Thống kê giảng dạy' : 'Tổng quan giảng viên'}
+          {stats ? 'Thống kê giảng dạy' : 'Bảng điều khiển Giảng viên'}
         </h1>
         <div className="flex flex-wrap gap-3">
           <Button asChild>

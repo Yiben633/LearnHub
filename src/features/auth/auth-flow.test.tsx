@@ -234,13 +234,17 @@ describe('Phase 05 account flow', () => {
       screen.getByRole('heading', { name: 'Đang xác thực' }),
     ).toBeInTheDocument();
     act(() => emit('INITIAL_SESSION', account));
-    expect(screen.queryByText(/Xin chào/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/tiếp tục lộ trình học hôm nay/),
+    ).not.toBeInTheDocument();
     await act(async () => {
       response.resolve(profile);
       await vi.dynamicImportSettled();
     });
     expect(
-      await screen.findByRole('heading', { name: 'Tổng quan học viên' }),
+      await screen.findByRole('heading', {
+        name: /^Chào .*, tiếp tục lộ trình học hôm nay$/,
+      }),
     ).toBeInTheDocument();
     view.unmount();
     expect(unsubscribe).toHaveBeenCalledTimes(
@@ -265,9 +269,9 @@ describe('Phase 05 account flow', () => {
   });
 
   it.each([
-    ['student', 'Tổng quan học viên'],
-    ['instructor', 'Tổng quan giảng viên'],
-    ['admin', 'Tổng quan quản trị'],
+    ['student', /^Chào .*, tiếp tục lộ trình học hôm nay$/],
+    ['instructor', 'Bảng điều khiển Giảng viên'],
+    ['admin', 'Bảng điều khiển hệ thống'],
   ] as const)(
     'allows an existing %s to enter the matching route directly',
     async (role, title) => {
@@ -485,7 +489,9 @@ describe('Phase 05 account flow', () => {
   it('evicts private cache when the verified session expires', async () => {
     const { service, account, emit } = fixtures('student', true);
     const { queryClient } = mount('/student/dashboard', service);
-    await screen.findByRole('heading', { name: 'Tổng quan học viên' });
+    await screen.findByRole('heading', {
+      name: /^Chào .*, tiếp tục lộ trình học hôm nay$/,
+    });
     queryClient.setQueryData(
       ['account', account.id, 'private-fixture'],
       'private',
@@ -505,7 +511,7 @@ describe('Phase 05 account flow', () => {
     const { service, profile } = fixtures('instructor', true);
     const refresh = pending<Profile>();
     const { container, queryClient } = mount('/instructor/dashboard', service);
-    await screen.findByRole('heading', { name: 'Tổng quan giảng viên' });
+    await screen.findByRole('heading', { name: 'Bảng điều khiển Giảng viên' });
     const privateKey = ['account', profile.id, 'private-fixture'] as const;
     queryClient.setQueryData(privateKey, 'private');
     service.getProfile.mockReturnValueOnce(refresh.promise);
@@ -610,7 +616,9 @@ describe('Phase 05 account flow', () => {
   it('evicts private data when an established account enters recovery', async () => {
     const { service, account, emit } = fixtures('student', true);
     const { queryClient } = mount('/student/dashboard', service, true);
-    await screen.findByRole('heading', { name: 'Tổng quan học viên' });
+    await screen.findByRole('heading', {
+      name: /^Chào .*, tiếp tục lộ trình học hôm nay$/,
+    });
     queryClient.setQueryData(['account', account.id, 'results'], []);
 
     act(() => emit('PASSWORD_RECOVERY', account));
@@ -697,7 +705,7 @@ describe('Phase 05 account flow', () => {
       await screen.findByRole('heading', { name: 'Yêu cầu đang chờ duyệt' }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('heading', { name: 'Tổng quan quản trị' }),
+      screen.queryByRole('heading', { name: 'Bảng điều khiển hệ thống' }),
     ).not.toBeInTheDocument();
     service.getProfile.mockResolvedValue(profile);
     await userEvent.click(
@@ -882,7 +890,9 @@ describe('Phase 05 account flow', () => {
       service,
     );
     expect(
-      await screen.findByRole('heading', { name: 'Tổng quan học viên' }),
+      await screen.findByRole('heading', {
+        name: /^Chào .*, tiếp tục lộ trình học hôm nay$/,
+      }),
     ).toBeVisible();
     expect(service.exchange).toHaveBeenCalledExactlyOnceWith(
       'signup-test-code',
@@ -1081,7 +1091,9 @@ describe('Phase 05 account flow', () => {
         );
         if (previousAttempt === 'already confirmed') {
           expect(
-            await screen.findByRole('heading', { name: 'Tổng quan học viên' }),
+            await screen.findByRole('heading', {
+              name: /^Chào .*, tiếp tục lộ trình học hôm nay$/,
+            }),
           ).toBeVisible();
         }
         fireEvent.click(
@@ -1145,7 +1157,9 @@ describe('Phase 05 account flow', () => {
       online.mockReturnValue(true);
       fireEvent.click(retry);
       expect(
-        await screen.findByRole('heading', { name: 'Tổng quan học viên' }),
+        await screen.findByRole('heading', {
+          name: /^Chào .*, tiếp tục lộ trình học hôm nay$/,
+        }),
       ).toBeVisible();
       expect(service.exchange).toHaveBeenCalledExactlyOnceWith(
         'signup-test-code',
@@ -1186,7 +1200,7 @@ describe('Phase 05 account flow', () => {
 
   it('moves focus to the main landmark when opening the profile from a dashboard', async () => {
     mount('/student/dashboard', fixtures('student', true).service);
-    const link = await screen.findByRole('link', { name: 'Xem hồ sơ' });
+    const link = await screen.findByRole('link', { name: 'Mở hồ sơ cá nhân' });
     link.focus();
     await userEvent.setup().keyboard('{Enter}');
     expect(

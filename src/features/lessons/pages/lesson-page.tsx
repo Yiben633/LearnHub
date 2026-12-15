@@ -29,7 +29,7 @@ import {
   LearningLoading,
   LearningNotFound,
 } from '../learning-feedback';
-import { lessonPath, quizPath } from '../learning-paths';
+import { lessonPath, quizPath, studentCoursesPath } from '../learning-paths';
 import { learningQueries, useStudentId } from '../learning-queries';
 import { LessonVideo } from '../lesson-video';
 import { ProgressMeter } from '../progress-meter';
@@ -155,7 +155,7 @@ function LessonContent({
   });
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[16rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-5 xl:grid-cols-[18rem_minmax(0,1fr)]">
       <aside className="lms-panel hidden min-w-0 p-4 xl:block">
         <h2 className="mb-3 font-semibold">Đề cương</h2>
         <Curriculum
@@ -166,6 +166,12 @@ function LessonContent({
       </aside>
       <article className="grid min-w-0 gap-5">
         <header className="learning-banner grid gap-3 p-4 sm:p-6">
+          <Link
+            to={studentCoursesPath}
+            className="focus-ring w-fit rounded-md text-sm font-semibold text-primary hover:underline"
+          >
+            ← Khóa học của tôi
+          </Link>
           <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">
             {lesson.title}
           </h1>

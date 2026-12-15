@@ -46,13 +46,22 @@ export function DashboardLayout({
       {background}
       <SkipLink />
       {!student && (
-        <aside className="portal-rail z-10 hidden border-r border-border bg-background lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto">
+        <aside
+          className={cn(
+            'portal-rail z-10 hidden border-r lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto',
+            portal === 'admin' ? 'border-transparent' : 'border-border',
+          )}
+        >
           <div className="mx-4 border-b border-border px-2 py-4">
-            <SiteBrand />
+            <SiteBrand inverse={portal === 'admin'} />
           </div>
           <div className="px-4 py-6">
             {navigationAction && <div className="mb-5">{navigationAction}</div>}
-            <Sidebar items={items} label={navigationLabel} />
+            <Sidebar
+              items={items}
+              label={navigationLabel}
+              inverse={portal === 'admin'}
+            />
           </div>
         </aside>
       )}

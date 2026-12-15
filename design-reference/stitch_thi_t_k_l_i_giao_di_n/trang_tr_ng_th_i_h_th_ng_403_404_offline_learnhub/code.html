@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trạng thái hệ thống — LearnHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'indigo': '#4F46E5',
+        'indigo-tint': '#EEEDFF',
+        'ink': '#191731',
+        'canvas': '#F7F7FC',
+        'border-subtle': '#DEDDEC',
+        'light-primary': '#4F46E5',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EEEDFF',
+        'light-on-primary-container': '#1D00A5',
+        'light-secondary': '#413F82',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2DFFF',
+        'light-on-secondary-container': '#140F54',
+        'light-surface': '#F7F7FC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2EFFF',
+        'light-surface-container': '#EEEDFF',
+        'light-surface-container-high': '#E3E0F4',
+        'light-on-surface': '#191731',
+        'light-on-surface-variant': '#464555',
+        'light-outline': '#777587',
+        'light-outline-variant': '#DEDDEC',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#C5FFCA',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEDE5',
+        'light-on-warning-container': '#331200',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#410002',
+        'dark-primary': '#A4A1FF',
+        'dark-on-primary': '#1D00A5',
+        'dark-primary-container': '#3323CC',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#140F54',
+        'dark-secondary-container': '#2A276A',
+        'dark-on-secondary-container': '#E2DFFF',
+        'dark-surface': '#1A192D',
+        'dark-surface-container-lowest': '#141324',
+        'dark-surface-container-low': '#222038',
+        'dark-surface-container': '#2A2842',
+        'dark-surface-container-high': '#34324E',
+        'dark-on-surface': '#F2EEFF',
+        'dark-on-surface-variant': '#C7C4D8',
+        'dark-outline': '#918FA1',
+        'dark-outline-variant': '#464555',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700;800&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant">
+      <div class="max-w-6xl mx-auto px-gutter-md lg:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <a href="#home" class="flex items-center gap-gutter-sm">
+          <span class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <i data-lucide="graduation-cap" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <span class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">LearnHub</span>
+        </a>
+        <a href="#home" class="font-label text-label-lg text-light-primary hover:underline" data-design-text-token="label-lg">Về trang chủ</a>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center px-gutter-md py-section gap-gutter-lg">
+
+      <!-- Switcher for 403 / 404 / Offline / Config Error -->
+      <div class="flex flex-wrap items-center justify-center gap-gutter-xs bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-xs" role="group" aria-label="Chọn trạng thái lỗi hệ thống">
+        <button type="button" data-sys-state="404" class="sys-btn px-gutter-sm py-gutter-xs rounded font-label text-label-sm bg-light-primary text-light-on-primary" data-design-text-token="label-sm">404 Không tìm thấy</button>
+        <button type="button" data-sys-state="403" class="sys-btn px-gutter-sm py-gutter-xs rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container" data-design-text-token="label-sm">403 Không có quyền</button>
+        <button type="button" data-sys-state="offline" class="sys-btn px-gutter-sm py-gutter-xs rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container" data-design-text-token="label-sm">Offline</button>
+        <button type="button" data-sys-state="config" class="sys-btn px-gutter-sm py-gutter-xs rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container" data-design-text-token="label-sm">Lỗi cấu hình</button>
+      </div>
+
+      <!-- 404 -->
+      <section id="sys-404" class="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
+          <i data-lucide="file-question" class="w-6 h-6" aria-hidden="true"></i>
+        </div>
+        <span class="font-mono text-mono-sm text-light-primary" data-design-text-token="mono-sm">404</span>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Không tìm thấy trang hoặc khóa học</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Đường dẫn bạn truy cập không tồn tại hoặc khóa học chưa được xuất bản.</p>
+        <a href="#catalog" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg" data-design-text-token="label-lg">Về danh mục khóa học</a>
+      </section>
+
+      <!-- 403 -->
+      <section id="sys-403" hidden class="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center">
+          <i data-lucide="shield-alert" class="w-6 h-6" aria-hidden="true"></i>
+        </div>
+        <span class="font-mono text-mono-sm text-light-error" data-design-text-token="mono-sm">403</span>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Bạn không có quyền truy cập mục này</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Trang này chỉ dành cho vai trò được cấp phép. Vui lòng quay lại không gian làm việc của bạn.</p>
+        <a href="#home" class="px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg" data-design-text-token="label-lg">Quay lại trang chủ</a>
+      </section>
+
+      <!-- OFFLINE -->
+      <section id="sys-offline" hidden class="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-warning-container text-light-on-warning-container flex items-center justify-center">
+          <i data-lucide="wifi-off" class="w-6 h-6" aria-hidden="true"></i>
+        </div>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Mất kết nối mạng</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Các thao tác đăng nhập, xem bài học riêng tư, nộp quiz và ghi tiến độ học tập đều yêu cầu kết nối mạng ổn định.
+        </p>
+        <button type="button" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg" data-design-text-token="label-lg">
+          <i data-lucide="refresh-cw" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Thử kết nối lại</span>
+        </button>
+      </section>
+
+      <!-- CONFIG ERROR -->
+      <section id="sys-config" hidden class="w-full max-w-xl bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center">
+          <i data-lucide="server-crash" class="w-6 h-6" aria-hidden="true"></i>
+        </div>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Thiếu cấu hình máy chủ backend</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Ứng dụng chưa thể kết nối tới dịch vụ dữ liệu và xác thực. Hệ thống sẽ không hiển thị dữ liệu mẫu giả lập; vui lòng liên hệ quản trị kỹ thuật để kiểm tra biến môi trường.
+        </p>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script>
+    const sysBtns = document.querySelectorAll('.sys-btn');
+    const sysPanels = {
+      '404': document.getElementById('sys-404'),
+      '403': document.getElementById('sys-403'),
+      'offline': document.getElementById('sys-offline'),
+      'config': document.getElementById('sys-config'),
+    };
+    sysBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.sysState;
+        Object.entries(sysPanels).forEach(([k, el]) => {
+          if (k === target) el.removeAttribute('hidden');
+          else el.setAttribute('hidden', '');
+        });
+        sysBtns.forEach(b => {
+          const active = b.dataset.sysState === target;
+          b.className = active
+            ? 'sys-btn px-gutter-sm py-gutter-xs rounded font-label text-label-sm bg-light-primary text-light-on-primary'
+            : 'sys-btn px-gutter-sm py-gutter-xs rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container';
+        });
+      });
+    });
+  </script>
+
+
+</body></html>

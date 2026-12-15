@@ -1,8 +1,17 @@
-import type { ReactNode } from 'react';
+import { Menu } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 
 import { SiteBrand } from '../components/common/site-brand.tsx';
 import { SkipLink } from '../components/common/skip-link.tsx';
+import { Button } from '../components/ui/button.tsx';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '../components/ui/dialog.tsx';
 import { PageBackdrop } from './page-backdrop.tsx';
 
 const guestLinks = [
@@ -25,36 +34,79 @@ export function PublicFrame({
 }) {
   const { pathname } = useLocation();
   const isHome = pathname === '/';
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  function navLinks(mobile = false) {
+    return links.map(({ to, label }) => (
+      <NavLink
+        key={to}
+        to={to}
+        onClick={() => setMenuOpen(false)}
+        className={({ isActive }) => {
+          const base =
+            'focus-ring inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors motion-reduce:transition-none';
+          if (isActive) return `${base} bg-accent text-primary`;
+          if (!mobile && isHome && to === '/register/student')
+            return `${base} bg-white text-indigo-700 hover:bg-indigo-100`;
+          if (!mobile && isHome && to === '/register/instructor')
+            return `${base} border border-white text-white hover:bg-white/15`;
+          return `${base} ${mobile || !isHome ? 'text-muted-foreground hover:bg-accent hover:text-primary' : 'text-white hover:bg-white/15'}`;
+        }}
+      >
+        {label}
+      </NavLink>
+    ));
+  }
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col bg-canvas">
       {!account && isHome && <PageBackdrop key={pathname} />}
       <SkipLink />
-      <header className="border-b border-border bg-background/95">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 sm:px-8">
-          <SiteBrand />
+      <header
+        className={
+          isHome
+            ? 'border-b border-indigo-800 bg-indigo-700 text-white'
+            : 'border-b border-border bg-background/95'
+        }
+      >
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
+          <SiteBrand inverse={isHome} />
           <nav
-            className={
-              isHome
-                ? 'flex w-full flex-wrap gap-1 rounded-2xl border border-indigo-700 bg-primary p-1 text-primary-foreground shadow-sm sm:w-auto'
-                : 'flex flex-wrap gap-1 rounded-2xl border border-border bg-muted/55 p-1'
-            }
+            className="hidden items-center gap-1 md:flex"
             aria-label="Điều hướng chính"
           >
-            {links.map(({ to, label }) => (
-              <NavLink
-                key={to}
-                to={to}
+            {navLinks()}
+          </nav>
+          <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+            <DialogTrigger asChild>
+              <Button
+                size="icon"
+                variant="ghost"
                 className={
                   isHome
-                    ? 'inline-flex min-h-11 flex-1 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold hover:bg-white/15 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-white aria-[current=page]:bg-white aria-[current=page]:text-indigo-800 aria-[current=page]:focus-visible:outline-indigo-800 sm:flex-none sm:px-4'
-                    : 'focus-ring inline-flex min-h-11 items-center rounded-xl px-2.5 text-sm font-semibold text-muted-foreground hover:bg-background aria-[current=page]:bg-accent aria-[current=page]:text-primary sm:px-4'
+                    ? 'text-white hover:bg-indigo-600 md:hidden'
+                    : 'md:hidden'
                 }
+                aria-label="Mở menu điều hướng"
               >
-                {label}
-              </NavLink>
-            ))}
-          </nav>
+                <Menu className="size-5" aria-hidden="true" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent placement="left">
+              <DialogTitle className="font-display text-lg font-bold">
+                Điều hướng
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                Chọn trang trong LearnHub.
+              </DialogDescription>
+              <nav
+                aria-label="Điều hướng chính trên điện thoại"
+                className="mt-3 grid gap-1"
+              >
+                {navLinks(true)}
+              </nav>
+            </DialogContent>
+          </Dialog>
         </div>
       </header>
       <main

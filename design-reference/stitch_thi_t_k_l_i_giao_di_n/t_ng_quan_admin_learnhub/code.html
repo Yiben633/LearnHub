@@ -1,0 +1,285 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tổng quan Admin — LearnHub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'indigo': '#4F46E5',
+        'indigo-tint': '#EEEDFF',
+        'ink': '#191731',
+        'canvas': '#F7F7FC',
+        'border-subtle': '#DEDDEC',
+        'light-primary': '#4F46E5',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EEEDFF',
+        'light-on-primary-container': '#1D00A5',
+        'light-secondary': '#413F82',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E2DFFF',
+        'light-on-secondary-container': '#140F54',
+        'light-surface': '#F7F7FC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2EFFF',
+        'light-surface-container': '#EEEDFF',
+        'light-surface-container-high': '#E3E0F4',
+        'light-on-surface': '#191731',
+        'light-on-surface-variant': '#464555',
+        'light-outline': '#777587',
+        'light-outline-variant': '#DEDDEC',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#C5FFCA',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEDE5',
+        'light-on-warning-container': '#331200',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEA',
+        'light-on-error-container': '#410002',
+        'dark-primary': '#A4A1FF',
+        'dark-on-primary': '#1D00A5',
+        'dark-primary-container': '#3323CC',
+        'dark-on-primary-container': '#E2DFFF',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#140F54',
+        'dark-secondary-container': '#2A276A',
+        'dark-on-secondary-container': '#E2DFFF',
+        'dark-surface': '#1A192D',
+        'dark-surface-container-lowest': '#141324',
+        'dark-surface-container-low': '#222038',
+        'dark-surface-container': '#2A2842',
+        'dark-surface-container-high': '#34324E',
+        'dark-on-surface': '#F2EEFF',
+        'dark-on-surface-variant': '#C7C4D8',
+        'dark-outline': '#918FA1',
+        'dark-outline-variant': '#464555',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Mulish"', 'sans-serif'],
+        'headline': ['"Mulish"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Mulish:wght@600;700;800&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+  <style>
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Admin Fixed Sidebar (Verbatim parity with DuyetKhoaAdmin.html) -->
+    <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 min-h-[1024px] bg-light-secondary text-light-on-secondary p-gutter-md justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="#admin-dashboard" class="flex items-center gap-gutter-sm px-gutter-sm">
+          <span class="w-8 h-8 rounded bg-light-surface-container-lowest text-light-primary flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <div>
+            <span class="font-headline text-title-md text-light-on-secondary block" data-design-text-token="title-md">LearnHub</span>
+            <span class="font-label text-label-sm text-light-primary-container" data-design-text-token="label-sm">Quản trị viên</span>
+          </div>
+        </a>
+
+        <nav aria-label="Menu Admin" class="flex flex-col gap-gutter-xs">
+          <a href="#dashboard" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded bg-light-surface-container-lowest text-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="layout-dashboard" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Tổng quan</span>
+          </a>
+          <a href="#users" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-secondary hover:bg-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="users" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Người dùng</span>
+          </a>
+          <a href="#instructors" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-secondary hover:bg-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="user-check" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Giảng viên</span>
+          </a>
+          <a href="#courses-queue" class="flex items-center justify-between px-gutter-sm py-gutter-sm rounded text-light-on-secondary hover:bg-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <span class="flex items-center gap-gutter-sm">
+              <i data-lucide="clipboard-list" class="w-4 h-4" aria-hidden="true"></i>
+              <span>Khóa học chờ duyệt</span>
+            </span>
+            <span class="px-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+          </a>
+          <a href="#categories" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-secondary hover:bg-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="folder-tree" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Danh mục</span>
+          </a>
+          <a href="#stats" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-secondary hover:bg-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="bar-chart-2" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Thống kê</span>
+          </a>
+          <a href="#profile" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-sm rounded text-light-on-secondary hover:bg-light-primary font-label text-label-lg" data-design-text-token="label-lg">
+            <i data-lucide="user-circle" class="w-4 h-4" aria-hidden="true"></i>
+            <span>Hồ sơ</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-sm rounded bg-light-primary flex items-center gap-gutter-sm">
+        <div class="w-8 h-8 rounded-full bg-light-surface-container-lowest text-light-primary flex items-center justify-center font-label text-label-sm shrink-0">AD</div>
+        <div class="min-w-0">
+          <p class="font-label text-label-sm text-light-on-primary" data-design-text-token="label-sm">Trần Hoàng</p>
+          <p class="font-body text-body-md text-light-primary-container" data-design-text-token="body-md">Quản trị viên</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-light-surface-container-lowest border-b border-light-outline-variant h-16 px-gutter-md lg:px-gutter-lg flex items-center justify-between gap-gutter-md">
+        <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Tổng quan Quản trị viên</span>
+        <button type="button" class="lg:hidden inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant font-label text-label-lg" data-design-text-token="label-lg">
+          <i data-lucide="menu" class="w-4 h-4" aria-hidden="true"></i>
+          <span>Menu</span>
+        </button>
+      </header>
+
+      <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md lg:px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div>
+            <h1 class="font-headline text-headline-lg-mobile lg:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Bảng điều khiển hệ thống</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Theo dõi 5 chỉ số vận hành chính và xử lý hàng đợi kiểm duyệt khóa học.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a href="#users" class="px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Quản lý người dùng</a>
+            <a href="#queue" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-secondary font-label text-label-lg" data-design-text-token="label-lg">Mở hàng đợi duyệt (4)</a>
+          </div>
+        </div>
+
+        <!-- 5 KPIs per VIBECODE.md -->
+        <section aria-label="5 chỉ số KPI hệ thống" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md">
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md shadow-sm">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Người dùng</p>
+            <p class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">1,284</p>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md shadow-sm">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Khóa đã xuất bản</p>
+            <p class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">41</p>
+          </div>
+          <div class="bg-light-warning-container border border-light-outline-variant rounded-lg p-gutter-md shadow-sm">
+            <p class="font-label text-label-sm text-light-on-warning-container" data-design-text-token="label-sm">Khóa chờ duyệt</p>
+            <p class="font-headline text-headline-md text-light-on-warning-container tabular-nums" data-design-text-token="headline-md">4</p>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md shadow-sm">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Lượt ghi danh</p>
+            <p class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">3,920</p>
+          </div>
+          <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md shadow-sm">
+            <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Lượt nộp quiz</p>
+            <p class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">2,145</p>
+          </div>
+        </section>
+
+        <!-- Course Status Chart with Text Description -->
+        <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Phân bổ số khóa học theo trạng thái</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Tổng cộng 58 khóa học trên hệ thống: 41 đã xuất bản (71%), 9 bản nháp (15%), 4 chờ duyệt (7%) và 4 bị từ chối/lưu trữ (7%).</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="grid grid-cols-12 items-center gap-gutter-sm">
+              <span class="col-span-4 sm:col-span-3 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Đã xuất bản</span>
+              <div class="col-span-6 sm:col-span-7 h-3 bg-light-surface-container rounded-full overflow-hidden">
+                <div class="h-full w-3/4 bg-light-success rounded-full"></div>
+              </div>
+              <span class="col-span-2 text-right font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">41</span>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-gutter-sm">
+              <span class="col-span-4 sm:col-span-3 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Bản nháp</span>
+              <div class="col-span-6 sm:col-span-7 h-3 bg-light-surface-container rounded-full overflow-hidden">
+                <div class="h-full w-1/5 bg-light-primary rounded-full"></div>
+              </div>
+              <span class="col-span-2 text-right font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">9</span>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-gutter-sm">
+              <span class="col-span-4 sm:col-span-3 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Chờ duyệt</span>
+              <div class="col-span-6 sm:col-span-7 h-3 bg-light-surface-container rounded-full overflow-hidden">
+                <div class="h-full w-1/12 bg-light-warning rounded-full"></div>
+              </div>
+              <span class="col-span-2 text-right font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-gutter-sm">
+              <span class="col-span-4 sm:col-span-3 font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Từ chối / Lưu trữ</span>
+              <div class="col-span-6 sm:col-span-7 h-3 bg-light-surface-container rounded-full overflow-hidden">
+                <div class="h-full w-1/12 bg-light-error rounded-full"></div>
+              </div>
+              <span class="col-span-2 text-right font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+
+</body></html>

@@ -1,5 +1,11 @@
 # LearnHub requirements traceability
 
+## V5 U25–U40 · UI/UX
+
+- **UX/VISUAL · PASS có giới hạn.** Đọc và render 38 HTML Stitch; token, font, layout responsive và component chung được triển khai. 7 route app có ảnh ở 3 viewport, kiểm tra không tràn ngang. Route có dữ liệu bảo vệ cần đối chiếu tiếp. [Ma trận](UI_V5_ROUTE_MATRIX.md) · [Hệ thống giao diện](UI_V5_DESIGN_SYSTEM.md)
+- **AUTH/SEC · PASS hồi quy unit, NOT RUN backend.** Giữ confirmation/recovery V4, chỉ Student/Instructor trong đăng ký công khai, bỏ Admin request UI và chuyển route cũ. Service Supabase, RLS, migration giữ nguyên. [Route](../src/app/router/app-routes.tsx) · [Báo cáo](UI_V5_TEST_REPORT.md)
+- **QA/PERF · PARTIAL.** Lint, format, typecheck, build và 172/172 test đạt; Chrome 21 viewport app không tràn ngang và 3 ảnh dark mode. Backend local bị chặn do Docker chưa chạy; bundle chính còn cảnh báo kích thước. [Báo cáo](UI_V5_TEST_REPORT.md)
+
 ## V3 U15
 
 - **PROFILE/AVATAR · PASS local.** Nguồn JPEG/PNG/WebP, chọn vùng cắt vuông, hủy, thử lại và xóa. Cùng avatar được dùng trong hồ sơ, thanh trên và menu theo tài khoản. [Trình cắt](../src/features/profile/avatar-uploader.tsx)

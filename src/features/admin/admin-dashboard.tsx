@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { lazy, Suspense } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 
 import { adminCoursesPath, adminUsersPath } from './admin-paths';
 import { adminQueries, useAdminId } from './admin-queries';
 import { AdminError, AdminLoading } from './admin-ui';
 
-const CourseStatusChart = lazy(() => import('./course-status-chart'));
+import CourseStatusChart from './course-status-chart';
 
 export function AdminDashboardPage() {
   const account = useAdminId();
@@ -28,7 +26,7 @@ export function AdminDashboardPage() {
     <div className="grid gap-6">
       <header className="portal-intro grid gap-3 border-b border-border pb-4">
         <h1 className="text-3xl font-bold">
-          {stats ? 'Thống kê hệ thống' : 'Tổng quan quản trị'}
+          {stats ? 'Thống kê hệ thống' : 'Bảng điều khiển hệ thống'}
         </h1>
         {!stats && (
           <div className="flex flex-wrap gap-2">
@@ -80,16 +78,14 @@ export function AdminDashboardPage() {
                 id="admin-chart-title"
                 className="mb-3 text-xl font-semibold"
               >
-                Khóa học theo trạng thái
+                Phân bổ số khóa học theo trạng thái
               </figcaption>
               {chart.every(({ count }) => count === 0) ? (
                 <p className="text-muted-foreground">
                   Chưa có khóa đã xuất bản hoặc đang chờ duyệt.
                 </p>
               ) : (
-                <Suspense fallback={<Skeleton className="h-60" />}>
-                  <CourseStatusChart data={chart} />
-                </Suspense>
+                <CourseStatusChart data={chart} />
               )}
             </figure>
           </>
