@@ -1,5 +1,9 @@
 # LearnHub technical decisions
 
+## V5 phát hành production · Deployment thủ công
+
+Giữ `git.deploymentEnabled.main=false` để các push sau không tự đổi production. Phát hành commit đã kiểm thử bằng archive Git sạch, liên kết với Vercel project `bin-b827/learn_hub`, rồi xác nhận deployment `Ready` và alias chính. Giữ Vercel Authentication hiện có; smoke qua protection bypass chỉ chứng minh routing và static assets, không thay cho kiểm thử Auth/RLS hosted. [Bằng chứng](UI_V5_TEST_REPORT.md)
+
 ## V5 U25–U40 · Giao diện và ranh giới quyền
 
 Ưu tiên Stitch V5 cho giao diện và giữ hợp đồng backend V4. Đăng ký công khai có Student/Instructor; Admin không xuất hiện trong menu chọn. Bỏ đường vào yêu cầu quản trị khỏi Admin UI và chuyển deep link cũ sang trang danh mục; không xóa bảng/RPC để tránh mất dữ liệu. Token ở `src/index.css` áp dụng cho cả theme hệ thống; font được self-host để giảm phụ thuộc ngoài. Dashboard chỉ hiển thị số thật từ query hiện có, không đưa số mẫu Stitch vào production. Biểu đồ Admin dùng thanh CSS với dữ liệu tổng hợp thực để giảm mã tải. [Báo cáo V5](UI_V5_TEST_REPORT.md)

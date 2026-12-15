@@ -1,5 +1,16 @@
 # LearnHub V5 · Báo cáo kiểm thử
 
+## Phát hành production 2026-12-15
+
+| Kiểm tra | Kết quả | Bằng chứng / giới hạn |
+| --- | --- | --- |
+| Git và Vercel target | PASS | Commit `08196f86c01e718c95d6bcdac99e12e48c9ce68d` ở `origin/main`; project `bin-b827/learn_hub`, production branch `main`, domain `learnhub-omega.vercel.app` |
+| Deployment lượt đầu | FAIL | `dpl_41frUg88sXdyxVGXJaFjbjyzVhcZ`: Vercel `Resource provisioning timed out` trước build |
+| Deployment thử lại | PASS | `dpl_6EJyrKF474tmPAcknT7GCn12efZe`: `Ready`, target production; `vercel inspect learnhub-omega.vercel.app` xác nhận alias |
+| Smoke qua Vercel Authentication bypass | PASS có giới hạn | `/`, `/courses`, `/auth/recovery` HTTP 200; recovery `no-store` và `no-referrer`; HTML có V5 và asset mới |
+| Gmail, signup/recovery, RLS và role hosted | NOT RUN | Chưa có kiểm thử tài khoản production được duyệt; Vercel Authentication vẫn bật |
+| Migration và Auth/SMTP hosted | NOT RUN | V5 chỉ thay frontend, không apply migration hay đổi cấu hình Auth/SMTP |
+
 ## Lệnh và kết quả
 
 | Kiểm tra | Kết quả | Ghi chú |
@@ -28,4 +39,4 @@ Mẫu Stitch có nội dung giả để minh họa. Không dùng các số liệ
 | U38 | PARTIAL: font nội bộ, chart nhẹ và reduced motion; bundle chính còn cảnh báo |
 | U39–U40 | PARTIAL: 172 test đạt, quality gates đạt và ảnh đối chiếu; còn thiếu E2E/backend và nghiệm thu toàn tuyến |
 
-Không commit, push, deploy hoặc chạy migration từ phiên nâng cấp này.
+Trong phiên triển khai giao diện ban đầu, chưa commit, push, deploy hoặc chạy migration; hoạt động phát hành sau đó được ghi riêng ở phần đầu báo cáo. Không chạy migration remote trong đợt V5.

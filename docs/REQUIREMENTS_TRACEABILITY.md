@@ -2,6 +2,7 @@
 
 ## V5 U25–U40 · UI/UX
 
+- **OPS-01 · PASS hosted smoke có giới hạn.** Source V5 `08196f8` được deploy thủ công lên `bin-b827/learn_hub`; alias chính trỏ deployment `dpl_6EJyrKF474tmPAcknT7GCn12efZe` ở trạng thái `Ready`. Trang chủ, catalog và recovery trả HTTP 200 qua Vercel protection bypass; xác minh Auth/role hosted **NOT RUN**. [Báo cáo](UI_V5_TEST_REPORT.md)
 - **UX/VISUAL · PASS có giới hạn.** Đọc và render 38 HTML Stitch; token, font, layout responsive và component chung được triển khai. 7 route app có ảnh ở 3 viewport, kiểm tra không tràn ngang. Route có dữ liệu bảo vệ cần đối chiếu tiếp. [Ma trận](UI_V5_ROUTE_MATRIX.md) · [Hệ thống giao diện](UI_V5_DESIGN_SYSTEM.md)
 - **AUTH/SEC · PASS hồi quy unit, NOT RUN backend.** Giữ confirmation/recovery V4, chỉ Student/Instructor trong đăng ký công khai, bỏ Admin request UI và chuyển route cũ. Service Supabase, RLS, migration giữ nguyên. [Route](../src/app/router/app-routes.tsx) · [Báo cáo](UI_V5_TEST_REPORT.md)
 - **QA/PERF · PARTIAL.** Lint, format, typecheck, build và 172/172 test đạt; Chrome 21 viewport app không tràn ngang và 3 ảnh dark mode. Backend local bị chặn do Docker chưa chạy; bundle chính còn cảnh báo kích thước. [Báo cáo](UI_V5_TEST_REPORT.md)

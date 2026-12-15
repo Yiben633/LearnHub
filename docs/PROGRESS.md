@@ -1,5 +1,12 @@
 # LearnHub progress
 
+## 2026-12-15 · V5 production deployment
+
+- **PASS · Đúng project và domain.** Source commit `08196f86c01e718c95d6bcdac99e12e48c9ce68d` đã được push lên `origin/main`. Vercel project `bin-b827/learn_hub` có Git repository `Yiben633/LearnHub`, production branch `main` và alias `learnhub-omega.vercel.app`. `vercel.json` vẫn tắt Git auto deploy cho `main`; phát hành này dùng Vercel CLI với archive sạch của commit.
+- **FAIL → PASS · Deployment.** Lượt đầu `dpl_41frUg88sXdyxVGXJaFjbjyzVhcZ` thất bại do Vercel báo `Resource provisioning timed out` trước build. Lượt thử lại `dpl_6EJyrKF474tmPAcknT7GCn12efZe` đạt `Ready`, target `production`, và alias `learnhub-omega.vercel.app` cùng `learnhub-bin-b827.vercel.app` trỏ bản mới.
+- **PASS · Smoke có giới hạn.** `vercel inspect` xác nhận alias và project; `vercel curl` qua protection bypass trả HTTP 200 cho `/`, `/courses`, `/auth/recovery`. Recovery có `Cache-Control: no-store` và `Referrer-Policy: no-referrer`; HTML trang chủ chứa giao diện V5 và asset mới.
+- **NOT RUN · Nghiệm thu Auth/role hosted.** Deployment còn bật Vercel Authentication. Chưa thử Gmail thật, signup/recovery, RLS hoặc luồng Student/Instructor/Admin trên production. Không apply migration remote hay đổi Auth/SMTP. [Báo cáo V5](UI_V5_TEST_REPORT.md)
+
 ## 2026-12-15 · V5 U25–U40 · Nâng cấp giao diện đang thực hiện
 
 - **PASS · Nguồn thiết kế.** Đã đọc brief V5, V3/V4 liên quan, hai Markdown và toàn bộ 38 HTML Stitch; đã render 38 mẫu thành ảnh trong `docs/ui-v5/visual/`.
