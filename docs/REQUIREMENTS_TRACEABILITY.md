@@ -2,7 +2,8 @@
 
 ## V5.1.2 · Recovery OTP 8 chữ số
 
-- **AUTH-02 / UX-02 · PASS source, NOT RUN hosted.** Form recovery chỉ cho xác minh mã 8 chữ số, giữ số 0 đầu, kiểm tra dán mã và submit; local config đã đồng bộ về 8. Supabase Auth tiếp tục xác minh mã và danh tính trước reset. [Báo cáo](V5_1_2_TEST_REPORT.md)
+- **AUTH-02 / UX-02 · PASS source, NOT RUN hosted provider.** Form recovery chỉ cho xác minh mã 8 chữ số, giữ số 0 đầu, kiểm tra dán mã và submit; local config đã đồng bộ về 8. Supabase Auth tiếp tục xác minh mã và danh tính trước reset. [Báo cáo](V5_1_2_TEST_REPORT.md)
+- **OPS-01 · PASS production frontend, NOT RUN Auth.** Commit `94267dd` đã deploy lên `bin-b827/learn_hub`, alias production trỏ deployment `dpl_7eoYpcQDFto8rMzu8pignhTUaTCz` ở trạng thái `READY`; smoke route/header qua protection bypass đạt. [Báo cáo](V5_1_2_TEST_REPORT.md)
 
 ## V5.1.1 · Supabase recovery email
 

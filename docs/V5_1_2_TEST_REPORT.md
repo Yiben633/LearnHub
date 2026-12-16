@@ -1,5 +1,13 @@
 # V5.1.2 · Recovery OTP 8 chữ số
 
+## Production frontend 2026-12-16
+
+**PASS deployment:** commit `94267dd` được đóng gói bằng `git archive HEAD` và deploy thủ công tới project `bin-b827/learn_hub`, ID `prj_liviDcsTn8vClJ1Q5TegFn7WW8Hw`. Deployment `dpl_7eoYpcQDFto8rMzu8pignhTUaTCz` có target production, trạng thái `READY`; `vercel inspect learnhub-omega.vercel.app` xác nhận alias chính và alias phụ cùng trỏ bản mới. Build production dùng cấu hình Vercel hiện có; `vercel.json` tiếp tục tắt Git auto deploy cho `main`.
+
+**PASS HTTP smoke có giới hạn:** `vercel curl` qua Deployment Protection trả 200 cho `/forgot-password`, `/reset-password`, `/auth/recovery`; các route này có `Cache-Control: no-store` và `Referrer-Policy: no-referrer`. Asset thiếu `/assets/missing.js` trả 404. Vercel Authentication vẫn bật; smoke này không chứng minh truy cập công khai hoặc Auth hoạt động trong browser.
+
+**NOT RUN hosted provider:** chưa có inbox test được phép để xác minh body Reset Password hosted, mã OTP 8 chữ số, phiên recovery, cập nhật mật khẩu và đăng nhập lại. Không thay template/Auth settings hosted hoặc apply migration remote. Nếu hosted vẫn gửi link V4, callback tương thích trong frontend tiếp tục xử lý link, nhưng kết quả này chưa được kiểm tra sau deploy.
+
 ## Phạm vi và cấu hình
 
 Frontend `/forgot-password` trước đây nhận 6 hoặc 8 chữ số; Supabase hosted ref đã đối chiếu trong V5.1.1 phát OTP 8 chữ số. Bản này cố định recovery OTP là 8 tại `src/features/auth/recovery-otp.ts`, dùng trong kiểm tra Zod, input và nút xác minh. Cấu hình `supabase/config.toml` local đổi từ 6 sang 8. Cấu hình này dùng chung cho Email OTP local; nonce reauthentication và MFA không dùng hằng số recovery. Không có migration, thay đổi RLS, secret hoặc thay đổi hosted Auth settings.
