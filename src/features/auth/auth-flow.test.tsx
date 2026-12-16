@@ -142,11 +142,11 @@ it('sends a profile recovery code before closing the portal session', async () =
     await screen.findByRole('heading', { name: 'Xác minh email' }),
   ).toBeVisible();
   expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
-  await userEvent.type(screen.getByLabelText('Mã xác nhận'), '012345');
+  await userEvent.type(screen.getByLabelText('Mã xác nhận'), '00123456');
   await userEvent.click(screen.getByRole('button', { name: 'Xác minh mã' }));
   expect(service.verifyRecoveryCode).toHaveBeenCalledExactlyOnceWith(
     account.email,
-    '012345',
+    '00123456',
     account.id,
   );
 });
@@ -852,14 +852,14 @@ describe('Phase 05 account flow', () => {
     expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
     const code = screen.getByLabelText('Mã xác nhận');
     fireEvent.paste(code, {
-      clipboardData: { getData: () => '00 12-34' },
+      clipboardData: { getData: () => '00 123456' },
     });
-    expect(code).toHaveValue('001234');
+    expect(code).toHaveValue('00123456');
     const verify = screen.getByRole('button', { name: 'Xác minh mã' });
     await user.click(verify);
     expect(service.verifyRecoveryCode).toHaveBeenCalledExactlyOnceWith(
       account.email,
-      '001234',
+      '00123456',
       undefined,
     );
     expect(
@@ -902,11 +902,28 @@ describe('Phase 05 account flow', () => {
     expect(code).toHaveValue('');
     expect(service.verifyRecoveryCode).not.toHaveBeenCalled();
     await user.type(code, '123456');
+    expect(screen.getByRole('button', { name: 'Xác minh mã' })).toBeDisabled();
+    fireEvent.submit(code.closest('form')!);
+    expect(service.verifyRecoveryCode).not.toHaveBeenCalled();
+    await user.type(code, '78');
     await user.click(screen.getByRole('button', { name: 'Xác minh mã' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Mã không hợp lệ',
     );
     expect(screen.getByTestId('route')).toHaveTextContent('/forgot-password');
+  });
+
+  it('rejects long pasted codes instead of truncating them', async () => {
+    const { service, account } = fixtures('student');
+    mount('/forgot-password', service, true);
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Email'), account.email);
+    await user.click(screen.getByRole('button', { name: 'Gửi mã xác nhận' }));
+    const code = await screen.findByLabelText('Mã xác nhận');
+    fireEvent.paste(code, { clipboardData: { getData: () => '001234567' } });
+    expect(code).toHaveValue('');
+    expect(screen.getByRole('alert')).toHaveTextContent('Dán đúng 8 chữ số');
+    expect(service.verifyRecoveryCode).not.toHaveBeenCalled();
   });
 
   it('requires a user action and a Supabase recovery verification before showing reset', async () => {

@@ -1,5 +1,9 @@
 # LearnHub technical decisions
 
+## V5.1.2 · Recovery OTP 8 chữ số
+
+Chốt độ dài recovery OTP là 8 theo cấu hình hosted đã đối chiếu ở V5.1.1. Form dùng một hằng số và Zod để chặn mã thiếu hoặc sai ký tự trước `verifyOtp`; Supabase vẫn quyết định mã có hợp lệ và cấp session hay không. Đổi `auth.email.otp_length` local thành 8 để Mailpit kiểm thử đúng UI. Đây là cấu hình email OTP chung của local project; nonce reauthentication và MFA được kiểm tra riêng, không áp dụng hằng số recovery cho các luồng đó. Giữ nguyên `{{ .Token }}` và callback link legacy. Hosted Auth config chưa đổi. [Báo cáo](V5_1_2_TEST_REPORT.md)
+
 ## V5.1.1 · Mã recovery theo độ dài provider
 
 Form nhận đúng 6 hoặc 8 chữ số để tương thích local (6) và hosted (8) mà không đổi cấu hình Auth dùng chung. Chỉ `verifyOtp(type:'recovery')` của Supabase quyết định tính hợp lệ và cấp session; frontend không suy ra quyền reset từ độ dài mã. Local dùng Mailpit, SMTP ngoài tắt. Không dùng `config push` của local lên production vì diff còn Site URL, MFA và các setting ngoài phạm vi. [Bằng chứng](V5_1_1_TEST_REPORT.md)

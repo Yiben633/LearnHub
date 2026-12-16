@@ -96,7 +96,7 @@ const codeFrom = ({ HTML }) => {
 const recoveryCodeFrom = (message) => {
   assert.doesNotMatch(message.HTML ?? '', /<a\b|ConfirmationURL|TokenHash/i);
   const code = codeFrom(message);
-  assert.equal(code.length, 6);
+  assert.equal(code.length, 8);
   return code;
 };
 const wrongCode = (code) => (code.startsWith('0') ? '1' : '0') + code.slice(1);
@@ -199,7 +199,7 @@ try {
     'profile recovery request',
   );
   const recovery = recoveryCodeFrom(await mail());
-  assert.equal(recovery.length, 6);
+  assert.equal(recovery.length, 8);
   denied(
     await profile.auth.resetPasswordForEmail(email),
     'immediate profile resend',
@@ -271,7 +271,7 @@ try {
     'new password',
   );
   console.log(
-    'PASS recovery: six digits, wrong/expired/replayed denied, rate limit and resend, new password and global refresh revocation',
+    'PASS recovery: eight digits, wrong/expired/replayed denied, rate limit and resend, new password and global refresh revocation',
   );
 } finally {
   ok(await operator.auth.admin.deleteUser(user.id), 'remove isolated fixture');

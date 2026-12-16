@@ -13,14 +13,13 @@ import { PasswordInput } from './password-input';
 import { isAuthPending, useAuth } from '../auth-context';
 import { AuthPending } from '../auth-feedback';
 import { forgotPasswordSchema, resetPasswordSchema } from '../schemas';
+import { isValidRecoveryOtp, RECOVERY_OTP_LENGTH } from '../recovery-otp';
 import { AuthFormError } from '../services/auth-service';
 import { formErrorMessage } from './form-error';
 
 function nextResendAt() {
   return Date.now() + 60_000;
 }
-
-const recoveryCodePattern = /^(?:\d{6}|\d{8})$/;
 
 function maskedEmail(email: string) {
   const [name, domain] = email.split('@');
@@ -143,8 +142,12 @@ export function ForgotPasswordPage() {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (verifyPending.current || !recoveryCodePattern.test(code))
+            if (verifyPending.current) return;
+            if (!isValidRecoveryOtp(code)) {
+              setCodeError('Vui lòng nhập đủ 8 chữ số.');
+              codeField.current?.focus();
               return;
+            }
             verifyPending.current = true;
             setVerifying(true);
             setCodeError(undefined);
@@ -162,7 +165,7 @@ export function ForgotPasswordPage() {
         >
           <Field
             label="Mã xác nhận"
-            hint="Nhập 6 hoặc 8 chữ số trong email, tùy cấu hình Supabase."
+            hint="Nhập mã xác nhận gồm 8 chữ số trong email."
             error={codeError}
           >
             {(props) => (
@@ -172,7 +175,10 @@ export function ForgotPasswordPage() {
                 value={code}
                 onChange={(event) => {
                   const next = event.target.value;
-                  if (/^\d{0,8}$/.test(next)) {
+                  if (
+                    /^[0-9]*$/.test(next) &&
+                    next.length <= RECOVERY_OTP_LENGTH
+                  ) {
                     setCode(next);
                     setCodeError(undefined);
                   }
@@ -180,21 +186,20 @@ export function ForgotPasswordPage() {
                 onPaste={(event) => {
                   const pasted = event.clipboardData
                     .getData('text')
-                    .replace(/[\s-]/g, '');
+                    .replace(/\s/g, '');
                   event.preventDefault();
-                  if (recoveryCodePattern.test(pasted)) {
+                  if (isValidRecoveryOtp(pasted)) {
                     setCode(pasted);
                     setCodeError(undefined);
                   } else {
                     setCode('');
-                    setCodeError('Dán đúng 6 hoặc 8 chữ số của mã xác nhận.');
+                    setCodeError('Dán đúng 8 chữ số của mã xác nhận.');
                   }
                 }}
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                maxLength={8}
-                pattern="(?:[0-9]{6}|[0-9]{8})"
+                pattern="[0-9]{8}"
                 className="h-12 text-center font-mono text-xl tracking-[0.3em]"
                 required
               />
@@ -202,7 +207,7 @@ export function ForgotPasswordPage() {
           </Field>
           <Button
             type="submit"
-            disabled={verifying || !recoveryCodePattern.test(code)}
+            disabled={verifying || !isValidRecoveryOtp(code)}
           >
             <ShieldCheck className="size-4" aria-hidden="true" />
             {verifying ? 'Đang xác minh…' : 'Xác minh mã'}

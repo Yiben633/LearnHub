@@ -1,5 +1,12 @@
 # LearnHub progress
 
+## 2026-12-16 · V5.1.2 · Recovery OTP 8 chữ số
+
+- **PASS · Source.** Recovery form, schema, submit guard và test được đồng bộ về 8 chữ số. Supabase local `otp_length=8` để khớp cấu hình hosted đã ghi ở V5.1.1. Giữ provider `verifyOtp(type: 'recovery')`, guard session và template `{{ .Token }}`.
+- **PASS · Kiểm tra.** `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test -- --pool=threads --maxWorkers=1 --reporter=dot` (177/177), `npm run build` và `git diff --check` đạt. Build vẫn cảnh báo chunk chính lớn hơn 500 kB.
+- **BLOCKED · Local provider.** `docker info` không kết nối được Docker Desktop Linux Engine từ sandbox (permission denied), nên chưa chạy Mailpit/OTP 8 chữ số thật sau khi đổi config.
+- **NOT RUN · Hosted.** Chưa phát hành frontend, đổi template hosted hoặc xác minh bằng inbox production. [Báo cáo](V5_1_2_TEST_REPORT.md)
+
 ## 2026-12-15 · V5.1.1 · Recovery email fix
 
 - **PASS · Mã và UI.** Xóa câu hướng dẫn mở link còn sót, chấp nhận OTP 6/8 chữ số theo cấu hình provider, giữ guard recovery và nút hiện/ẩn mật khẩu. Test source 176/176, lint/format/typecheck/build đạt; Chrome visual fixture đạt ở 320–1440 px.

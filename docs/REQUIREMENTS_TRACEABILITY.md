@@ -1,5 +1,9 @@
 # LearnHub requirements traceability
 
+## V5.1.2 · Recovery OTP 8 chữ số
+
+- **AUTH-02 / UX-02 · PASS source, NOT RUN hosted.** Form recovery chỉ cho xác minh mã 8 chữ số, giữ số 0 đầu, kiểm tra dán mã và submit; local config đã đồng bộ về 8. Supabase Auth tiếp tục xác minh mã và danh tính trước reset. [Báo cáo](V5_1_2_TEST_REPORT.md)
+
 ## V5.1.1 · Supabase recovery email
 
 - **AUTH-02 · PASS local provider, BLOCKED hosted.** Form nhận mã 6/8 chữ số; local Auth/Mailpit xác minh thư mã, OTP sai/hết hạn/dùng lại, cập nhật mật khẩu và đăng nhập lại. Hosted cùng ref nhưng body template chưa được đồng bộ/kiểm thử bằng inbox thật. [Báo cáo](V5_1_1_TEST_REPORT.md)
