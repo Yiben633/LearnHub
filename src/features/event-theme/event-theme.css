@@ -17,6 +17,12 @@
   animation-delay: -4s;
 }
 
+.event-particle svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+
 .event-particle:nth-child(2) {
   left: 9%;
   animation-delay: -6s;

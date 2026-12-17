@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-import { eventThemePresets, type EventThemeId } from './event-theme-model';
+import type { EventThemeId } from './event-theme-model';
+import { EventAccessory } from './event-accessories';
 
 import './event-theme.css';
 
@@ -34,7 +35,7 @@ export function EventDecorationLayer({
     >
       {Array.from({ length: 6 }, (_, index) => (
         <span className="event-particle" key={index}>
-          {eventThemePresets[theme].symbol}
+          <EventAccessory theme={theme} variant={index % 3} />
         </span>
       ))}
     </div>

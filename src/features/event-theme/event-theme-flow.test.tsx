@@ -9,7 +9,7 @@ import {
   EventThemeContext,
   type EventThemeContextValue,
 } from './event-theme-context';
-import { defaultEventTheme, eventThemePresets } from './event-theme-model';
+import { defaultEventTheme } from './event-theme-model';
 import { setEventTheme } from './event-theme-service';
 
 vi.mock('./event-theme-service', () => ({ setEventTheme: vi.fn() }));
@@ -76,8 +76,12 @@ it('replaces the visible event layer and removes it for default', () => {
     view.container.querySelector('.event-decoration-layer'),
   ).toHaveAttribute('data-theme', 'tet');
   view.rerender(<EventDecorationLayer theme="halloween" effectsEnabled />);
-  expect(view.container).toHaveTextContent(eventThemePresets.halloween.symbol);
-  expect(view.container).not.toHaveTextContent(eventThemePresets.tet.symbol);
+  expect(view.container.querySelectorAll('.event-particle svg')).toHaveLength(
+    6,
+  );
+  expect(
+    view.container.querySelector('.event-decoration-layer'),
+  ).toHaveAttribute('data-theme', 'halloween');
   view.rerender(
     <EventDecorationLayer theme="halloween" effectsEnabled={false} />,
   );

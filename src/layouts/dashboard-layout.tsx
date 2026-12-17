@@ -6,6 +6,7 @@ import { SiteBrand } from '@/components/common/site-brand';
 import { SkipLink } from '@/components/common/skip-link';
 import { useOptionalEventTheme } from '@/features/event-theme/event-theme-context';
 import '@/features/event-theme/event-theme.css';
+import { EventDecorationLayer } from '@/features/event-theme/event-decoration-layer';
 import { cn } from '@/lib/utils';
 
 import { PageBackdrop } from './page-backdrop';
@@ -56,12 +57,15 @@ export function DashboardLayout({
       )}
     >
       {background}
+      <EventDecorationLayer
+        theme={theme}
+        effectsEnabled={Boolean(eventTheme?.effectsEnabled)}
+      />
       <SkipLink />
       {!student && (
         <aside
           className={cn(
-            'portal-rail z-10 hidden border-r lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto',
-            portal === 'admin' ? 'border-transparent' : 'border-border',
+            'portal-rail z-10 hidden border-r border-border lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto',
           )}
         >
           <div className="mx-4 border-b border-border px-2 py-4">
