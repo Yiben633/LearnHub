@@ -18,6 +18,8 @@
 
 ## 2026-12-17 · V5.1.4 · Lesson content upgrade
 
+- **PASS · Production** `git archive 433fbc1` và `vercel deploy --prod` trên bin-b827/learn_hub. [dpl_HhtuL8oumWeNDd7WoUtdqCGKXjyF](https://vercel.com/bin-b827/learn_hub/HhtuL8oumWeNDd7WoUtdqCGKXjyF) READY tại [learnhub-omega.vercel.app](https://learnhub-omega.vercel.app). Kiểm tra HTTP công khai thấy `index-D59z4mGw.js` giữ event-themes, `authoring-service-LKLkM9wU.js` gọi `save_lesson_content`, mã tải về của cả ba vai trò chứa trường tài nguyên. Trang chủ, /student/dashboard và /admin/event-themes trả 200, asset thiếu trả 404. **NOT RUN** đăng nhập và sửa dữ liệu thật.
+
 - **PASS** Bản tách riêng khỏi OTP đạt `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test -- --reporter=dot` (186/186, 22 file), `npm.cmd run build` và `git diff --cached --check`. Vite cảnh báo chunk chính lớn hơn 500 kB.
 - **PASS** `node .local-qa-v515/test514.mjs` là kịch bản QA tạm trên Docker, Mailpit, Chrome và năm tài khoản giả lập. Đã kiểm tra quyền RPC/Storage, sửa và xem tài liệu, tải lặp lại, tiến độ, kích thước màn hình. [Kết quả và giới hạn](V5_1_4_TEST_REPORT.md)
 - **PASS** Kiểm tra chỉ đọc production và dry run xác nhận migration 20261216000100 đã có, không chạy lại migration. Không đổi nội dung bài thật hoặc Auth.
