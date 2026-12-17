@@ -4,7 +4,7 @@
 
 - **ADM-01 / UX-01 · PASS source.** Admin có route/menu riêng, năm thẻ, preview tại chỗ, xác nhận và tắt sự kiện. Bốn preset có trang trí/cursor nội bộ; công tắc motion cũ đã gỡ. [Trang Admin](../src/features/event-theme/event-theme-admin-page.tsx) · [Nền portal](../src/features/auth/account-layout.tsx)
 - **SEC-02 · PASS local.** [Migration](../supabase/migrations/20261217000100_event_themes.sql) có trong ledger QA. [Kiểm thử Supabase](../supabase/scripts/event-theme-local.mjs) xác nhận từ chối đọc ẩn danh, từ chối ghi REST/RPC cho cả Student và Instructor, kiểm tra version và audit Admin.
-- **QA-01 / UX-02 · PASS local.** [Chrome](../supabase/scripts/event-theme-browser.mjs) xác nhận preview, bốn lần đổi, tắt, refresh, reduced motion, quiz, cursor và polling khi chặn WebSocket. [Báo cáo và giới hạn](V5_1_5_TEST_REPORT.md). Hosted **NOT RUN**.
+- **QA-01 / UX-02 · PASS local.** [Chrome](../supabase/scripts/event-theme-browser.mjs) xác nhận preview, bốn lần đổi, tắt, refresh, reduced motion, quiz, cursor và polling khi chặn WebSocket. [Báo cáo và giới hạn](V5_1_5_TEST_REPORT.md). Hosted **PASS** migration, RLS/grants, publication và HTTP. **NOT RUN** đổi theme bằng tài khoản production. [Nhật ký](PROGRESS.md).
 
 ## V5.1.2 · Recovery OTP 8 chữ số
 

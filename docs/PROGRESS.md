@@ -1,5 +1,13 @@
 # LearnHub progress
 
+## 2026-12-17 · V5.1.5 · Production
+
+- **PASS** Source `a629d44` trên main. Bản tách riêng đạt 180/180 test, 21 file, lint, format, typecheck và build. Giữ giao diện bài học V5.1.4 và thay đổi OTP đăng ký ngoài bản frontend. Không đổi Auth hosted.
+- **PASS** Trước migration, sao lưu logic schema và dữ liệu public, private, auth, storage và supabase_migrations trên Windows bằng DPAPI. Đã khôi phục lên PostgreSQL 17 trong RAM không có mạng và thử cả hai migration. Đã giải mã đối chiếu SHA-256 của hai tệp avatars. Không thử tải lại lên Storage. Không có PITR.
+- **PASS** `supabase db push --remote --dry-run` và `supabase db push --remote --yes` trên `goerbklmywzxizqyvann` áp dụng 20261216000100 và 20261217000100. `migration list` khớp 18/18. Truy vấn sau phát hành xác nhận 4 tài khoản, 4 hồ sơ, 4 bài học, 2 object, bucket lesson-files private, RLS và publication sự kiện, trạng thái default phiên bản 1.
+- **PASS** `vercel promote` chuyển [learnhub-omega.vercel.app](https://learnhub-omega.vercel.app) sang [dpl_6qHRTw2DHKND18quQecWu4wPobpo](https://vercel.com/bin-b827/learn_hub/6qHRTw2DHKND18quQecWu4wPobpo), trạng thái READY. Trang chủ công khai HTTP 200. Qua Vercel CLI, ba portal HTTP 200 và asset thiếu 404. Bản trước là `dpl_7eoYpcQDFto8rMzu8pignhTUaTCz`.
+- **NOT RUN** Đăng nhập, ghi theme bằng Admin và đồng bộ ba phiên trên production. Các kiểm tra tương tác dùng tài khoản giả lập ở local.
+
 ## 2026-12-17 · V5.1.5 · Global Event Themes
 
 - **PASS · Source.** Admin xem trước và xác nhận bốn chủ đề hoặc tắt sự kiện. Giữ nền tĩnh, sidebar sticky, độ trễ từng hạt và cursor theo thiết bị. Tắt lớp hiệu ứng khi vào quiz/bài học, giảm chuyển động hoặc nhập form.
