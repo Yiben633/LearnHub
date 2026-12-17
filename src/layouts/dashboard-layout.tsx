@@ -65,15 +65,11 @@ export function DashboardLayout({
           )}
         >
           <div className="mx-4 border-b border-border px-2 py-4">
-            <SiteBrand inverse={portal === 'admin'} />
+            <SiteBrand />
           </div>
           <div className="px-4 py-6">
             {navigationAction && <div className="mb-5">{navigationAction}</div>}
-            <Sidebar
-              items={items}
-              label={navigationLabel}
-              inverse={portal === 'admin'}
-            />
+            <Sidebar items={items} label={navigationLabel} inverse={false} />
           </div>
         </aside>
       )}

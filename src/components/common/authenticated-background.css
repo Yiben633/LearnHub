@@ -29,7 +29,7 @@
 [data-portal='admin'] > .authenticated-background {
   --ambient-light: #4f46e5;
   --ambient-fill: #e0e7ff;
-  --ambient-detail: color-mix(in srgb, var(--ambient-light) 11%, transparent);
+  --ambient-detail: color-mix(in srgb, var(--ambient-light) 6%, transparent);
 }
 
 .authenticated-background::before {
