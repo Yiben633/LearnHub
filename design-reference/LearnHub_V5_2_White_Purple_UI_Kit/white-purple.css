@@ -1,0 +1,173 @@
+/* LearnHub V5.2 — reference palette, isolated presentation tokens.
+   Map these tokens to the project's existing token system rather than
+   applying a parallel theme. Keep this file beside assets/. */
+:root {
+  color-scheme: light;
+  --lh-primary: #4F46E5;
+  --lh-on-primary: #FFFFFF;
+  --lh-primary-hover: #413F82;
+  --lh-primary-container: #EEEDFF;
+  --lh-on-primary-container: #1D00A5;
+  --lh-secondary: #413F82;
+  --lh-secondary-container: #E2DFFF;
+  --lh-on-secondary-container: #140F54;
+  --lh-canvas: #F7F7FC;
+  --lh-surface: #FFFFFF;
+  --lh-surface-low: #F2EFFF;
+  --lh-surface-container: #EEEDFF;
+  --lh-surface-high: #E3E0F4;
+  --lh-ink: #191731;
+  --lh-muted: #464555;
+  --lh-outline: #777587;
+  --lh-border: #DEDDEC;
+  --lh-success: #006D30;
+  --lh-success-bg: #C5FFCA;
+  --lh-warning: #9B4500;
+  --lh-warning-bg: #FFEDE5;
+  --lh-error: #BA1A1A;
+  --lh-error-bg: #FFEDEA;
+  --lh-font-display: "Mulish", sans-serif;
+  --lh-font-body: "Instrument Sans", sans-serif;
+  --lh-font-mono: "Source Code Pro", monospace;
+  --lh-radius-sm: 4px;
+  --lh-radius: 8px;
+  --lh-radius-md: 12px;
+  --lh-radius-lg: 16px;
+  --lh-radius-xl: 20px;
+  --lh-shadow: 0 1px 3px rgba(25,23,49,.08);
+  --lh-event-accent: var(--lh-primary);
+  --lh-event-hover: var(--lh-primary-hover);
+  --lh-event-soft: var(--lh-primary-container);
+  --lh-event-border: var(--lh-border);
+  --lh-event-button: none;
+  --lh-event-corner-left: none;
+  --lh-event-corner-right: none;
+  --lh-event-particle-1: none;
+  --lh-event-particle-2: none;
+  --lh-event-particle-3: none;
+  --lh-event-cursor: auto;
+}
+/* The data attribute is a PRESENTATION mapping of existing server state,
+   never the source of truth. Use only the identifiers listed here. */
+[data-lh-event="tet"] {
+  --lh-event-accent: #B91C1C;
+  --lh-event-hover: #991B1B;
+  --lh-event-soft: #FEE2E2;
+  --lh-event-border: #FCA5A5;
+  --lh-event-button: url("./assets/tet/button.svg");
+  --lh-event-corner-left: url("./assets/tet/corner-left.svg");
+  --lh-event-corner-right: url("./assets/tet/corner-right.svg");
+  --lh-event-particle-1: url("./assets/tet/particle-1.svg");
+  --lh-event-particle-2: url("./assets/tet/particle-2.svg");
+  --lh-event-particle-3: url("./assets/tet/particle-3.svg");
+  --lh-event-cursor: url("./assets/tet/cursor.svg") 5 4, auto;
+}
+[data-lh-event="20-11"] {
+  --lh-event-accent: #BE185D;
+  --lh-event-hover: #9D174D;
+  --lh-event-soft: #FCE7F3;
+  --lh-event-border: #F9A8D4;
+  --lh-event-button: url("./assets/20-11/button.svg");
+  --lh-event-corner-left: url("./assets/20-11/corner-left.svg");
+  --lh-event-corner-right: url("./assets/20-11/corner-right.svg");
+  --lh-event-particle-1: url("./assets/20-11/particle-1.svg");
+  --lh-event-particle-2: url("./assets/20-11/particle-2.svg");
+  --lh-event-particle-3: url("./assets/20-11/particle-3.svg");
+  --lh-event-cursor: url("./assets/20-11/cursor.svg") 6 26, auto;
+}
+[data-lh-event="halloween"] {
+  --lh-event-accent: #9A3412;
+  --lh-event-hover: #7C2D12;
+  --lh-event-soft: #FFEDD5;
+  --lh-event-border: #FDBA74;
+  --lh-event-button: url("./assets/halloween/button.svg");
+  --lh-event-corner-left: url("./assets/halloween/corner-left.svg");
+  --lh-event-corner-right: url("./assets/halloween/corner-right.svg");
+  --lh-event-particle-1: url("./assets/halloween/particle-1.svg");
+  --lh-event-particle-2: url("./assets/halloween/particle-2.svg");
+  --lh-event-particle-3: url("./assets/halloween/particle-3.svg");
+  --lh-event-cursor: url("./assets/halloween/cursor.svg") 16 4, auto;
+}
+[data-lh-event="giang-sinh"] {
+  --lh-event-accent: #166534;
+  --lh-event-hover: #14532D;
+  --lh-event-soft: #DCFCE7;
+  --lh-event-border: #86EFAC;
+  --lh-event-button: url("./assets/giang-sinh/button.svg");
+  --lh-event-corner-left: url("./assets/giang-sinh/corner-left.svg");
+  --lh-event-corner-right: url("./assets/giang-sinh/corner-right.svg");
+  --lh-event-particle-1: url("./assets/giang-sinh/particle-1.svg");
+  --lh-event-particle-2: url("./assets/giang-sinh/particle-2.svg");
+  --lh-event-particle-3: url("./assets/giang-sinh/particle-3.svg");
+  --lh-event-cursor: url("./assets/giang-sinh/cursor.svg") 13 6, auto;
+}
+/* Apply slots only to designated presentational containers. */
+.lh-ui-shell { background: var(--lh-canvas); color: var(--lh-ink); min-height: 100dvh; font-family: var(--lh-font-body); }
+.lh-ui-panel { background: var(--lh-surface); color: var(--lh-ink); border: 1px solid var(--lh-border); border-radius: var(--lh-radius-lg); box-shadow: var(--lh-shadow); }
+.lh-ui-title { font-family: var(--lh-font-display); font-weight: 700; line-height: 1.25; }
+.lh-ui-primary { background: var(--lh-event-accent); color: var(--lh-on-primary); border-radius: var(--lh-radius); transition: background-color 120ms ease-out; }
+.lh-ui-primary:not(:disabled):hover { background: var(--lh-event-hover); }
+.lh-ui-primary:focus-visible { outline: 2px solid var(--lh-event-accent); outline-offset: 2px; }
+.lh-ui-soft { background: var(--lh-event-soft); color: var(--lh-ink); }
+.lh-ui-accent { color: var(--lh-event-accent); }
+.lh-ui-progress-track { background: var(--lh-surface-high); }
+.lh-ui-progress-fill { background: var(--lh-event-accent); }
+
+/* Explicit opt-in slots. Avoid adding these to table elements themselves,
+   scroll containers, small icon buttons or quiz answer cards. */
+.lh-ev-button-slot, .lh-ev-panel-slot { position: relative; }
+[data-lh-event]:not([data-lh-event="default"]) .lh-ev-button-slot::after {
+  content: ""; position: absolute; width: 24px; height: 24px;
+  top: -10px; right: -7px; background: var(--lh-event-button) center/contain no-repeat; pointer-events: none;
+}
+[data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::before,
+[data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::after {
+  content: ""; position: absolute; top: -12px; width: 34px; height: 34px; pointer-events: none;
+}
+[data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::before {
+  left: -10px; background: var(--lh-event-corner-left) center/contain no-repeat;
+}
+[data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::after {
+  right: -10px; background: var(--lh-event-corner-right) center/contain no-repeat;
+}
+.lh-ev-garland { position: absolute; top: 0; left: 18px; right: 18px; height: 4px; background: var(--lh-event-border); border-radius: 999px; pointer-events: none; }
+[data-lh-event="default"] .lh-ev-garland, [data-lh-motion="off"] .lh-ev-particles { display: none; }
+
+/* Render only one layer, with 16 or fewer children on desktop. Place in
+   portal layout's decorative stacking context; keep interactive UI above. */
+.lh-ev-particles { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.lh-ev-particle { position: absolute; top: -40px; left: var(--lh-x, 3%); width: var(--lh-size, 24px); height: var(--lh-size, 24px); background: var(--lh-event-particle-1) center/contain no-repeat; animation: lh-event-fall var(--lh-duration, 9s) linear infinite; animation-delay: var(--lh-delay, -3s); }
+.lh-ev-particle:nth-child(3n + 2) { background-image: var(--lh-event-particle-2); }
+.lh-ev-particle:nth-child(3n) { background-image: var(--lh-event-particle-3); }
+@keyframes lh-event-fall {
+  0% { transform: translate3d(0,-40px,0) rotate(-10deg); opacity: 0; }
+  8% { opacity: .6; }
+  45% { transform: translate3d(14px,48dvh,0) rotate(14deg); }
+  92% { opacity: .6; }
+  100% { transform: translate3d(-9px,105dvh,0) rotate(-10deg); opacity: 0; }
+}
+[data-lh-event="default"] .lh-ev-particles { display: none; }
+@media (max-width: 767px) {
+  .lh-ev-particle:nth-child(n + 7) { display: none; }
+  [data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::before,
+  [data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::after { width: 24px; height: 24px; top: -8px; }
+  [data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::before { left: -4px; }
+  [data-lh-event]:not([data-lh-event="default"]) .lh-ev-panel-slot::after { right: -4px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-lh-cursor="on"] .lh-ev-cursor-zone { cursor: var(--lh-event-cursor); }
+  .lh-ev-cursor-zone :is(button, a, label[for], [role="button"]):not(:disabled) { cursor: pointer; }
+  .lh-ev-cursor-zone :is(input, textarea, [contenteditable="true"]) { cursor: text; }
+  .lh-ev-cursor-zone :is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lh-ev-particles { display: none; }
+  .lh-ui-primary { transition: none; }
+  [data-lh-cursor="on"] .lh-ev-cursor-zone { cursor: auto; }
+}
+[data-lh-quiet="true"] .lh-ev-particles,
+[data-lh-quiet="true"] .lh-ev-garland { display: none; }
+[data-lh-quiet="true"] .lh-ev-button-slot::after,
+[data-lh-quiet="true"] .lh-ev-panel-slot::before,
+[data-lh-quiet="true"] .lh-ev-panel-slot::after { display: none; }
+[data-lh-quiet="true"] .lh-ev-cursor-zone { cursor: auto; }

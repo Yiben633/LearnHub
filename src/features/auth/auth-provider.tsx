@@ -273,6 +273,29 @@ export function AuthProvider({
     [api, acceptSession, runCredentials],
   );
 
+  const verifySignupCode = useCallback(
+    (email: string, code: string, signal: AbortSignal) =>
+      runCredentials(async (version) => {
+        if (!api) throw new AppError('CONFIGURATION');
+        if (active.current) throw new AppError('SIGNUP_SESSION_EXISTS');
+        setConfirmingSignup(true);
+        try {
+          const user = await api.verifySignupCode(email, code, signal);
+          if (
+            version !== credentialVersion.current ||
+            logoutPending.current ||
+            differentAccount(active.current, user)
+          )
+            throw new AppError('CONFLICT');
+          rememberSignupEmail(null);
+          acceptSession(user);
+        } finally {
+          setConfirmingSignup(false);
+        }
+      }),
+    [api, acceptSession, runCredentials],
+  );
+
   async function signOut(scope?: 'local' | 'global') {
     if (logoutPending.current) throw new AppError('CONFLICT');
     logoutPending.current = true;
@@ -402,6 +425,7 @@ export function AuthProvider({
         profileRecoveryReady,
         exchange,
         confirmSignup,
+        verifySignupCode,
         signOut,
         signIn: (input) =>
           runCredentials(async (version) => {

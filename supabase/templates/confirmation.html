@@ -2,7 +2,7 @@
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <title>Xác nhận tài khoản LearnHub</title>
+    <title>Mã đăng ký LearnHub</title>
   </head>
   <body
     style="
@@ -26,28 +26,27 @@
       <p style="margin: 0; color: #4f46e5; font-size: 20px; font-weight: bold">
         LearnHub
       </p>
-      <h1 style="font-size: 24px">Xác nhận tài khoản LearnHub</h1>
+      <h1 style="font-size: 24px">Mã đăng ký LearnHub</h1>
       <p>
-        Để hoàn tất đăng ký, hãy mở trang xác nhận và nhập Gmail nhận thư này.
+        Để hoàn tất đăng ký, hãy nhập mã bên dưới vào trang LearnHub đang mở.
+      </p>
+      <p
+        style="
+          padding: 20px;
+          border-radius: 12px;
+          background: #eeedff;
+          text-align: center;
+          font-size: 32px;
+          font-weight: bold;
+          letter-spacing: 5px;
+          color: #413f82;
+        "
+      >
+        {{ .Token }}
       </p>
       <p>
-        <a
-          href="{{ .SiteURL }}/auth/confirm#token_hash={{ .TokenHash }}&amp;type=signup"
-          style="
-            display: inline-block;
-            padding: 12px 18px;
-            border-radius: 8px;
-            background: #4f46e5;
-            color: #fff;
-            text-decoration: none;
-            font-weight: bold;
-          "
-          >Xác nhận tài khoản</a
-        >
-      </p>
-      <p>
-        Bạn có thể dùng tab hoặc thiết bị khác. Nếu đang mở một tài khoản
-        LearnHub, hãy dùng cửa sổ riêng tư để xác nhận.
+        Mã có thời hạn theo thiết lập bảo mật của hệ thống. Không chia sẻ mã với
+        bất kỳ ai.
       </p>
       <p>Nếu bạn không yêu cầu tạo tài khoản, hãy bỏ qua thư này.</p>
     </main>

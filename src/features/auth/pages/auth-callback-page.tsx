@@ -163,7 +163,7 @@ function AuthCallbackAttempt({
       }
     >
       <Button asChild variant="outline">
-        <Link to="/auth/check-email">Yêu cầu thư xác nhận</Link>
+        <Link to="/auth/check-email">Yêu cầu mã đăng ký</Link>
       </Button>
       {recoveryEnabled && (
         <Button asChild variant="outline">

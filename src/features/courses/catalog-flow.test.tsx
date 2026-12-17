@@ -92,6 +92,7 @@ function authService(role?: 'student' | 'instructor'): AuthService {
     sendProfileRecovery: vi.fn(),
     exchange: vi.fn(),
     confirmSignup: vi.fn(),
+    verifySignupCode: vi.fn(),
     sendRecovery: vi.fn(),
     verifyRecovery: vi.fn(),
     verifyRecoveryCode: vi.fn(),

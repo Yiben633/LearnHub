@@ -4,8 +4,8 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  --ambient-light: light-dark(#818cf8, #818cf8);
-  --ambient-fill: light-dark(#bfdbfe, #1e3a8a);
+  --ambient-light: #818cf8;
+  --ambient-fill: #e0e7ff;
   --ambient-detail: color-mix(in srgb, var(--ambient-light) 33%, transparent);
   background:
     radial-gradient(
@@ -22,13 +22,13 @@
 }
 
 [data-portal='instructor'] > .authenticated-background {
-  --ambient-light: light-dark(#14b8a6, #34d399);
-  --ambient-fill: light-dark(#a7f3d0, #064e3b);
+  --ambient-light: #0f766e;
+  --ambient-fill: #ccfbf1;
 }
 
 [data-portal='admin'] > .authenticated-background {
-  --ambient-light: light-dark(#3b82f6, #60a5fa);
-  --ambient-fill: light-dark(#cbd5e1, #1e3a5f);
+  --ambient-light: #4f46e5;
+  --ambient-fill: #e0e7ff;
   --ambient-detail: color-mix(in srgb, var(--ambient-light) 11%, transparent);
 }
 

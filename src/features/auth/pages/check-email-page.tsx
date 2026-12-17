@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 
 import { useAuth } from '../auth-context';
 import { gmail } from '../schemas';
+import { isValidSignupOtp, SIGNUP_OTP_LENGTH } from '../signup-otp';
 import {
   emailCooldownMs,
   readSignupEmail,
@@ -18,13 +19,19 @@ import { ConfirmedAccountDestination } from './confirmed-account-destination';
 import { formErrorMessage } from './form-error';
 
 export function CheckEmailPage() {
-  const { state, resendSignupEmail, recoveryEnabled } = useAuth();
+  const { state, resendSignupEmail, verifySignupCode, recoveryEnabled } =
+    useAuth();
   const location = useLocation();
   const status = useRef<HTMLSpanElement>(null);
   const inFlight = useRef(false);
   const [request, setRequest] = useState(readSignupEmail);
   const [now, setNow] = useState(Date.now);
   const [pending, setPending] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string>();
+  const [verifying, setVerifying] = useState(false);
+  const verification = useRef<AbortController | null>(null);
+  const codeField = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<{
     error: boolean;
     message: string;
@@ -40,6 +47,7 @@ export function CheckEmailPage() {
     const frame = window.requestAnimationFrame(() => status.current?.focus());
     return () => window.cancelAnimationFrame(frame);
   }, []);
+  useEffect(() => () => verification.current?.abort(), []);
   useEffect(() => {
     if (!remaining) return;
     const timer = window.setTimeout(() => setNow(Date.now()), 1000);
@@ -55,9 +63,12 @@ export function CheckEmailPage() {
     setNow(Date.now());
     try {
       await resendSignupEmail(email);
+      setCode('');
+      setCodeError(undefined);
       setFeedback({
         error: false,
-        message: 'Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được liên kết mới.',
+        message:
+          'Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được mã mới. Dùng thư mới nhất.',
       });
     } catch (error) {
       setFeedback({ error: true, message: formErrorMessage(error) });
@@ -65,6 +76,30 @@ export function CheckEmailPage() {
       setPending(false);
       inFlight.current = false;
     }
+  }
+
+  function verifyCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!request || verification.current || pending) return;
+    if (!isValidSignupOtp(code)) {
+      setCodeError('Vui lòng nhập đủ 8 chữ số.');
+      codeField.current?.focus();
+      return;
+    }
+    const attempt = new AbortController();
+    verification.current = attempt;
+    setVerifying(true);
+    setCodeError(undefined);
+    void verifySignupCode(request.email, code, attempt.signal)
+      .catch((error: unknown) => {
+        if (attempt.signal.aborted) return;
+        setCodeError(formErrorMessage(error));
+        codeField.current?.focus();
+      })
+      .finally(() => {
+        verification.current = null;
+        if (!attempt.signal.aborted) setVerifying(false);
+      });
   }
 
   if (
@@ -82,17 +117,17 @@ export function CheckEmailPage() {
 
   return (
     <PageIntro
-      title="Kiểm tra email"
+      title="Nhập mã đăng ký"
       description={
         <span ref={status} role="status" tabIndex={-1}>
           {request ? (
             <>
-              Nếu có thư xác nhận, thư sẽ đến{' '}
-              <bdi className="font-medium">{request.email}</bdi>. Mở thư mới
-              nhất và xác nhận bằng Gmail đã đăng ký.
+              Nếu địa chỉ đủ điều kiện, mã đăng ký sẽ đến{' '}
+              <bdi className="font-medium">{request.email}</bdi>. Nhập mã trong
+              thư mới nhất để hoàn tất đăng ký.
             </>
           ) : (
-            'Nhập Gmail đã đăng ký để yêu cầu liên kết xác nhận mới.'
+            'Nhập Gmail đã đăng ký để yêu cầu mã mới.'
           )}
         </span>
       }
@@ -103,12 +138,71 @@ export function CheckEmailPage() {
           có thể đăng nhập.
         </p>
         <ConfirmationInbox />
+        {request && (
+          <form
+            className="grid gap-4"
+            noValidate
+            onSubmit={verifyCode}
+            aria-busy={verifying}
+          >
+            <Field
+              label="Mã đăng ký"
+              hint="Nhập mã gồm 8 chữ số trong email."
+              error={codeError}
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  ref={codeField}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{8}"
+                  value={code}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (
+                      /^[0-9]*$/.test(next) &&
+                      next.length <= SIGNUP_OTP_LENGTH
+                    ) {
+                      setCode(next);
+                      setCodeError(undefined);
+                    }
+                  }}
+                  onPaste={(event) => {
+                    event.preventDefault();
+                    const pasted = event.clipboardData
+                      .getData('text')
+                      .replace(/\s/g, '');
+                    if (isValidSignupOtp(pasted)) {
+                      setCode(pasted);
+                      setCodeError(undefined);
+                    } else {
+                      setCode('');
+                      setCodeError('Dán đúng 8 chữ số của mã đăng ký.');
+                    }
+                  }}
+                  required
+                />
+              )}
+            </Field>
+            <Button
+              type="submit"
+              disabled={verifying || pending || !isValidSignupOtp(code)}
+            >
+              {verifying ? 'Đang xác minh…' : 'Xác minh mã và vào LearnHub'}
+            </Button>
+          </form>
+        )}
         {request ? (
           <Button
             variant="outline"
             className="justify-self-start"
             disabled={
-              state.status === 'unavailable' || pending || remaining > 0
+              state.status === 'unavailable' ||
+              pending ||
+              verifying ||
+              remaining > 0
             }
             onClick={() => void resend(request.email)}
           >
@@ -116,7 +210,7 @@ export function CheckEmailPage() {
               ? 'Đang gửi…'
               : remaining > 0
                 ? `Gửi lại sau ${remaining} giây`
-                : 'Gửi lại thư xác nhận'}
+                : 'Gửi lại mã'}
           </Button>
         ) : (
           <form
@@ -153,7 +247,7 @@ export function CheckEmailPage() {
               className="justify-self-start"
               disabled={state.status === 'unavailable'}
             >
-              Gửi lại thư xác nhận
+              Gửi lại mã
             </Button>
           </form>
         )}

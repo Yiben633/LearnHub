@@ -16,6 +16,14 @@
 
 - **NOT RUN · Hosted.** Chưa commit, push, deploy hoặc apply migration từ lượt này. [Báo cáo V5.1.5](V5_1_5_TEST_REPORT.md)
 
+## 2026-12-17 · OTP xác nhận đăng ký Học viên và Giảng viên
+
+- **PASS · Source.** Trang chờ đăng ký nhận mã 8 chữ số, hỗ trợ dán mã và gửi lại sau 60 giây; cả hai vai trò gọi Supabase Auth `verifyOtp(type: 'email')`, kiểm tra email và phiên thật rồi chuyển theo hồ sơ máy chủ. Các hướng dẫn xác nhận còn sót được đổi sang nhập mã. Link xác nhận đã gửi trước đây vẫn có route tương thích.
+- **PASS · Kiểm tra.** `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd test -- --pool=threads --maxWorkers=1 --reporter=dot` (185/185, 21 file) đạt. Sau chỉnh copy cuối, Vitest Auth chạy lại đạt 88/88 (2 file); ESLint và Prettier trên các file trong phạm vi, cùng `git diff --check` đạt.
+- **FAIL · Kiểm tra toàn repo.** Lint báo import `URL` không dùng trong `supabase/scripts/password-authority-local.mjs` đã có sẵn; format báo hai brief V5 chưa được theo dõi. File OTP trong phạm vi đã format.
+- **BLOCKED · Provider local.** `docker info --format '{{.ServerVersion}}'` không kết nối được Docker Desktop Linux Engine (không có pipe), nên chưa gửi và xác minh OTP thật qua Supabase local/Mailpit trong lượt này.
+- **NOT RUN · Provider hosted.** Template và độ dài 8 chữ số ở hosted cần được kiểm tra bằng hộp thư thử trước khi phát hành; không thay đổi hosted Auth hoặc deploy.
+
 ## 2026-12-17 · V5.1.4 · Lesson content upgrade
 
 - **PASS · Production** `git archive 433fbc1` và `vercel deploy --prod` trên bin-b827/learn_hub. [dpl_HhtuL8oumWeNDd7WoUtdqCGKXjyF](https://vercel.com/bin-b827/learn_hub/HhtuL8oumWeNDd7WoUtdqCGKXjyF) READY tại [learnhub-omega.vercel.app](https://learnhub-omega.vercel.app). Kiểm tra HTTP công khai thấy `index-D59z4mGw.js` giữ event-themes, `authoring-service-LKLkM9wU.js` gọi `save_lesson_content`, mã tải về của cả ba vai trò chứa trường tài nguyên. Trang chủ, /student/dashboard và /admin/event-themes trả 200, asset thiếu trả 404. **NOT RUN** đăng nhập và sửa dữ liệu thật.
@@ -691,6 +699,13 @@ Changed `src/features/auth/auth-provider.tsx`, `src/features/auth/pages/auth-cal
 - **NOT RUN / BLOCKED - Hosted acceptance.** Real Gmail signup, production RLS A/B, quiz, avatar, MFA and full browser E2E were not run. SMTP delivery and owner smoke tests remain outstanding. The logical backup is encrypted but is not a substitute for provider snapshot/PITR or Storage object backup.
 
 ## Phase log format
+
+## 2026-12-17 - V5.2 white-purple UI redesign
+
+- **PASS - Scope.** Applied the V5.2 presentation-only palette to the shared token layer, public frame, authenticated ambient background, portal rails, and event preview. Business logic, routes, auth, permissions, Supabase schema/RLS, queries and event provider state were not changed.
+- **PASS - Quality.** `npm.cmd run lint` and `npm.cmd run typecheck` exited 0. `npm.cmd run test -- --run` exited 0 with 22 files and 189 tests passing. `npm.cmd run build` exited 0 and produced the Vite production artifact. `npm.cmd run format:check` reports only the supplied brief `LearnHub_V5_2_White_Purple_UI_Redesign_VI.md` as not formatted; changed source files are formatted.
+- **NOT RUN.** Browser screenshots, Lighthouse and live Supabase flows were not re-run in this UI-only change. Dark-mode rendering is neutralized through the light token scheme; responsive and reduced-motion CSS paths remain covered by existing layout rules but need browser evidence.
+- **PASS - Deployment.** Vercel deployment `dpl_3FkGqySHYdvB33HV5dZamqEnPsjz` reached `READY` and was aliased to `https://learnhub-omega.vercel.app`. `npx --yes vercel@latest curl https://learnhub-omega.vercel.app/login` returned the production SPA shell with the light token stylesheet. Deployment Protection remains enabled, so this is an artifact/alias smoke check rather than an anonymous browser acceptance test. No remote database or auth configuration was changed.
 
 ## 2026-12-06 - Public registration flag
 

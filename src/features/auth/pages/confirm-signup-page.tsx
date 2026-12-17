@@ -109,7 +109,7 @@ function SignupAttempt({ search, hash }: { search: string; hash: string }) {
         }
       >
         <Button asChild variant="outline">
-          <Link to="/auth/check-email">Yêu cầu thư xác nhận</Link>
+          <Link to="/auth/check-email">Yêu cầu mã đăng ký</Link>
         </Button>
         <Button asChild variant="ghost">
           <Link to="/login">Đến trang đăng nhập</Link>

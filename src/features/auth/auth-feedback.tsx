@@ -24,10 +24,10 @@ export function UnverifiedAccount() {
   return (
     <PageIntro
       title="Cần xác nhận email"
-      description="Mở thư xác nhận của LearnHub trước khi vào khu vực tài khoản."
+      description="Nhập mã đăng ký trong email LearnHub trước khi vào khu vực tài khoản."
     >
       <Button asChild variant="outline">
-        <Link to="/auth/check-email">Kiểm tra email</Link>
+        <Link to="/auth/check-email">Nhập mã đăng ký</Link>
       </Button>
       <Button variant="ghost" onClick={() => void signOut().catch(() => {})}>
         Đổi tài khoản

@@ -6,6 +6,11 @@
 - **SEC-02 · PASS local.** [Migration](../supabase/migrations/20261217000100_event_themes.sql) có trong ledger QA. [Kiểm thử Supabase](../supabase/scripts/event-theme-local.mjs) xác nhận từ chối đọc ẩn danh, từ chối ghi REST/RPC cho cả Student và Instructor, kiểm tra version và audit Admin.
 - **QA-01 / UX-02 · PASS local.** [Chrome](../supabase/scripts/event-theme-browser.mjs) xác nhận preview, bốn lần đổi, tắt, refresh, reduced motion, quiz, cursor và polling khi chặn WebSocket. [Báo cáo và giới hạn](V5_1_5_TEST_REPORT.md). Hosted **PASS** migration, RLS/grants, publication và HTTP. **NOT RUN** đổi theme bằng tài khoản production. [Nhật ký](PROGRESS.md).
 
+## OTP xác nhận đăng ký · 2026-12-17
+
+- **AUTH-01 / UX-02 · PASS source.** Học viên và Giảng viên dùng cùng trang nhập mã 8 chữ số, giữ số 0 đầu và có thời gian chờ gửi lại. Supabase Auth xác minh mã, email và phiên trước khi provider tải role để điều hướng. [Trang OTP](../src/features/auth/pages/check-email-page.tsx) · [Auth service](../src/features/auth/services/auth-service.ts)
+- **SEC-01 / QA-01 · BLOCKED local, NOT RUN hosted.** Template local dùng token gốc của Supabase; Docker Engine không chạy nên chưa xác minh Mailpit. Hosted chưa thử với hộp thư thật. Link cũ vẫn được chấp nhận qua callback riêng. [Template](../supabase/templates/confirmation.html)
+
 ## V5.1.4 · Lesson content
 
 - **INS-02 / STU-02 / ADM-01 · PASS local.** Chrome đã lưu bài có văn bản, YouTube, liên kết và tệp, mở bản duyệt Admin và tải cùng tệp hai lần ở trang học. Kiểm tra bài cũ và tiến độ qua RPC. [Báo cáo](V5_1_4_TEST_REPORT.md)
@@ -389,3 +394,12 @@ These themes are mapped from the repository prompt material. Record study, lab, 
 - **AUTH-02 / SEC-01:** Forgot và profile gửi recovery link; callback cần hành động người dùng và `verifyOtp`, form reset chỉ nhận recovery state trong tab xác minh. [Recovery route](../src/features/auth/pages/recovery-link-page.tsx), [reset form](../src/features/auth/pages/password-recovery-pages.tsx), [template](../supabase/templates/recovery.html).
 - **ADM-01 / SEC-02:** menu bỏ yêu cầu quản trị, route Admin guard còn để duyệt; backend không đổi. [Portal navigation](../src/layouts/portal-layouts.tsx), [route](../src/app/router/app-routes.tsx).
 - **OPS-01 / QA-01:** [Báo cáo V4](V4_AUTH_ADMIN_REPORT.md) phân biệt repo/local với hosted. Gmail thật, staging, production và RLS V4 **NOT RUN**.
+## V5.2 UI redesign evidence (2026-12-17)
+
+| Requirement | Status | Evidence |
+| --- | --- | --- |
+| White-purple base theme across public and authenticated surfaces | PASS (static) | Shared tokens in `src/index.css`; public frame, portal rails, ambient background and event preview use light surfaces. |
+| Preserve Admin event controls and presentation-only event state | PASS (static) | `src/layouts/dashboard-layout.tsx` and `src/layouts/portal-layouts.tsx` remain unchanged in behavior; event CSS only maps accents. |
+| No business/auth/schema/RLS/API changes | PASS (diff review) | V5.2 source diff is limited to CSS/layout presentation and the corresponding first-paint assertion. |
+| Automated regression | PASS | 22 Vitest files, 189 tests; lint, typecheck and production build passed. |
+| Browser responsive/performance evidence | NOT RUN | No browser/Lighthouse run was performed for this UI-only change. |

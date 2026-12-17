@@ -5,7 +5,6 @@ import console from 'node:console';
 import { randomUUID } from 'node:crypto';
 import process from 'node:process';
 import { setTimeout as delay } from 'node:timers/promises';
-import { URL } from 'node:url';
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -298,19 +297,16 @@ for (const role of ['student', 'instructor', 'admin']) {
   assert.match(id ?? '', idPattern);
   try {
     const message = await mail(recipient);
-    const href = message.HTML?.match(
-      /href="([^"]+\/auth\/confirm#[^"]+)"/,
-    )?.[1];
-    assert.ok(href, 'Signup retains its separate confirmation link');
-    const link = new URL(href.replaceAll('&amp;', '&'));
-    assert.equal(link.origin, site);
-    const hash = new URL(`?${link.hash.slice(1)}`, site).searchParams;
-    assert.equal(hash.get('type'), 'signup');
-    const token_hash = hash.get('token_hash');
-    assert.ok(token_hash);
+    assert.doesNotMatch(message.HTML ?? '', /<a\b|TokenHash|ConfirmationURL/i);
+    const code = codeFrom(message);
+    assert.equal(code.length, 8);
     const verifier = client();
     const verified = ok(
-      await verifier.auth.verifyOtp({ type: 'signup', token_hash }),
+      await verifier.auth.verifyOtp({
+        email: recipient,
+        token: code,
+        type: 'email',
+      }),
       `confirm ${role}`,
     );
     assert.equal(verified.session?.user.id, id);
@@ -326,8 +322,12 @@ for (const role of ['student', 'instructor', 'admin']) {
       assert.equal(ok(profile, 'read confirmed role').role, role);
     }
     denied(
-      await client().auth.verifyOtp({ type: 'signup', token_hash }),
-      'signup token replay',
+      await client().auth.verifyOtp({
+        email: recipient,
+        token: code,
+        type: 'email',
+      }),
+      'signup code replay',
       'otp_expired',
     );
   } finally {
@@ -342,5 +342,5 @@ for (const role of ['student', 'instructor', 'admin']) {
   }
 }
 console.log(
-  'PASS signup templates and sessions: Student, Instructor, pending Admin and replay denial',
+  'PASS signup OTP templates and sessions: Student, Instructor, pending Admin and replay denial',
 );

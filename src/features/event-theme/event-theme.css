@@ -209,8 +209,8 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: light-dark(#f8f7ff, #1d1c31);
-  color: light-dark(#25213e, #f5f3ff);
+  background: #f7f7fc;
+  color: #191731;
 }
 .event-preview .event-decoration-layer {
   position: absolute;

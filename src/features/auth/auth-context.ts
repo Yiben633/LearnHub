@@ -52,6 +52,11 @@ interface AuthContextValue {
     email: string,
     signal: AbortSignal,
   ) => Promise<void>;
+  verifySignupCode: (
+    email: string,
+    code: string,
+    signal: AbortSignal,
+  ) => Promise<void>;
   resendSignupEmail: (email: string) => Promise<void>;
   sendRecovery: (email: string, profileRecovery?: boolean) => Promise<void>;
   verifyRecoveryCode: (

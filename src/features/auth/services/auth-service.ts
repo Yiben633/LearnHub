@@ -231,6 +231,60 @@ export function createAuthService(
         throw failure;
       }
     },
+    async verifySignupCode(email: string, code: string, signal: AbortSignal) {
+      async function requireEmptySession() {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw authError(error, 'other');
+        if (data.session) throw new AppError('SIGNUP_SESSION_EXISTS');
+        signal.throwIfAborted();
+      }
+      await requireEmptySession();
+      const verifier = createSignupVerificationClient();
+      try {
+        const { data, error } = await verifier.auth.verifyOtp({
+          email: email.trim(),
+          token: code,
+          type: 'email',
+        });
+        if (error?.code === 'user_banned')
+          throw new AppError('ACCOUNT_BLOCKED');
+        if (error) {
+          const failure = authError(error, 'other');
+          throw failure instanceof AppError && failure.retryable
+            ? failure
+            : new AuthFormError(
+                null,
+                'Mã không hợp lệ hoặc đã hết hạn. Vui lòng thử lại hoặc yêu cầu mã mới.',
+              );
+        }
+        if (!data.session) throw new AppError('UNAUTHENTICATED');
+        signal.throwIfAborted();
+        const verified = await verifier.auth.getUser(data.session.access_token);
+        if (verified.error) throw authError(verified.error, 'other');
+        const user = verified.data.user;
+        if (
+          !user ||
+          user.is_anonymous ||
+          !user.email_confirmed_at ||
+          user.id !== data.session.user.id ||
+          user.email?.trim().toLowerCase() !== email.trim().toLowerCase()
+        )
+          throw new AppError('FORBIDDEN');
+        await requireEmptySession();
+        const accepted = await client.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+        if (accepted.error) throw authError(accepted.error, 'other');
+        const confirmed = identity(accepted.data.session);
+        if (!confirmed || confirmed.id !== user.id)
+          throw new AppError('UNAUTHENTICATED');
+        return confirmed;
+      } catch (failure) {
+        await verifier.auth.signOut({ scope: 'local' }).catch(() => {});
+        throw failure;
+      }
+    },
     async exchange(code: string, flowId?: string) {
       const current = await client.auth.getSession();
       if (current.error) throw authError(current.error, 'other');

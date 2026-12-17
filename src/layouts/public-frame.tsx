@@ -47,10 +47,10 @@ export function PublicFrame({
             'focus-ring inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors motion-reduce:transition-none';
           if (isActive) return `${base} bg-accent text-primary`;
           if (!mobile && isHome && to === '/register/student')
-            return `${base} bg-white text-indigo-700 hover:bg-indigo-100`;
+            return `${base} bg-primary text-primary-foreground hover:bg-primary/90`;
           if (!mobile && isHome && to === '/register/instructor')
-            return `${base} border border-white text-white hover:bg-white/15`;
-          return `${base} ${mobile || !isHome ? 'text-muted-foreground hover:bg-accent hover:text-primary' : 'text-white hover:bg-white/15'}`;
+            return `${base} border border-primary text-primary hover:bg-accent`;
+          return `${base} text-muted-foreground hover:bg-accent hover:text-primary`;
         }}
       >
         {label}
@@ -62,15 +62,9 @@ export function PublicFrame({
     <div className="relative isolate flex min-h-dvh flex-col bg-canvas">
       {!account && isHome && <PageBackdrop key={pathname} />}
       <SkipLink />
-      <header
-        className={
-          isHome
-            ? 'border-b border-indigo-800 bg-indigo-700 text-white'
-            : 'border-b border-border bg-background/95'
-        }
-      >
+      <header className="border-b border-border bg-background/95">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
-          <SiteBrand inverse={isHome} />
+          <SiteBrand />
           <nav
             className="hidden items-center gap-1 md:flex"
             aria-label="Điều hướng chính"
@@ -82,11 +76,7 @@ export function PublicFrame({
               <Button
                 size="icon"
                 variant="ghost"
-                className={
-                  isHome
-                    ? 'text-white hover:bg-indigo-600 md:hidden'
-                    : 'md:hidden'
-                }
+                className="md:hidden"
                 aria-label="Mở menu điều hướng"
               >
                 <Menu className="size-5" aria-hidden="true" />

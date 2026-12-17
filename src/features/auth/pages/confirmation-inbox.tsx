@@ -14,9 +14,7 @@ export function ConfirmationInbox() {
 
   return (
     <p className="text-sm text-muted-foreground">
-      {gmail
-        ? 'Kiểm tra thư xác nhận trong '
-        : 'Bản local nhận thư xác nhận tại '}
+      {gmail ? 'Kiểm tra mã đăng ký trong ' : 'Bản local nhận mã đăng ký tại '}
       <a
         className="focus-ring rounded-sm font-medium text-primary underline underline-offset-4"
         href={gmail ? 'https://mail.google.com/' : 'http://127.0.0.1:54324/'}

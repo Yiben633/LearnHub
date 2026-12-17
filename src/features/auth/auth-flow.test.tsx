@@ -75,6 +75,9 @@ function fixtures(role: UserRole = 'student', initial = false, manual = false) {
     confirmSignup: vi
       .fn<AuthService['confirmSignup']>()
       .mockResolvedValue(account),
+    verifySignupCode: vi
+      .fn<AuthService['verifySignupCode']>()
+      .mockResolvedValue(account),
     resendSignupEmail: vi
       .fn<AuthService['resendSignupEmail']>()
       .mockResolvedValue(undefined),
@@ -673,14 +676,14 @@ describe('Phase 05 account flow', () => {
       );
       await act(async () => request.resolve());
       expect(
-        await screen.findByRole('heading', { name: 'Kiểm tra email' }),
+        await screen.findByRole('heading', { name: 'Nhập mã đăng ký' }),
       ).toBeInTheDocument();
       expect(screen.getByText('new@gmail.com')).toBeInTheDocument();
       expect(screen.getByTestId('route')).toHaveTextContent(
         '/auth/check-email',
       );
       await waitFor(() =>
-        expect(screen.getByText(/Nếu có thư xác nhận/)).toHaveFocus(),
+        expect(screen.getByText(/mã đăng ký sẽ đến/)).toHaveFocus(),
       );
       expect(
         screen.getByRole('link', { name: 'Quên mật khẩu?' }),
@@ -946,12 +949,12 @@ describe('Phase 05 account flow', () => {
     vi.spyOn(Date, 'now').mockReturnValueOnce(Date.now() - 61_000);
     rememberSignupEmail('student@gmail.com');
     mount('/auth/check-email', service);
-    const resend = screen.getByRole('button', { name: 'Gửi lại thư xác nhận' });
+    const resend = screen.getByRole('button', { name: 'Gửi lại mã' });
     fireEvent.click(resend);
     fireEvent.click(resend);
     expect(
       await screen.findByText(
-        'Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được liên kết mới.',
+        'Nếu địa chỉ đủ điều kiện, bạn sẽ nhận được mã mới. Dùng thư mới nhất.',
       ),
     ).toBeVisible();
     expect(service.resendSignupEmail).toHaveBeenCalledExactlyOnceWith(
@@ -959,6 +962,48 @@ describe('Phase 05 account flow', () => {
     );
     expect(screen.getByText('student@gmail.com')).toBeVisible();
     expect(screen.getByRole('button', { name: /Gửi lại sau/ })).toBeDisabled();
+  });
+
+  it.each(['student', 'instructor'] as const)(
+    'verifies %s signup with an eight-digit email code in the same tab',
+    async (role) => {
+      const { service, account } = fixtures(role);
+      rememberSignupEmail(account.email);
+      mount('/auth/check-email', service);
+      const user = userEvent.setup();
+      const code = await screen.findByLabelText('Mã đăng ký');
+      await user.type(code, '001234');
+      const submit = screen.getByRole('button', {
+        name: 'Xác minh mã và vào LearnHub',
+      });
+      expect(submit).toBeDisabled();
+      fireEvent.submit(code.closest('form')!);
+      expect(service.verifySignupCode).not.toHaveBeenCalled();
+      fireEvent.paste(code, { clipboardData: { getData: () => '00 123456' } });
+      expect(code).toHaveValue('00123456');
+      await user.click(submit);
+      expect(service.verifySignupCode).toHaveBeenCalledExactlyOnceWith(
+        account.email,
+        '00123456',
+        expect.any(AbortSignal),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('route')).toHaveTextContent(
+          role === 'student' ? '/student' : '/instructor',
+        ),
+      );
+    },
+  );
+
+  it('rejects malformed signup code paste without calling Supabase', async () => {
+    const { service, account } = fixtures('student');
+    rememberSignupEmail(account.email);
+    mount('/auth/check-email', service);
+    const code = await screen.findByLabelText('Mã đăng ký');
+    fireEvent.paste(code, { clipboardData: { getData: () => '001234567' } });
+    expect(code).toHaveValue('');
+    expect(screen.getByRole('alert')).toHaveTextContent('Dán đúng 8 chữ số');
+    expect(service.verifySignupCode).not.toHaveBeenCalled();
   });
 
   it('opens the verified portal after legacy signup and ignores an external redirect', async () => {
@@ -1100,7 +1145,7 @@ describe('Phase 05 account flow', () => {
         }),
       ).toBeVisible();
       expect(
-        screen.getByRole('link', { name: 'Yêu cầu thư xác nhận' }),
+        screen.getByRole('link', { name: 'Yêu cầu mã đăng ký' }),
       ).toHaveAttribute('href', '/auth/check-email');
       expect(service.getProfile).not.toHaveBeenCalled();
     },

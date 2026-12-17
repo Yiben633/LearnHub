@@ -40,6 +40,7 @@
 
 @layer base {
   :root {
+    color-scheme: light;
     --font-ui: 'Instrument Sans', system-ui, 'Segoe UI', sans-serif;
     --font-heading:
       Mulish, 'Instrument Sans', system-ui, 'Segoe UI', sans-serif;
@@ -72,38 +73,8 @@
     --learning-glow: #d9d3ff;
     --learning-start: #eeecff;
     --instructor-rail: #f2efff;
-    --admin-rail: #413f82;
+    --admin-rail: #ffffff;
     --motion-decorative: 4.8s;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --background: #141324;
-      --foreground: #f2eeff;
-      --primary: #a4a1ff;
-      --primary-foreground: #1d00a5;
-      --accent: #2a2842;
-      --muted-foreground: #c7c4d8;
-      --border: #464555;
-      --ring: #a4a1ff;
-      --canvas: #1a192d;
-      --muted: #222038;
-      --input: #918fa1;
-      --success: #a8f5b0;
-      --success-surface: #163d25;
-      --warning: #ffc59d;
-      --warning-surface: #4b2d20;
-      --danger: #ffb4ab;
-      --danger-foreground: #410002;
-      --danger-surface: #4d2626;
-      --panel-shadow: 0 1px 3px #0000002b;
-      --student-welcome: #2a2842;
-      --learning-glow: #3323cc;
-      --learning-start: var(--student-welcome);
-      --instructor-rail: #222038;
-      --admin-rail: #2a276a;
-    }
   }
 
   body {
@@ -160,24 +131,8 @@
 
   [data-portal='admin'] .portal-rail {
     background: var(--admin-rail);
-    color: #ffffff;
-    border-color: transparent;
-  }
-
-  [data-portal='admin'] .portal-rail .text-muted-foreground,
-  [data-portal='admin'] .portal-rail .text-foreground {
-    color: #ffffff;
-  }
-
-  [data-portal='admin'] .portal-rail nav a {
-    color: #eeedff;
-  }
-
-  [data-portal='admin'] .portal-rail nav a:hover,
-  [data-portal='admin'] .portal-rail nav a[aria-current='page'] {
-    border-color: #ffffff55;
-    background: #ffffff29;
-    color: #ffffff;
+    color: var(--foreground);
+    border-color: var(--border);
   }
 
   [data-portal='admin'] .portal-main {
@@ -242,18 +197,6 @@
   .page-backdrop-quiet {
     block-size: min(38rem, 100%);
     opacity: 0.55;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .page-backdrop {
-      background:
-        radial-gradient(ellipse at 0% 26%, #3323cc35, transparent 58%),
-        radial-gradient(ellipse at 100% 40%, #413f8245, transparent 60%);
-    }
-
-    .page-shape {
-      opacity: 0.2;
-    }
   }
 
   .page-shape {
