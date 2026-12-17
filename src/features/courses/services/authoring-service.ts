@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { attachmentPath } from '@/features/lessons/lesson-resources';
 
 import {
   attemptSchema,
@@ -42,6 +43,13 @@ export const editorCurriculum = z.array(
         text: z.string().nullable(),
         videoPath: z.string().nullable(),
         captionsPath: z.string().nullable(),
+        youtubeId: z.string().nullable().optional(),
+        references: z
+          .array(z.object({ title: z.string(), url: z.string() }))
+          .optional(),
+        attachments: z
+          .array(z.object({ name: z.string(), path: z.string() }))
+          .optional(),
       }),
     ),
   }),
@@ -99,6 +107,9 @@ export interface LessonDraft {
   text?: string;
   videoPath?: string;
   captionsPath?: string;
+  youtubeId?: string;
+  references: { title: string; url: string }[];
+  attachments: { name: string; path: string }[];
 }
 export const ownedCourseSort = z.enum(['newest', 'oldest']);
 
@@ -143,6 +154,35 @@ export function createAuthoringService(
   client: SupabaseClient<Database> = getSupabaseClient(),
 ) {
   return {
+    async uploadAttachment(courseId: string, lessonId: string, file: File) {
+      const extension = file.name.split('.').at(-1)?.toLowerCase();
+      const mime: Record<string, string> = {
+        pdf: 'application/pdf',
+        pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      };
+      if (!extension || !mime[extension])
+        throw new Error('Chỉ chấp nhận tệp PDF, PPTX hoặc DOCX.');
+      if (file.type !== mime[extension])
+        throw new Error('Loại tệp không khớp phần mở rộng.');
+      if (file.size === 0 || file.size > 20 * 1024 * 1024)
+        throw new Error('Tệp phải có nội dung và không vượt quá 20 MB.');
+      const path = attachmentPath(courseId, lessonId, extension);
+      await readRpc(
+        client.storage.from('lesson-files').upload(path, file, {
+          contentType: mime[extension],
+          upsert: false,
+        }),
+        z.object({ path: z.string() }),
+      );
+      return { name: file.name.slice(0, 160), path };
+    },
+    async removeAttachment(path: string) {
+      await readRpc(
+        client.storage.from('lesson-files').remove([path]),
+        z.array(z.unknown()),
+      );
+    },
     listCourses: (filters: OwnedCourseFilters = {}) =>
       readRpc(
         client.rpc('list_owned_courses', {
@@ -182,14 +222,28 @@ export function createAuthoringService(
         }),
         sectionRow,
       ),
-    deleteSection: (courseId: string, sectionId: string) =>
-      readRpc(
+    async deleteSection(courseId: string, sectionId: string) {
+      const course = await readRpc(
+        client.rpc('get_owned_course', { p_course_id: courseId }),
+        ownedCourse,
+      );
+      const paths =
+        course.curriculum
+          .find((item) => item.id === sectionId)
+          ?.lessons.flatMap((item) => item.attachments ?? [])
+          .map((item) => item.path) ?? [];
+      const result = await readRpc(
         client.rpc('delete_section', {
           p_course_id: courseId,
           p_section_id: sectionId,
         }),
         idOnly,
-      ),
+      );
+      await Promise.allSettled(
+        paths.map((path) => client.storage.from('lesson-files').remove([path])),
+      );
+      return result;
+    },
     reorderSections: (courseId: string, ids: string[]) =>
       readRpc(
         client.rpc('reorder_sections', {
@@ -200,7 +254,7 @@ export function createAuthoringService(
       ),
     saveLesson: (draft: LessonDraft) =>
       readRpc(
-        client.rpc('save_lesson', {
+        client.rpc('save_lesson_content', {
           p_course_id: draft.courseId,
           p_section_id: draft.sectionId,
           p_lesson_id: draft.lessonId,
@@ -209,18 +263,35 @@ export function createAuthoringService(
           p_text: draft.text,
           p_video_path: draft.videoPath,
           p_captions_path: draft.captionsPath,
+          p_youtube_id: draft.youtubeId,
+          p_reference_links: draft.references,
+          p_attachments: draft.attachments,
         }),
         lessonRow,
       ),
-    deleteLesson: (courseId: string, sectionId: string, lessonId: string) =>
-      readRpc(
+    async deleteLesson(courseId: string, sectionId: string, lessonId: string) {
+      const course = await readRpc(
+        client.rpc('get_owned_course', { p_course_id: courseId }),
+        ownedCourse,
+      );
+      const paths =
+        course.curriculum
+          .find((item) => item.id === sectionId)
+          ?.lessons.find((item) => item.id === lessonId)
+          ?.attachments?.map((item) => item.path) ?? [];
+      const result = await readRpc(
         client.rpc('delete_lesson', {
           p_course_id: courseId,
           p_section_id: sectionId,
           p_lesson_id: lessonId,
         }),
         idOnly,
-      ),
+      );
+      await Promise.allSettled(
+        paths.map((path) => client.storage.from('lesson-files').remove([path])),
+      );
+      return result;
+    },
     reorderLessons: (courseId: string, sectionId: string, ids: string[]) =>
       readRpc(
         client.rpc('reorder_lessons', {

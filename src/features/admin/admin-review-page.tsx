@@ -25,6 +25,8 @@ import {
 } from '@/features/courses/course-presentation';
 import { instructorDate } from '@/features/instructor/authoring-presentation';
 import { CourseStatusBadge } from '@/features/instructor/authoring-ui';
+import { AttachmentDownload } from '@/features/lessons/attachment-download';
+import { safeHttpsUrl } from '@/features/lessons/lesson-resources';
 import { LessonVideo } from '@/features/lessons/lesson-video';
 import {
   createAdminService,
@@ -310,6 +312,61 @@ function CoursePreview({
                   <p className="mt-3 whitespace-pre-wrap wrap-anywhere">
                     {lesson.text}
                   </p>
+                )}
+                {lesson.youtubeId &&
+                  /^[A-Za-z0-9_-]{11}$/.test(lesson.youtubeId) && (
+                    <div className="mt-3 grid gap-2">
+                      <iframe
+                        title={`Video YouTube: ${lesson.title}`}
+                        className="aspect-video w-full rounded-lg border-0"
+                        src={`https://www.youtube-nocookie.com/embed/${lesson.youtubeId}`}
+                        allowFullScreen
+                        loading="lazy"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                      />
+                      <a
+                        href={`https://www.youtube.com/watch?v=${lesson.youtubeId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline"
+                      >
+                        Mở trên YouTube
+                      </a>
+                    </div>
+                  )}
+                {Boolean(lesson.references?.length) && (
+                  <ul className="mt-3 list-disc space-y-1 pl-5">
+                    {lesson.references?.map((reference, index) => {
+                      const url = safeHttpsUrl(reference.url);
+                      return (
+                        url && (
+                          <li key={index}>
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary underline wrap-anywhere"
+                            >
+                              {reference.title}
+                            </a>
+                          </li>
+                        )
+                      );
+                    })}
+                  </ul>
+                )}
+                {Boolean(lesson.attachments?.length) && (
+                  <ul className="mt-3 grid gap-2">
+                    {lesson.attachments?.map((item) => (
+                      <AttachmentDownload
+                        key={item.path}
+                        course={course.id}
+                        lesson={lesson.id}
+                        path={item.path}
+                        name={item.name}
+                      />
+                    ))}
+                  </ul>
                 )}
                 {lesson.videoPath && (
                   <div className="mt-3 grid gap-3">

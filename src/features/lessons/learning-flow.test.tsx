@@ -159,6 +159,62 @@ beforeEach(() => {
 });
 
 describe('Phase 07 student workflow', () => {
+  it('shows a document-only lesson without a video player', async () => {
+    service.getLesson.mockResolvedValueOnce({
+      ...lesson,
+      lesson: {
+        ...lesson.lesson,
+        text: null,
+        references: [
+          { title: 'Tài liệu React', url: 'https://react.dev/learn' },
+        ],
+        attachments: [],
+        youtubeId: null,
+      },
+    });
+    mount(lessonPath(courseId, lessonId));
+    expect(
+      await screen.findByRole('link', { name: 'Tài liệu React' }),
+    ).toHaveAttribute('href', 'https://react.dev/learn');
+    expect(screen.queryByLabelText('Video bài học')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Đánh dấu hoàn thành' }),
+    ).toBeInTheDocument();
+  });
+
+  it('uses a fixed YouTube embed origin and a direct fallback link', async () => {
+    service.getLesson.mockResolvedValueOnce({
+      ...lesson,
+      lesson: { ...lesson.lesson, youtubeId: 'dQw4w9WgXcQ' },
+    });
+    const { container } = mount(lessonPath(courseId, lessonId));
+    const frame = await screen.findByTitle('Video YouTube: Bài kiểm thử');
+    expect(frame).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+    expect(
+      screen.getByRole('link', { name: /Mở video trên YouTube/ }),
+    ).toHaveAttribute('href', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(container.querySelector('video')).toBeNull();
+  });
+
+  it('renders lines, lists and HTTPS links without interpreting author HTML', async () => {
+    service.getLesson.mockResolvedValueOnce({
+      ...lesson,
+      lesson: {
+        ...lesson.lesson,
+        text: '- React\n1. TypeScript\nhttps://react.dev/learn\n<script>alert(1)</script>',
+      },
+    });
+    const { container } = mount(lessonPath(courseId, lessonId));
+    expect(
+      await screen.findByRole('link', { name: 'https://react.dev/learn' }),
+    ).toHaveAttribute('href', 'https://react.dev/learn');
+    expect(screen.getByText('<script>alert(1)</script>')).toBeInTheDocument();
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.getByText('1.')).toBeInTheDocument();
+  });
   it('returns a Student to a deep link with a trailing slash after login', () => {
     const path = lessonPath(courseId, lessonId) + '/';
     expect(intendedDestination({ next: path }, 'student')).toBe(path);

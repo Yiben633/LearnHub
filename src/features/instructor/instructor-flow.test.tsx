@@ -29,6 +29,7 @@ import {
   editCoursePath,
   instructorCoursesPath,
 } from './instructor-paths';
+import { youtubeId } from '@/features/lessons/lesson-resources';
 
 vi.mock(
   import('@/features/courses/services/authoring-service'),
@@ -70,6 +71,10 @@ const draft: OwnedCourse = {
   ],
 };
 const api = {
+  uploadAttachment:
+    vi.fn<ReturnType<typeof createAuthoringService>['uploadAttachment']>(),
+  removeAttachment:
+    vi.fn<ReturnType<typeof createAuthoringService>['removeAttachment']>(),
   getCourse: vi.fn(),
   createCourse: vi.fn(),
   patchCourse: vi.fn(),
@@ -293,6 +298,38 @@ describe('instructor portal', () => {
   });
 
   it('rejects unsafe lesson media, non-HTTPS thumbnails, and a quiz without a selected answer', () => {
+    const base = {
+      title: 'Bài đầu',
+      duration: '10',
+      text: '',
+      videoPath: '',
+      captionsPath: '',
+    };
+    expect(
+      lessonFormSchema(id).safeParse({
+        ...base,
+        references: [{ title: 'React', url: 'https://react.dev/learn' }],
+      }).success,
+    ).toBe(true);
+    expect(
+      lessonFormSchema(id).safeParse({
+        ...base,
+        references: [{ title: 'X', url: 'javascript:alert(1)' }],
+      }).success,
+    ).toBe(false);
+    expect(
+      lessonFormSchema(id).safeParse({
+        ...base,
+        youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      }).success,
+    ).toBe(true);
+    expect(
+      lessonFormSchema(id).safeParse({
+        ...base,
+        youtubeUrl: 'https://evil.test/watch?v=dQw4w9WgXcQ',
+      }).success,
+    ).toBe(false);
+    expect(youtubeId('https://youtu.be/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
     expect(
       lessonFormSchema(id).safeParse({
         title: 'Bài đầu',

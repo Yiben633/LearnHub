@@ -370,6 +370,37 @@ describe('Admin workflows', () => {
     await waitFor(() => expect(video).not.toBeInTheDocument());
   });
 
+  it('shows reference-only lessons to the reviewer', async () => {
+    api.getReview.mockResolvedValue({
+      ...course,
+      curriculum: [
+        {
+          id: 'section',
+          title: 'Chương mẫu',
+          lessons: [
+            {
+              id: 'lesson',
+              title: 'Bài tài liệu',
+              text: null,
+              durationSeconds: 60,
+              videoPath: null,
+              captionsPath: null,
+              youtubeId: null,
+              references: [{ title: 'React', url: 'https://react.dev/learn' }],
+              attachments: [],
+            },
+          ],
+        },
+      ],
+    });
+    await mountAdminRoute(adminReviewPath(courseId));
+    fireEvent.click(await screen.findByText(/^Bài tài liệu/));
+    expect(screen.getByRole('link', { name: 'React' })).toHaveAttribute(
+      'href',
+      'https://react.dev/learn',
+    );
+  });
+
   it('moves focus to the category editor and restores it on cancel', async () => {
     api.listCategories.mockResolvedValue({
       items: [{ id: 'category', name: 'Frontend' }],

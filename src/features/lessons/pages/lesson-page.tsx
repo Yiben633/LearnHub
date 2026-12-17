@@ -22,7 +22,9 @@ import {
 } from '@/components/ui/dialog';
 import { isCourseId } from '@/features/courses/course-path';
 import { formatCourseDuration } from '@/features/courses/course-presentation';
+import { safeHttpsUrl } from '@/features/lessons/lesson-resources';
 import { cn } from '@/lib/utils';
+import { AttachmentDownload } from '../attachment-download';
 
 import {
   LearningError,
@@ -38,6 +40,49 @@ import {
   learningKeys,
   type LearningLesson,
 } from '../services/learning-service';
+
+function LessonText({ text }: { text: string }) {
+  return (
+    <div className="grid gap-2 leading-relaxed wrap-anywhere">
+      {text.split('\n').map((line, index) => {
+        const bullet = /^\s*[-*] (.*)$/.exec(line);
+        const numbered = /^\s*(\d+\.)\s+(.*)$/.exec(line);
+        const content = bullet ? bullet[1] : numbered ? numbered[2] : line;
+        const parts = (content ?? '').split(/(https:\/\/[^\s<>]+)/g);
+        const children = parts.map((part, partIndex) => {
+          const url = part.startsWith('https://') ? safeHttpsUrl(part) : null;
+          return url ? (
+            <a
+              key={partIndex}
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline"
+            >
+              {part}
+            </a>
+          ) : (
+            part
+          );
+        });
+        return (
+          <p
+            key={index}
+            className={bullet || numbered ? 'pl-5' : line ? '' : 'min-h-2'}
+          >
+            {bullet && (
+              <span aria-hidden="true" className="mr-2">
+                •
+              </span>
+            )}
+            {numbered && <span className="mr-2">{numbered[1]}</span>}
+            {children}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
 
 function Curriculum({
   course,
@@ -215,9 +260,82 @@ function LessonContent({
             <h2 id="lesson-text" className="text-lg font-semibold">
               Nội dung bài học
             </h2>
-            <p className="leading-relaxed wrap-anywhere whitespace-pre-wrap">
-              {lesson.text}
-            </p>
+            <LessonText text={lesson.text} />
+          </section>
+        )}
+        {lesson.youtubeId && /^[A-Za-z0-9_-]{11}$/.test(lesson.youtubeId) && (
+          <section
+            className="lms-panel grid gap-3 p-4 sm:p-6"
+            aria-label="Video YouTube"
+          >
+            <h2 className="text-lg font-semibold">Video YouTube</h2>
+            <iframe
+              title={`Video YouTube: ${lesson.title}`}
+              className="aspect-video w-full rounded-xl border-0 bg-black"
+              src={`https://www.youtube-nocookie.com/embed/${lesson.youtubeId}`}
+              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+              loading="lazy"
+            />
+            <a
+              href={`https://www.youtube.com/watch?v=${lesson.youtubeId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring w-fit text-sm text-primary underline"
+            >
+              Mở video trên YouTube nếu không phát được tại đây
+            </a>
+          </section>
+        )}
+        {Boolean(lesson.references?.length) && (
+          <section
+            className="lms-panel grid gap-3 p-4 sm:p-6"
+            aria-labelledby="lesson-references"
+          >
+            <h2 id="lesson-references" className="text-lg font-semibold">
+              Tài liệu tham khảo
+            </h2>
+            <ul className="grid list-disc gap-2 pl-5">
+              {lesson.references?.map((reference, index) => {
+                const url = safeHttpsUrl(reference.url);
+                return (
+                  url && (
+                    <li key={index}>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline wrap-anywhere"
+                      >
+                        {reference.title}
+                      </a>
+                    </li>
+                  )
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        {Boolean(lesson.attachments?.length) && (
+          <section
+            className="lms-panel grid gap-3 p-4 sm:p-6"
+            aria-labelledby="lesson-attachments"
+          >
+            <h2 id="lesson-attachments" className="text-lg font-semibold">
+              Tệp đính kèm
+            </h2>
+            <ul className="grid gap-2">
+              {lesson.attachments?.map((item) => (
+                <AttachmentDownload
+                  key={item.path}
+                  course={course}
+                  lesson={lesson.id}
+                  path={item.path}
+                  name={item.name}
+                />
+              ))}
+            </ul>
           </section>
         )}
         <div className="flex flex-wrap items-center gap-3">

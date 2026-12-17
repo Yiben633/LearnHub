@@ -42,6 +42,13 @@ const lessonResult = z.object({
     durationSeconds: z.number().nonnegative(),
     hasVideo: z.boolean(),
     hasCaptions: z.boolean(),
+    youtubeId: z.string().nullable().optional(),
+    references: z
+      .array(z.object({ title: z.string(), url: z.string() }))
+      .optional(),
+    attachments: z
+      .array(z.object({ name: z.string(), path: z.string() }))
+      .optional(),
   }),
   curriculum: z.array(
     z.object({

@@ -753,6 +753,22 @@ export type Database = {
         };
         Returns: Json;
       };
+      save_lesson_content: {
+        Args: {
+          p_course_id: string;
+          p_section_id: string;
+          p_title: string;
+          p_duration_seconds: number;
+          p_lesson_id?: string;
+          p_text?: string;
+          p_video_path?: string;
+          p_captions_path?: string;
+          p_youtube_id?: string;
+          p_reference_links?: Json;
+          p_attachments?: Json;
+        };
+        Returns: Json;
+      };
       save_section: {
         Args: { p_course_id: string; p_section_id?: string; p_title: string };
         Returns: Json;

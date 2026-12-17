@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { OwnedCourse } from '@/features/courses/services/authoring-service';
+import { safeHttpsUrl, youtubeId } from '@/features/lessons/lesson-resources';
 
 export const titleField = z
   .string()
@@ -58,11 +59,50 @@ export function lessonFormSchema(courseId: string) {
           (value) => !value || captions.test(value),
           'Dùng đường dẫn VTT trong thư mục của khóa học.',
         ),
+      youtubeUrl: z
+        .string()
+        .trim()
+        .refine(
+          (value) => !value || youtubeId(value) !== null,
+          'Nhập URL YouTube HTTPS hợp lệ.',
+        )
+        .default(''),
+      references: z
+        .array(
+          z.object({
+            title: z
+              .string()
+              .trim()
+              .min(1, 'Nhập tên tài liệu.')
+              .max(120, 'Tên tài liệu tối đa 120 ký tự.'),
+            url: z
+              .string()
+              .trim()
+              .refine(
+                (value) => safeHttpsUrl(value) !== null,
+                'Nhập URL HTTPS hợp lệ, tối đa 2.048 ký tự.',
+              ),
+          }),
+        )
+        .max(20, 'Tối đa 20 tài liệu.')
+        .default([]),
+      attachments: z
+        .array(z.object({ name: z.string(), path: z.string() }))
+        .max(20, 'Tối đa 20 tệp.')
+        .default([]),
     })
-    .refine((draft) => draft.text || draft.videoPath, {
-      path: ['text'],
-      message: 'Thêm văn bản hoặc đường dẫn video.',
-    })
+    .refine(
+      (draft) =>
+        draft.text ||
+        draft.videoPath ||
+        draft.youtubeUrl ||
+        draft.references.length > 0 ||
+        draft.attachments.length > 0,
+      {
+        path: ['text'],
+        message: 'Thêm văn bản, video, tài liệu hoặc tệp đính kèm.',
+      },
+    )
     .refine((draft) => !draft.captionsPath || draft.videoPath, {
       path: ['captionsPath'],
       message: 'Chọn video trước khi thêm phụ đề.',
@@ -106,7 +146,14 @@ export function reviewRequirements(course: OwnedCourse) {
   if (!course.level) missing.push('trình độ');
   if (
     !course.curriculum.some(({ lessons }) =>
-      lessons.some((lesson) => lesson.text?.trim() || lesson.videoPath),
+      lessons.some(
+        (lesson) =>
+          lesson.text?.trim() ||
+          lesson.videoPath ||
+          lesson.youtubeId ||
+          lesson.references?.length ||
+          lesson.attachments?.length,
+      ),
     )
   )
     missing.push('ít nhất một bài có nội dung');

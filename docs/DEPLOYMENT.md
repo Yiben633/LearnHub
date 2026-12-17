@@ -68,6 +68,12 @@ Frontend V5.1 nhận cả mã nhập trong cùng tab và link recovery V4 còn h
 
 Chỉ sau khi có bằng chứng provider, cập nhật subject/body Reset password hosted và smoke với inbox thử được phép. Nếu thất bại, phục hồi template link V4 đã lưu và promote artifact V5 tương thích; không đổi migration hay RLS. Đừng xem screenshot/response fixture là bằng chứng mail thật. [Báo cáo V5.1](V5_1_TEST_REPORT.md)
 
+## V5.1.4 · Nội dung bài học
+
+Trước khi phát hành, xác minh project ref, domain HTTPS, migration ledger đến `20261206000100`, backup/restore và các bucket hiện có theo checklist bên dưới. Chạy migration `20261216000100_lesson_content.sql` trên local hoặc staging được duyệt; kiểm tra dữ liệu bài học cũ, hai RPC `save_lesson` và `save_lesson_content`, bucket `lesson-files` riêng tư, và chính sách Storage với Instructor A/B, Student đã/chưa ghi danh và Admin reviewer. Kiểm tra tệp PDF/PPTX/DOCX hợp lệ, giới hạn 20 MB và từ chối MIME khác. Sau khi nghiệm thu và owner duyệt, áp migration trên project ref đã xác minh trước khi đưa frontend V5.1.4 lên Vercel. Không đổi Auth/OTP hoặc đẩy toàn bộ `supabase/config.toml` trong đợt này.
+
+Nếu frontend lỗi trước khi có bài học kiểu mới, có thể quay về artifact cũ để đọc bài văn bản/video cũ; không xóa cột hoặc object mới để tránh mất dữ liệu. Sau khi đã có bài chỉ dùng YouTube/tài liệu, artifact cũ không hiển thị đủ nội dung; cần tạm dừng xuất bản và sửa tiến thay vì xem rollback giao diện cũ là đủ. Nếu Storage/RLS lỗi, dừng phát hành và dùng migration bù đã thử trên bản sao. Kiểm tra lại bài học văn bản, video riêng, YouTube, tài liệu, tệp đính kèm, hoàn thành bài và quiz sau khắc phục. [Báo cáo V5.1.4](V5_1_4_TEST_REPORT.md)
+
 ## Vercel
 
 Sau khi được phê duyệt, dùng Dashboard **Settings → Build and Deployment**, **Environment Variables** và **Domains** của đúng dự án. Chọn Vite, Node 24, Install Command `npm ci`, Build Command `npm run build` và Output Directory `dist`. Xác minh domain, TLS và scope Production/Preview, rồi đối chiếu origin với Auth. Kiểm tra quy tắc deploy tự động của tích hợp Git trước khi kết nối repo hoặc push. [Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel env](https://vercel.com/docs/environment-variables)

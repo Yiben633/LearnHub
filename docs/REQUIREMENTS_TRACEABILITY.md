@@ -6,6 +6,12 @@
 - **SEC-02 · PASS local.** [Migration](../supabase/migrations/20261217000100_event_themes.sql) có trong ledger QA. [Kiểm thử Supabase](../supabase/scripts/event-theme-local.mjs) xác nhận từ chối đọc ẩn danh, từ chối ghi REST/RPC cho cả Student và Instructor, kiểm tra version và audit Admin.
 - **QA-01 / UX-02 · PASS local.** [Chrome](../supabase/scripts/event-theme-browser.mjs) xác nhận preview, bốn lần đổi, tắt, refresh, reduced motion, quiz, cursor và polling khi chặn WebSocket. [Báo cáo và giới hạn](V5_1_5_TEST_REPORT.md). Hosted **PASS** migration, RLS/grants, publication và HTTP. **NOT RUN** đổi theme bằng tài khoản production. [Nhật ký](PROGRESS.md).
 
+## V5.1.4 · Lesson content
+
+- **INS-02 / STU-02 / ADM-01 · PASS local.** Chrome đã lưu bài có văn bản, YouTube, liên kết và tệp, mở bản duyệt Admin và tải cùng tệp hai lần ở trang học. Kiểm tra bài cũ và tiến độ qua RPC. [Báo cáo](V5_1_4_TEST_REPORT.md)
+- **SEC-02 · PASS local.** Giảng viên khác bị từ chối sửa và upload. Khách, học viên chưa đăng ký bị từ chối ký URL. Kiểm tra MIME và xóa object không còn gắn vào bài. [Migration](../supabase/migrations/20261216000100_lesson_content.sql)
+- **OPS-01 · PASS preflight.** Production có đủ 18 migration, RPC và bucket riêng. Không seed hoặc cập nhật Auth. [Runbook](DEPLOYMENT.md)
+
 ## V5.1.2 · Recovery OTP 8 chữ số
 
 - **AUTH-02 / UX-02 · PASS source, NOT RUN hosted provider.** Form recovery chỉ cho xác minh mã 8 chữ số, giữ số 0 đầu, kiểm tra dán mã và submit; local config đã đồng bộ về 8. Supabase Auth tiếp tục xác minh mã và danh tính trước reset. [Báo cáo](V5_1_2_TEST_REPORT.md)

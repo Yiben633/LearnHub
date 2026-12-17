@@ -16,6 +16,12 @@
 
 - **NOT RUN · Hosted.** Chưa commit, push, deploy hoặc apply migration từ lượt này. [Báo cáo V5.1.5](V5_1_5_TEST_REPORT.md)
 
+## 2026-12-17 · V5.1.4 · Lesson content upgrade
+
+- **PASS** Bản tách riêng khỏi OTP đạt `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test -- --reporter=dot` (186/186, 22 file), `npm.cmd run build` và `git diff --cached --check`. Vite cảnh báo chunk chính lớn hơn 500 kB.
+- **PASS** `node .local-qa-v515/test514.mjs` là kịch bản QA tạm trên Docker, Mailpit, Chrome và năm tài khoản giả lập. Đã kiểm tra quyền RPC/Storage, sửa và xem tài liệu, tải lặp lại, tiến độ, kích thước màn hình. [Kết quả và giới hạn](V5_1_4_TEST_REPORT.md)
+- **PASS** Kiểm tra chỉ đọc production và dry run xác nhận migration 20261216000100 đã có, không chạy lại migration. Không đổi nội dung bài thật hoặc Auth.
+
 ## 2026-12-16 · V5.1.2 · Recovery OTP 8 chữ số
 
 - **PASS · Production frontend.** Commit `94267dd` đã được deploy thủ công từ `git archive HEAD` vào Vercel `bin-b827/learn_hub`. Deployment `dpl_7eoYpcQDFto8rMzu8pignhTUaTCz` đạt `READY`; `learnhub-omega.vercel.app` và `learnhub-bin-b827.vercel.app` trỏ bản mới. Trước deploy, lint/format/typecheck, 177/177 test và build đều đạt. Smoke qua Vercel Authentication bypass: `/forgot-password`, `/reset-password`, `/auth/recovery` trả 200 với `no-store`/`no-referrer`; `/assets/missing.js` trả 404. Không apply migration hoặc đổi Auth hosted.

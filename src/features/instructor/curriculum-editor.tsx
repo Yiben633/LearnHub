@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useFieldArray, useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { formatCourseDuration } from '@/features/courses/course-presentation';
+import { safeHttpsUrl, youtubeId } from '@/features/lessons/lesson-resources';
 import {
   createAuthoringService,
   type OwnedCourse,
@@ -49,7 +50,7 @@ function SectionForm({
   );
   return (
     <form
-      className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3"
+      className="grid min-w-0 gap-3 rounded-lg border border-border bg-muted/30 p-3 wrap-anywhere"
       noValidate
       onSubmit={handleSubmit(({ title }) =>
         save.mutate(title, { onSuccess: onClose }),
@@ -81,17 +82,21 @@ function LessonForm({
   sectionId,
   lesson,
   onClose,
+  onSaved,
 }: {
   account: string;
   courseId: string;
   sectionId: string;
   lesson?: Lesson;
   onClose: () => void;
+  onSaved: () => void;
 }) {
   const schema = lessonFormSchema(courseId);
   const {
     register,
     handleSubmit,
+    control,
+    getValues,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(schema),
@@ -101,8 +106,19 @@ function LessonForm({
       text: lesson?.text ?? '',
       videoPath: lesson?.videoPath ?? '',
       captionsPath: lesson?.captionsPath ?? '',
+      youtubeUrl: lesson?.youtubeId
+        ? `https://www.youtube.com/watch?v=${lesson.youtubeId}`
+        : '',
+      references: lesson?.references ?? [],
+      attachments: lesson?.attachments ?? [],
     },
   });
+  const references = useFieldArray({ control, name: 'references' });
+  const attachments = useFieldArray({ control, name: 'attachments' });
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
+  const [newPaths, setNewPaths] = useState<string[]>([]);
+  const [removedPaths, setRemovedPaths] = useState<string[]>([]);
   const save = useAuthoringMutation(
     account,
     courseId,
@@ -117,34 +133,91 @@ function LessonForm({
         text: values.text || undefined,
         videoPath: values.videoPath || undefined,
         captionsPath: values.captionsPath || undefined,
+        youtubeId: youtubeId(values.youtubeUrl) ?? undefined,
+        references: values.references.map((item) => ({
+          title: item.title,
+          url: safeHttpsUrl(item.url) ?? item.url,
+        })),
+        attachments: values.attachments,
       }),
   );
+  async function upload(file: File) {
+    if (!lesson || uploading || save.isPending) return;
+    setUploading(true);
+    setUploadError('');
+    try {
+      const item = await createAuthoringService().uploadAttachment(
+        courseId,
+        lesson.id,
+        file,
+      );
+      attachments.append(item);
+      setNewPaths((paths) => [...paths, item.path]);
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : 'Không tải được tệp.',
+      );
+    } finally {
+      setUploading(false);
+    }
+  }
+  async function cancel() {
+    const api = createAuthoringService();
+    await Promise.allSettled(
+      newPaths.map((path) => api.removeAttachment(path)),
+    );
+    onClose();
+  }
   return (
     <form
-      className="grid gap-3 rounded-lg border border-border bg-muted/30 p-3"
+      className="grid min-w-0 gap-3 rounded-lg border border-border bg-muted/30 p-3 wrap-anywhere"
       noValidate
       onSubmit={handleSubmit((values) =>
-        save.mutate(values, { onSuccess: onClose }),
+        save.mutate(values, {
+          onSuccess: async () => {
+            const api = createAuthoringService();
+            const unused = newPaths.filter(
+              (path) => !values.attachments.some((item) => item.path === path),
+            );
+            await Promise.allSettled(
+              [...removedPaths, ...unused].map((path) =>
+                api.removeAttachment(path),
+              ),
+            );
+            onSaved();
+            onClose();
+          },
+        }),
       )}
     >
       <Field label="Tiêu đề bài học" error={errors.title?.message}>
         {(props) => <Input {...props} {...register('title')} required />}
       </Field>
-      <Field label="Thời lượng (giây)" error={errors.duration?.message}>
+      <Field
+        label="Thời lượng (giây)"
+        hint="Ví dụ: 600 giây tương đương khoảng 10 phút."
+        error={errors.duration?.message}
+      >
         {(props) => (
           <Input {...props} {...register('duration')} inputMode="numeric" />
         )}
       </Field>
-      <Field label="Văn bản bài học" error={errors.text?.message}>
+      <h3 className="font-semibold">Nội dung bài học</h3>
+      <Field
+        label="Văn bản bài học"
+        hint="Có thể xuống dòng và thêm liên kết HTTPS; nội dung được hiển thị an toàn."
+        error={errors.text?.message}
+      >
         {(props) => (
           <textarea
             {...props}
             {...register('text')}
-            rows={4}
+            rows={8}
             className="focus-ring w-full rounded-md border border-input bg-background p-3"
           />
         )}
       </Field>
+      <h3 className="font-semibold">Video</h3>
       <Field
         label="Đường dẫn video riêng"
         hint={`Tùy chọn. Ví dụ ${courseId}/v1/bai-01.webm. Dùng tệp đã được cấp trong bucket lesson-media.`}
@@ -153,22 +226,144 @@ function LessonForm({
         {(props) => <Input {...props} {...register('videoPath')} />}
       </Field>
       <Field
+        label="Video YouTube"
+        hint="Dán URL YouTube HTTPS của video công khai hoặc cho phép nhúng."
+        error={errors.youtubeUrl?.message}
+      >
+        {(props) => (
+          <Input
+            {...props}
+            {...register('youtubeUrl')}
+            placeholder="https://www.youtube.com/watch?v=..."
+          />
+        )}
+      </Field>
+      <Field
         label="Đường dẫn phụ đề"
         hint="Thêm VTT nếu video có lời thoại ghi sẵn."
         error={errors.captionsPath?.message}
       >
         {(props) => <Input {...props} {...register('captionsPath')} />}
       </Field>
+      <h3 className="font-semibold">Tài liệu học tập</h3>
+      <div className="grid gap-3">
+        <span className="text-sm font-medium">Tài liệu tham khảo</span>
+        {references.fields.map((item, index) => (
+          <div
+            key={item.id}
+            className="grid min-w-0 gap-2 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]"
+          >
+            <Field
+              label={`Tên tài liệu ${index + 1}`}
+              error={errors.references?.[index]?.title?.message}
+            >
+              {(props) => (
+                <Input {...props} {...register(`references.${index}.title`)} />
+              )}
+            </Field>
+            <Field
+              label="URL HTTPS"
+              error={errors.references?.[index]?.url?.message}
+            >
+              {(props) => (
+                <Input {...props} {...register(`references.${index}.url`)} />
+              )}
+            </Field>
+            <Button
+              type="button"
+              variant="outline"
+              className="self-end"
+              disabled={save.isPending}
+              onClick={() => references.remove(index)}
+            >
+              Xóa
+            </Button>
+          </div>
+        ))}
+        <Button
+          type="button"
+          variant="outline"
+          className="justify-self-start"
+          disabled={references.fields.length >= 20 || save.isPending}
+          onClick={() => references.append({ title: '', url: '' })}
+        >
+          Thêm tài liệu
+        </Button>
+      </div>
+      <div className="grid gap-2">
+        <span className="text-sm font-medium">Tệp đính kèm</span>
+        {attachments.fields.map((item, index) => (
+          <div
+            key={item.id}
+            className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2"
+          >
+            <span className="min-w-0 wrap-anywhere text-sm">{item.name}</span>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={save.isPending || uploading}
+              onClick={() => {
+                const path = getValues(`attachments.${index}.path`);
+                if (path && !newPaths.includes(path))
+                  setRemovedPaths((paths) => [...paths, path]);
+                attachments.remove(index);
+              }}
+            >
+              Xóa
+            </Button>
+          </div>
+        ))}
+        {lesson ? (
+          <Field
+            label="Tải tệp PDF, PPTX hoặc DOCX"
+            hint="Tối đa 20 MB mỗi tệp. Lưu bài học để công bố tệp đã tải lên."
+          >
+            {(props) => (
+              <Input
+                {...props}
+                type="file"
+                accept=".pdf,.pptx,.docx"
+                disabled={
+                  uploading || save.isPending || attachments.fields.length >= 20
+                }
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void upload(file);
+                  event.target.value = '';
+                }}
+              />
+            )}
+          </Field>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Lưu bài học trước khi thêm tệp đính kèm.
+          </p>
+        )}
+        {uploading && (
+          <p role="status" className="text-sm">
+            Đang tải tệp…
+          </p>
+        )}
+        {uploadError && (
+          <p role="alert" className="text-sm text-danger">
+            {uploadError}
+          </p>
+        )}
+      </div>
       {save.isError && (
         <p role="alert" className="text-sm text-danger">
           {save.error.message}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" disabled={save.isPending || uploading}>
           {save.isPending ? 'Đang lưu…' : 'Lưu bài học'}
         </Button>
-        <Button variant="outline" disabled={save.isPending} onClick={onClose}>
+        <Button
+          variant="outline"
+          disabled={save.isPending || uploading}
+          onClick={() => void cancel()}
+        >
           Hủy
         </Button>
       </div>
@@ -248,6 +443,7 @@ export function CurriculumEditor({
   editable: boolean;
 }) {
   const [form, setForm] = useState<ActiveForm>();
+  const [notice, setNotice] = useState('');
   const change = useAuthoringMutation(
     account,
     course.id,
@@ -287,6 +483,11 @@ export function CurriculumEditor({
       {change.isError && (
         <p role="alert" className="text-sm text-danger">
           {change.error.message}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-success">
+          {notice}
         </p>
       )}
       {!course.curriculum.length && (
@@ -372,6 +573,7 @@ export function CurriculumEditor({
                 courseId={course.id}
                 sectionId={section.id}
                 onClose={() => setForm(undefined)}
+                onSaved={() => setNotice('Đã lưu bài học.')}
               />
             )}
           <ul className="grid gap-2">
@@ -442,6 +644,7 @@ export function CurriculumEditor({
                       sectionId={section.id}
                       lesson={lesson}
                       onClose={() => setForm(undefined)}
+                      onSaved={() => setNotice('Đã lưu bài học.')}
                     />
                   )}
               </li>
