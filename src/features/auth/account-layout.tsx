@@ -1,8 +1,11 @@
 import { LogOut } from 'lucide-react';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 
 import { AuthenticatedBackground } from '@/components/common/authenticated-background';
 import { Button } from '@/components/ui/button';
+import { EventDecorationLayer } from '@/features/event-theme/event-decoration-layer';
+import { useEventTheme } from '@/features/event-theme/event-theme-context';
+import { EventThemeProvider } from '@/features/event-theme/event-theme-provider';
 import { AvatarImage } from '@/features/profile/avatar-image';
 import {
   AdminLayout,
@@ -12,7 +15,6 @@ import {
 
 import { useAuth } from './auth-context';
 import type { UserRole } from './services/profile-service';
-import { usePortalMotion } from './use-portal-motion';
 
 const layouts = {
   student: StudentLayout,
@@ -52,11 +54,47 @@ function AccountPortal({
   avatarName?: string;
   signOut: () => Promise<void>;
 }) {
-  const motion = usePortalMotion(accountId);
+  return (
+    <EventThemeProvider accountId={accountId}>
+      <AccountPortalContent
+        role={role}
+        avatarPath={avatarPath}
+        avatarName={avatarName}
+        signOut={signOut}
+      />
+    </EventThemeProvider>
+  );
+}
+
+function AccountPortalContent({
+  role,
+  avatarPath,
+  avatarName,
+  signOut,
+}: {
+  role: UserRole;
+  avatarPath?: string | null;
+  avatarName?: string;
+  signOut: () => Promise<void>;
+}) {
+  const { settings, error: themeError, retry: retryTheme } = useEventTheme();
+  const { pathname } = useLocation();
+  const quietTask =
+    pathname.startsWith('/quiz/') || pathname.startsWith('/learn/');
   const Layout = layouts[role];
   return (
     <Layout
-      background={<AuthenticatedBackground animate={motion.enabled} />}
+      background={
+        <>
+          <AuthenticatedBackground />
+          {role !== 'admin' && (
+            <EventDecorationLayer
+              theme={settings.activeTheme}
+              effectsEnabled={settings.effectsEnabled && !quietTask}
+            />
+          )}
+        </>
+      }
       profileIcon={
         <AvatarImage
           path={avatarPath}
@@ -67,6 +105,16 @@ function AccountPortal({
       }
       actions={
         <div className="flex flex-wrap items-center gap-2">
+          {themeError && (
+            <>
+              <span role="alert" className="text-xs text-muted-foreground">
+                Chưa đồng bộ giao diện sự kiện.
+              </span>
+              <Button variant="outline" onClick={retryTheme}>
+                Thử lại
+              </Button>
+            </>
+          )}
           <Button asChild size="icon" variant="ghost">
             <Link to={`/${role}/profile`} aria-label="Mở hồ sơ cá nhân">
               <AvatarImage
@@ -77,20 +125,6 @@ function AccountPortal({
               />
             </Link>
           </Button>
-          <Button
-            variant="outline"
-            role="switch"
-            aria-checked={motion.preference}
-            aria-describedby="portal-motion-help"
-            onClick={motion.toggle}
-          >
-            Chuyển động nền: {motion.preference ? 'Bật' : 'Tắt'}
-          </Button>
-          <span id="portal-motion-help" className="sr-only">
-            {motion.allowed
-              ? 'Bật hiệu ứng chuyển động trang trí của nền. Tắt để nền đứng yên.'
-              : 'Thiết bị đang giảm chuyển động; nền sẽ đứng yên.'}
-          </span>
           <Button
             variant="outline"
             onClick={() => void signOut().catch(() => {})}

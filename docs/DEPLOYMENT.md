@@ -1,5 +1,9 @@
 # Triển khai LearnHub
 
+## V5.1.5 · Giao diện sự kiện
+
+Migration `20261217000100_event_themes.sql` phụ thuộc migration V5.1.4 trước đó trong ledger. Trước khi áp dụng trên staging/hosted, xác nhận đúng project ref, trạng thái backup/restore, và bản migration đã chạy. Migration thêm bảng singleton `public.event_theme_settings`, audit private, RPC Admin `set_event_theme` và thêm bảng vào publication `supabase_realtime` nếu chưa có; không xóa/recreate publication. Kiểm tra RLS: Student/Instructor đọc được cấu hình nhưng không cập nhật trực tiếp hay gọi RPC thành công; Admin đổi theme bằng version hiện hành, version cũ bị từ chối. Từ ba phiên trình duyệt riêng, đo đổi theme trên Student/Instructor khi Realtime kết nối và khi fallback 30 giây; thử default, bốn chủ đề, quiz, dark/light và reduced motion. Đặt theme về `default` bằng RPC Admin nếu cần hoàn tác phần hiển thị. Frontend cũ bỏ qua bảng mới; giữ schema và audit khi rollback artifact. Chưa áp dụng migration hoặc deploy trong lượt triển khai source này. [Báo cáo](V5_1_5_TEST_REPORT.md)
+
 Phase 11 chuẩn bị artifact Vite, Docker, GitHub Actions và Vercel. U09 chuẩn bị bàn giao V2. **Trạng thái phát hành hosted: BLOCKED.** Chưa có project đích, bản sao lưu của DB hiện tại đã restore, hoặc bằng chứng Gmail nhận và hoàn tất PKCE trên staging được phê duyệt. Phần hosted dưới đây là runbook để owner duyệt. Mỗi lần apply remote, deploy hay restore cần phê duyệt cho đúng môi trường.
 
 ## Cấu hình build

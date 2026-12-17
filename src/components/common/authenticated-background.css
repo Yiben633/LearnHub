@@ -66,31 +66,3 @@
     linear-gradient(90deg, var(--ambient-detail) 1px, transparent 1px);
   background-size: 3rem 3rem;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .authenticated-background[data-animated='true']::before,
-  [data-portal='student']
-    > .authenticated-background[data-animated='true']::after {
-    animation: portal-ambient-drift 16s ease-in-out infinite alternate;
-  }
-
-  [data-portal='student']
-    > .authenticated-background[data-animated='true']::after {
-    animation-duration: 24s;
-    animation-direction: alternate-reverse;
-  }
-
-  .authenticated-background[data-paused]::before,
-  [data-portal='student'] > .authenticated-background[data-paused]::after {
-    animation-play-state: paused;
-  }
-}
-
-@keyframes portal-ambient-drift {
-  from {
-    transform: translate3d(-1%, 0, 0);
-  }
-  to {
-    transform: translate3d(8%, 5%, 0);
-  }
-}

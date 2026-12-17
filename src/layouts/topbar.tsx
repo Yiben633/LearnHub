@@ -51,7 +51,7 @@ export function Topbar({
   return (
     <header
       className={cn(
-        'flex min-h-16 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border px-4 py-2.5 sm:px-6 lg:px-8',
+        'portal-topbar flex min-h-16 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-border px-4 py-2.5 sm:px-6 lg:px-8',
         opaque ? 'bg-background' : 'bg-background/95',
       )}
     >

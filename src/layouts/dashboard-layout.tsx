@@ -4,6 +4,8 @@ import { useLocation } from 'react-router';
 import type { BreadcrumbItem } from '@/components/common/breadcrumb';
 import { SiteBrand } from '@/components/common/site-brand';
 import { SkipLink } from '@/components/common/skip-link';
+import { useOptionalEventTheme } from '@/features/event-theme/event-theme-context';
+import '@/features/event-theme/event-theme.css';
 import { cn } from '@/lib/utils';
 
 import { PageBackdrop } from './page-backdrop';
@@ -32,10 +34,20 @@ export function DashboardLayout({
   children,
 }: DashboardLayoutProps) {
   const { pathname } = useLocation();
+  const eventTheme = useOptionalEventTheme()?.settings;
+  const theme = eventTheme?.activeTheme ?? 'default';
+  const quietTask =
+    pathname.startsWith('/quiz/') || pathname.startsWith('/learn/');
   const student = portal === 'student';
   return (
     <div
       data-portal={portal}
+      data-event-theme={theme}
+      data-event-cursor={
+        !quietTask && eventTheme?.cursorEnabled && theme !== 'default'
+          ? theme
+          : undefined
+      }
       className={cn(
         'min-h-dvh bg-canvas',
         background && 'authenticated-portal isolate',

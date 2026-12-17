@@ -9,6 +9,33 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      event_theme_settings: {
+        Row: {
+          id: number;
+          active_theme: string;
+          effects_enabled: boolean;
+          cursor_enabled: boolean;
+          version: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          active_theme?: string;
+          effects_enabled?: boolean;
+          cursor_enabled?: boolean;
+          version?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: number;
+          active_theme?: string;
+          effects_enabled?: boolean;
+          cursor_enabled?: boolean;
+          version?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       answer_options: {
         Row: {
           content: string;
@@ -524,6 +551,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      set_event_theme: {
+        Args: { p_theme: string; p_expected_version: number };
+        Returns: Database['public']['Tables']['event_theme_settings']['Row'];
+      };
       archive_course: { Args: { p_course_id: string }; Returns: Json };
       complete_lesson: {
         Args: { p_course_id: string; p_lesson_id: string };

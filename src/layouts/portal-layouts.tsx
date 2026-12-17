@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ListTree,
   Plus,
+  Sparkles,
   UserRound,
   UsersRound,
 } from 'lucide-react';
@@ -71,6 +72,7 @@ const portalItems = {
     { label: 'Khóa học chờ duyệt', to: '/admin/courses', icon: ClipboardCheck },
     { label: 'Danh mục', to: '/admin/categories', icon: Folder },
     { label: 'Thống kê', to: '/admin/dashboard?view=stats', icon: BarChart3 },
+    { label: 'Giao diện sự kiện', to: '/admin/event-themes', icon: Sparkles },
     profile('admin'),
   ],
 } satisfies Record<string, readonly SidebarItem[]>;

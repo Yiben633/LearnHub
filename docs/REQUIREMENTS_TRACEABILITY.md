@@ -1,5 +1,11 @@
 # LearnHub requirements traceability
 
+## V5.1.5 · Global Event Themes
+
+- **ADM-01 / UX-01 · PASS source.** Admin có route/menu riêng, năm thẻ, preview tại chỗ, xác nhận và tắt sự kiện. Bốn preset có trang trí/cursor nội bộ; công tắc motion cũ đã gỡ. [Trang Admin](../src/features/event-theme/event-theme-admin-page.tsx) · [Nền portal](../src/features/auth/account-layout.tsx)
+- **SEC-02 · PASS local.** [Migration](../supabase/migrations/20261217000100_event_themes.sql) có trong ledger QA. [Kiểm thử Supabase](../supabase/scripts/event-theme-local.mjs) xác nhận từ chối đọc ẩn danh, từ chối ghi REST/RPC cho cả Student và Instructor, kiểm tra version và audit Admin.
+- **QA-01 / UX-02 · PASS local.** [Chrome](../supabase/scripts/event-theme-browser.mjs) xác nhận preview, bốn lần đổi, tắt, refresh, reduced motion, quiz, cursor và polling khi chặn WebSocket. [Báo cáo và giới hạn](V5_1_5_TEST_REPORT.md). Hosted **NOT RUN**.
+
 ## V5.1.2 · Recovery OTP 8 chữ số
 
 - **AUTH-02 / UX-02 · PASS source, NOT RUN hosted provider.** Form recovery chỉ cho xác minh mã 8 chữ số, giữ số 0 đầu, kiểm tra dán mã và submit; local config đã đồng bộ về 8. Supabase Auth tiếp tục xác minh mã và danh tính trước reset. [Báo cáo](V5_1_2_TEST_REPORT.md)

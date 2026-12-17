@@ -22,6 +22,11 @@ import { ForbiddenPage, NotFoundPage } from './static-pages';
 const DevUiKit = __LEARNHUB_UI_KIT_ENABLED__
   ? lazy(() => import('@/features/dev-ui/ui-kit-page'))
   : null;
+const EventThemeAdminPage = lazy(() =>
+  import('@/features/event-theme/event-theme-admin-page').then((pages) => ({
+    default: pages.EventThemeAdminPage,
+  })),
+);
 const DevPortalPreview = __LEARNHUB_UI_KIT_ENABLED__
   ? lazy(() => import('@/features/dev-ui/portal-preview'))
   : null;
@@ -336,6 +341,7 @@ export function AppRoutes() {
               <Route path="courses" element={<AdminCourses />} />
               <Route path="courses/:id" element={<AdminReview />} />
               <Route path="categories" element={<AdminCategories />} />
+              <Route path="event-themes" element={<EventThemeAdminPage />} />
             </Route>
           </Route>
         </Route>

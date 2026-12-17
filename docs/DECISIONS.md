@@ -1,5 +1,9 @@
 # LearnHub technical decisions
 
+## 2026-12-17 · V5.1.5 giao diện sự kiện toàn hệ thống
+
+Giữ nền portal hiện có ở trạng thái tĩnh và gỡ công tắc chuyển động theo UUID vì layer nằm sau các bề mặt đục khiến trạng thái bật khó quan sát. Sự kiện dùng một bảng singleton chỉ chứa cấu hình render công khai cho tài khoản đang hoạt động; audit Admin ở schema private. RPC kiểm tra `private.require_role('admin', true)` và version hiện hành trước khi cập nhật trong cùng giao dịch. Provider đặt ở `AccountPortal`, nhận Postgres Changes và refetch định kỳ; không lưu lựa chọn toàn hệ thống vào localStorage. Preset và cursor nằm trong source, không nhận CSS/HTML từ DB. Quiz và bài học không mount lớp hạt. CSS ẩn hạt khi giảm chuyển động hoặc nhập form. Provider luôn đọc lại khi lấy lại focus hoặc kết nối để tránh bỏ lỡ bản cập nhật trong thời gian cache còn mới. [Báo cáo](V5_1_5_TEST_REPORT.md)
+
 ## V5.1.2 · Recovery OTP 8 chữ số
 
 Chốt độ dài recovery OTP là 8 theo cấu hình hosted đã đối chiếu ở V5.1.1. Form dùng một hằng số và Zod để chặn mã thiếu hoặc sai ký tự trước `verifyOtp`; Supabase vẫn quyết định mã có hợp lệ và cấp session hay không. Đổi `auth.email.otp_length` local thành 8 để Mailpit kiểm thử đúng UI. Đây là cấu hình email OTP chung của local project; nonce reauthentication và MFA được kiểm tra riêng, không áp dụng hằng số recovery cho các luồng đó. Giữ nguyên `{{ .Token }}` và callback link legacy. Hosted Auth config chưa đổi. [Báo cáo](V5_1_2_TEST_REPORT.md)

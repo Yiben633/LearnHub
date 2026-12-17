@@ -185,51 +185,32 @@ function pending<T>() {
 beforeEach(() => window.sessionStorage.clear());
 
 describe('Phase 05 account flow', () => {
-  it('keeps one background across dashboard and profile and honors the saved motion preference', async () => {
-    const { service, account } = fixtures('student', true);
-    const key = `learnhub:portal-motion:${account.id}`;
-    localStorage.removeItem(key);
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn((media: string) => ({
-        matches: false,
-        media,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    );
+  it('keeps one static background across dashboard and profile without the old motion switch', async () => {
+    const { service } = fixtures('student', true);
     const view = mount('/student/dashboard', service);
-    try {
-      const toggle = await screen.findByRole('switch', {
-        name: 'Chuyển động nền: Bật',
-      });
-      const layer = view.container.querySelector('.authenticated-background');
-      expect(layer).toHaveAttribute('aria-hidden', 'true');
-      expect(toggle).toHaveAttribute('aria-checked', 'true');
-      expect(layer).toHaveAttribute('data-animated', 'true');
-      await userEvent.click(toggle);
-      expect(layer).toHaveAttribute('data-animated', 'false');
-      expect(localStorage.getItem(key)).toBe('off');
-      await userEvent.click(screen.getByRole('link', { name: 'Hồ sơ' }));
-      expect(
-        await screen.findByRole('heading', { name: 'Hồ sơ cá nhân' }),
-      ).toBeVisible();
-      expect(
-        view.container.querySelectorAll('.authenticated-background'),
-      ).toHaveLength(1);
-      expect(view.container.querySelector('.authenticated-background')).toBe(
-        layer,
-      );
-      await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
-      expect(
-        await screen.findByRole('heading', { name: 'Đăng nhập' }),
-      ).toBeVisible();
-      expect(
-        view.container.querySelector('.authenticated-background'),
-      ).toBeNull();
-    } finally {
-      localStorage.removeItem(key);
-    }
+    await screen.findByRole('heading', { name: /Chào/ });
+    const layer = view.container.querySelector('.authenticated-background');
+    expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      screen.queryByRole('switch', { name: /Chuyển động nền/ }),
+    ).toBeNull();
+    await userEvent.click(screen.getByRole('link', { name: 'Hồ sơ' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Hồ sơ cá nhân' }),
+    ).toBeVisible();
+    expect(
+      view.container.querySelectorAll('.authenticated-background'),
+    ).toHaveLength(1);
+    expect(view.container.querySelector('.authenticated-background')).toBe(
+      layer,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Đăng nhập' }),
+    ).toBeVisible();
+    expect(
+      view.container.querySelector('.authenticated-background'),
+    ).toBeNull();
   });
 
   it('hides protected content until both SDK restore and the server profile finish', async () => {

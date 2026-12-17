@@ -1,5 +1,13 @@
 # LearnHub progress
 
+## 2026-12-17 · V5.1.5 · Global Event Themes
+
+- **PASS · Source.** Admin xem trước và xác nhận bốn chủ đề hoặc tắt sự kiện. Giữ nền tĩnh, sidebar sticky, độ trễ từng hạt và cursor theo thiết bị. Tắt lớp hiệu ứng khi vào quiz/bài học, giảm chuyển động hoặc nhập form.
+- **PASS · Toàn repo.** `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test` (188/188, 22 file), `npm.cmd run build` và `git diff --check`. Vite cảnh báo chunk chính 870,76 kB.
+- **PASS · Local.** `node supabase/scripts/event-theme-local.mjs --browser` trên Docker learnhub-v515-qa có sẵn migration 20261217000100. RLS, RPC, audit, Realtime, OTP Mailpit, Chrome ba vai trò và phiên touch mất WebSocket đạt. Đã trả theme về default và dừng bảy container QA. Giữ dữ liệu thử nghiệm trong volume local.
+
+- **NOT RUN · Hosted.** Chưa commit, push, deploy hoặc apply migration từ lượt này. [Báo cáo V5.1.5](V5_1_5_TEST_REPORT.md)
+
 ## 2026-12-16 · V5.1.2 · Recovery OTP 8 chữ số
 
 - **PASS · Production frontend.** Commit `94267dd` đã được deploy thủ công từ `git archive HEAD` vào Vercel `bin-b827/learn_hub`. Deployment `dpl_7eoYpcQDFto8rMzu8pignhTUaTCz` đạt `READY`; `learnhub-omega.vercel.app` và `learnhub-bin-b827.vercel.app` trỏ bản mới. Trước deploy, lint/format/typecheck, 177/177 test và build đều đạt. Smoke qua Vercel Authentication bypass: `/forgot-password`, `/reset-password`, `/auth/recovery` trả 200 với `no-store`/`no-referrer`; `/assets/missing.js` trả 404. Không apply migration hoặc đổi Auth hosted.
